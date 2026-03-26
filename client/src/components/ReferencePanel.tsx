@@ -230,10 +230,10 @@ function NasaApodRenderer({ data }: { data: Record<string, unknown> }) {
       ) : null}
       <div className="px-3 py-2.5">
         <p className="text-xs font-semibold text-foreground">{data.title as string}</p>
-        {data.date && <p className="text-[10px] text-muted-foreground mt-0.5">{String(data.date)}</p>}
-        {data.explanation && (
+        {data.date ? <p className="text-[10px] text-muted-foreground mt-0.5">{String(data.date)}</p> : null}
+        {data.explanation ? (
           <p className="text-[11px] text-foreground/70 mt-1.5 line-clamp-4 leading-relaxed">{String(data.explanation).slice(0, 300)}</p>
-        )}
+        ) : null}
       </div>
     </>
   );
