@@ -5,15 +5,20 @@
       <stop offset="100%" stop-color="#f43f5e"/>
     </linearGradient>
   </defs>
-  <!-- Background circle -->
+  <!-- Background -->
   <circle cx="32" cy="32" r="30" fill="url(#g)"/>
-  <!-- Eye white -->
-  <ellipse cx="32" cy="32" rx="18" ry="12" fill="#fff" opacity="0.95"/>
-  <!-- Iris -->
-  <circle cx="32" cy="32" r="9" fill="#1e293b"/>
-  <!-- Pupil -->
-  <circle cx="32" cy="32" r="4.5" fill="#0f172a"/>
-  <!-- Highlight -->
-  <circle cx="28" cy="29" r="2.5" fill="#fff" opacity="0.8"/>
-  <circle cx="35" cy="28" r="1" fill="#fff" opacity="0.5"/>
+  <!-- Left eye white -->
+  <ellipse cx="22" cy="28" rx="10" ry="11" fill="#fff" opacity="0.95"/>
+  <!-- Right eye white -->
+  <ellipse cx="42" cy="28" rx="10" ry="11" fill="#fff" opacity="0.95"/>
+  <!-- Left iris (looking up-left — bonkers) -->
+  <circle cx="18" cy="24" r="5.5" fill="#1e293b"/>
+  <circle cx="18" cy="24" r="2.8" fill="#0f172a"/>
+  <circle cx="16" cy="22" r="1.5" fill="#fff" opacity="0.8"/>
+  <!-- Right iris (looking down-right — bonkers) -->
+  <circle cx="46" cy="32" r="5.5" fill="#1e293b"/>
+  <circle cx="46" cy="32" r="2.8" fill="#0f172a"/>
+  <circle cx="44" cy="30" r="1.5" fill="#fff" opacity="0.8"/>
+  <!-- Subtle smile -->
+  <path d="M22 44 Q32 50 42 44" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.7"/>
 </svg>
