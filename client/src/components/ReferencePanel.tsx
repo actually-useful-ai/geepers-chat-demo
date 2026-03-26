@@ -195,9 +195,9 @@ function extractSummary(toolName: string, content: string): string {
       }
     }
 
-    return content.slice(0, 100) + (content.length > 100 ? '...' : '');
+    return (content || '').slice(0, 100) + ((content || '').length > 100 ? '...' : '');
   } catch {
-    return content.slice(0, 100) + (content.length > 100 ? '...' : '');
+    return (content || '').slice(0, 100) + ((content || '').length > 100 ? '...' : '');
   }
 }
 
