@@ -611,7 +611,7 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
         {isAssistant && !message.isStreaming && message.tokenStats && (
           <div className="text-[10px] text-muted-foreground/50 mt-2 font-mono">
             {message.tokenStats.evalCount} tokens &middot;{' '}
-            {(message.tokenStats.evalCount / (message.tokenStats.evalDuration / 1e9)).toFixed(1)} tok/s &middot;{' '}
+            {message.tokenStats.evalDuration > 0 ? (message.tokenStats.evalCount / (message.tokenStats.evalDuration / 1e9)).toFixed(1) : '?'} tok/s &middot;{' '}
             {(message.tokenStats.totalDuration / 1e9).toFixed(1)}s
           </div>
         )}
