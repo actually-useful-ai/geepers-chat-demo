@@ -467,6 +467,11 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
     return <ToolResultCard message={message} />;
   }
 
+  // Hide empty assistant messages that only triggered tool calls
+  if (isAssistant && !message.content && !message.isStreaming && message.toolCalls?.length) {
+    return null;
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
