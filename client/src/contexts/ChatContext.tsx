@@ -224,18 +224,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const abortRef = useRef<AbortController | null>(null);
 
-  // Hard reload clears conversations (sessionStorage survives soft nav only)
-  useEffect(() => {
-    const SESSION_KEY = 'geepers-session-active';
-    if (!sessionStorage.getItem(SESSION_KEY)) {
-      // Fresh page load (not a tab restore) — clear old conversations
-      localStorage.removeItem(STORAGE_KEY);
-      sessionStorage.setItem(SESSION_KEY, '1');
-      // Reload state from (now empty) storage
-      dispatch({ type: 'SET_CONVERSATIONS', payload: [] });
-      dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: null });
-    }
-  }, []);
+  // Conversations now persist across page reloads via localStorage.
+  // Use the "New Chat" button or sidebar to start fresh.
 
   // Fetch server config on mount
   const [configLoaded, setConfigLoaded] = useState(false);
