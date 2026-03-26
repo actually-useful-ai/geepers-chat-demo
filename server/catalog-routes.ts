@@ -131,7 +131,7 @@ export function registerCatalogRoutes(app: Express, config: GeepersConfig) {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to load catalog";
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: sanitizeErrorDetail(message) });
     }
   });
 
@@ -183,7 +183,7 @@ export function registerCatalogRoutes(app: Express, config: GeepersConfig) {
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Search failed";
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: sanitizeErrorDetail(message) });
     }
   });
 
@@ -284,7 +284,7 @@ export function registerCatalogRoutes(app: Express, config: GeepersConfig) {
       ) {
         res.status(502).json({ error: "Cannot connect to target API" });
       } else {
-        res.status(500).json({ error: message });
+        res.status(500).json({ error: sanitizeErrorDetail(message) });
       }
     }
   });
