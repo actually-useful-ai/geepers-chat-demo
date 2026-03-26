@@ -581,7 +581,7 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
               <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
             </div>
           ) : null}
-        </div>
+        </div>}
 
         {/* Rich embeds for URLs in assistant messages */}
         {urls.length > 0 && (
