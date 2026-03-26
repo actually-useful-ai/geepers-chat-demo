@@ -544,8 +544,8 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
           );
         })()}
 
-        {/* Message bubble */}
-        <div
+        {/* Message bubble — hide empty assistant messages (tool-call-only) */}
+        {(isUser || message.content || message.isStreaming) && <div
           className={`rounded-2xl px-4 py-3 ${
             isUser
               ? 'bg-blue-500 text-white rounded-br-md max-w-lg'
