@@ -54,18 +54,18 @@ export default function EmptyState() {
         transition={{ duration: 0.5, ease: 'easeOut' }}
         className="text-center max-w-lg"
       >
-        {/* Illustration */}
-        <div className="w-32 h-32 mx-auto mb-6">
+        {/* Logo */}
+        <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-lg">
           <img
-            src={EMPTY_STATE_IMG}
-            alt="Start chatting"
-            className="w-full h-full object-contain"
+            src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
+            alt="Geepers"
+            className="w-14 h-14"
           />
         </div>
 
         {/* Welcome text */}
-        <h1 className="text-2xl font-bold text-foreground mb-2">
-          Hi, I'm Geepers!
+        <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+          geepers
         </h1>
         <p className="text-muted-foreground text-base mb-8">
           I'm a research companion. Ask me about anything factual — I'll use tools to find answers and cite my sources.
