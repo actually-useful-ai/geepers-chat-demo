@@ -84,7 +84,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Ollama returned ${response.status}`,
-          details: text,
+          details: sanitizeErrorDetail(text),
         });
         return;
       }
@@ -113,7 +113,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Ollama returned ${response.status}`,
-          details: text,
+          details: sanitizeErrorDetail(text),
         });
         return;
       }
@@ -141,7 +141,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Ollama returned ${response.status}`,
-          details: text,
+          details: sanitizeErrorDetail(text),
         });
         return;
       }
