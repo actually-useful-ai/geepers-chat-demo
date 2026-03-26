@@ -5,7 +5,7 @@
 
 import type { Express, Request, Response } from "express";
 import { CATALOG_TOOLS } from "./catalog-routes.js";
-import type { GeepersConfig } from "./types.js";
+import { type GeepersConfig, sanitizeErrorDetail } from "./types.js";
 
 const STANDARD_TIMEOUT = 30_000; // 30s for regular tools
 const ORCHESTRATOR_TIMEOUT = 120_000; // 2 min for orchestrators
@@ -392,7 +392,7 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           const text = await startRes.text().catch(() => "");
           res.status(startRes.status).json({
             error: `Gateway returned ${startRes.status}`,
-            details: text,
+            details: sanitizeErrorDetail(text),
           });
           return;
         }
@@ -419,7 +419,7 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           const text = await response.text().catch(() => "");
           res.status(response.status).json({
             error: `Gateway returned ${response.status}`,
-            details: text,
+            details: sanitizeErrorDetail(text),
           });
           return;
         }
@@ -441,7 +441,7 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Gateway returned ${response.status}`,
-          details: text,
+          details: sanitizeErrorDetail(text),
         });
         return;
       }

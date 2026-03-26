@@ -5,7 +5,7 @@
 // ============================================================
 
 import type { Express, Request, Response } from "express";
-import type { GeepersConfig } from "./types.js";
+import { type GeepersConfig, sanitizeErrorDetail } from "./types.js";
 
 const OLLAMA_CLOUD_URL = "https://ollama.com";
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
