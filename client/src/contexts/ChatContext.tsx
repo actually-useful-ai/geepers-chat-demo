@@ -602,6 +602,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             tc.function.name,
             tc.function.arguments
           );
+          const isError = result.startsWith("Error executing ");
           results.push({ name: tc.function.name, result });
 
           dispatch({
@@ -612,7 +613,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               updates: {
                 content: result,
                 toolResults: [
-                  { toolName: tc.function.name, result, status: "success" },
+                  {
+                    toolName: tc.function.name,
+                    result,
+                    status: isError ? "error" : "success",
+                  },
                 ],
               },
             },
