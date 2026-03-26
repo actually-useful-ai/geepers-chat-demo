@@ -458,8 +458,12 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
     });
   };
 
-  // Tool result message — smart formatted card
+  // Tool result message — hide utility tools, show smart card for others
   if (isTool) {
+    const HIDDEN_INLINE_TOOLS = new Set(['get_user_location', 'get_current_time', 'calculate']);
+    if (message.toolName && HIDDEN_INLINE_TOOLS.has(message.toolName)) {
+      return null;
+    }
     return <ToolResultCard message={message} />;
   }
 
@@ -527,13 +531,18 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
         )}
 
         {/* Tool calls display — color-coded cards */}
-        {isAssistant && message.toolCalls && message.toolCalls.length > 0 && (
-          <div className="mb-2 space-y-2 w-full max-w-lg">
-            {message.toolCalls.map((tc, i) => (
-              <ToolCallCard key={i} tc={tc} isExecuting={message.isStreaming} />
-            ))}
-          </div>
-        )}
+        {isAssistant && message.toolCalls && message.toolCalls.length > 0 && (() => {
+          const HIDDEN_INLINE_TOOLS = new Set(['get_user_location', 'get_current_time', 'calculate']);
+          const visibleCalls = message.toolCalls!.filter(tc => !HIDDEN_INLINE_TOOLS.has(tc.function.name));
+          if (visibleCalls.length === 0) return null;
+          return (
+            <div className="mb-2 space-y-2 w-full max-w-lg">
+              {visibleCalls.map((tc, i) => (
+                <ToolCallCard key={i} tc={tc} isExecuting={message.isStreaming} />
+              ))}
+            </div>
+          );
+        })()}
 
         {/* Message bubble */}
         <div
