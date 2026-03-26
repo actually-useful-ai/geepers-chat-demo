@@ -478,6 +478,7 @@ function GenericDataRenderer({ content, colors }: { content: string; colors: Ret
 
 /** Pick the best renderer for a tool result based on data shape */
 function detectResultLayout(toolName: string, content: string): { renderer: 'nasa' | 'news' | 'weather' | 'search' | 'stock' | 'generic'; hasForecast: boolean; data: Record<string, unknown> | null } {
+  if (!content) return { renderer: 'generic', hasForecast: false, data: null };
   try {
     const data = JSON.parse(content) as Record<string, unknown>;
     const hasForecast = Array.isArray(data.forecast) || Array.isArray(data.periods);
