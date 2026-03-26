@@ -329,6 +329,23 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             </div>
           )}
 
+          {/* Inline image for NASA APOD */}
+          {(() => {
+            try {
+              const d = JSON.parse(message.content);
+              if (d.hdurl || (d.url && /\.(jpg|jpeg|png|gif|webp)$/i.test(d.url))) {
+                return (
+                  <div className="px-4 pb-3">
+                    <a href={d.hdurl || d.url} target="_blank" rel="noopener noreferrer">
+                      <img src={d.url || d.hdurl} alt={d.title || ''} className="w-full rounded-lg max-h-64 object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    </a>
+                  </div>
+                );
+              }
+            } catch {}
+            return null;
+          })()}
+
           {/* Expandable raw JSON */}
           <div className="px-4 pb-2">
             <button
