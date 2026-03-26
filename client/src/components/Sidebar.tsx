@@ -46,15 +46,30 @@ export default function Sidebar({ onClose }: Props) {
       if (msg.role === "user") {
         lines.push(`### User\n\n${msg.content}\n`);
       } else if (msg.role === "assistant") {
-        lines.push(`### Geepers\n\n${msg.content}\n`);
-      } else if (msg.role === "system" || msg.role === "tool") {
+        let assistantBlock = `### Geepers\n\n${msg.content}\n`;
+        if (msg.thinking) {
+          assistantBlock += `\n<details><summary>Thinking</summary>\n\n${msg.thinking}\n\n</details>\n`;
+        }
+        lines.push(assistantBlock);
+      } else if (msg.role === "tool" && msg.toolName && msg.content) {
+        const { summary, details } = formatToolResult(
+          msg.toolName,
+          msg.content
+        );
+        const toolLabel =
+          msg.toolName.replace(/_/g, " ").charAt(0).toUpperCase() +
+          msg.toolName.replace(/_/g, " ").slice(1);
+        let toolBlock = `> **${toolLabel}** — ${summary}`;
+        if (details.length > 0) {
+          toolBlock +=
+            "\n> " +
+            details.map(d => `${d.label}: ${d.value}`).join(" | ");
+        }
+        lines.push(toolBlock + "\n");
+      } else if (msg.role === "system") {
         if (msg.content) {
-          const label =
-            msg.role === "tool"
-              ? `Tool: ${msg.toolName || "unknown"}`
-              : "System";
           lines.push(
-            `> **${label}**\n>\n> ${msg.content.split("\n").join("\n> ")}\n`
+            `> **System**\n>\n> ${msg.content.split("\n").join("\n> ")}\n`
           );
         }
       }
