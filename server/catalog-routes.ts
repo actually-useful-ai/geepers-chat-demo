@@ -7,6 +7,7 @@ import type { Express, Request, Response } from 'express';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import type { GeepersConfig } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -29,21 +30,6 @@ interface CatalogEntry {
   endpoints: CatalogEndpoint[];
   category: string;
   docs_url: string;
-}
-
-interface GeepersConfig {
-  ollama: {
-    url: string;
-    model: string;
-    keyId: string;
-    keySecret: string;
-  };
-  app: Record<string, unknown>;
-  api?: {
-    gatewayUrl: string;
-    gatewayKey: string;
-    allowedDomains: string[];
-  };
 }
 
 /**

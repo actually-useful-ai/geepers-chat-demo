@@ -24,6 +24,7 @@ import EmptyState from '@/components/EmptyState';
 import ConnectionStatus from '@/components/ConnectionStatus';
 import ReferencePanel, { type ReferenceItem } from '@/components/ReferencePanel';
 import { extractUrls } from '@/components/RichEmbed';
+import { HIDDEN_UTILITY_TOOLS } from '@/lib/tool-meta';
 
 export default function Home() {
   const { state, dispatch, activeConversation, createConversation, sendMessage } = useChat();
@@ -93,8 +94,6 @@ export default function Home() {
   const hasMessages = messages.length > 0;
 
   // Derive reference items from conversation messages
-  // Utility tools that produce internal results — don't show in reference panel
-  const HIDDEN_TOOLS = new Set(['get_user_location', 'get_current_time', 'calculate']);
 
   const referenceItems: ReferenceItem[] = useMemo(() => {
     const items: ReferenceItem[] = [];
@@ -114,7 +113,7 @@ export default function Home() {
       // Tool calls from assistant messages (skip utility tools)
       if (msg.role === 'assistant' && msg.toolCalls?.length) {
         for (const tc of msg.toolCalls) {
-          if (HIDDEN_TOOLS.has(tc.function.name)) continue;
+          if (HIDDEN_UTILITY_TOOLS.has(tc.function.name)) continue;
           const toolLabel = tc.function.name.replace(/_/g, ' ').replace(/^(get|search|fetch)\s/, '');
           items.push({
             id: `toolcall-${msg.id}-${tc.function.name}`,
@@ -135,7 +134,7 @@ export default function Home() {
 
       // Tool result messages (skip utility tools)
       if (msg.role === 'tool' && msg.toolName) {
-        if (HIDDEN_TOOLS.has(msg.toolName)) continue;
+        if (HIDDEN_UTILITY_TOOLS.has(msg.toolName)) continue;
         const toolLabel = msg.toolName.replace(/_/g, ' ').replace(/^(get|search|fetch)\s/, '');
         const status = msg.toolResults?.[0]?.status === 'error' ? 'error' : 'success';
         items.push({

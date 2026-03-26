@@ -4,39 +4,61 @@
 // ============================================================
 
 import express from 'express';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { registerOllamaProxy } from './ollama-proxy.js';
 import { registerToolsProxy } from './tools-proxy.js';
 import { registerCatalogRoutes } from './catalog-routes.js';
+import type { GeepersConfig } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // ---------------------------------------------------------------------------
-// Config
+// Config — loads from file with env var overrides
 // ---------------------------------------------------------------------------
-
-interface GeepersConfig {
-  ollama: {
-    url: string;
-    model: string;
-    keyId: string;
-    keySecret: string;
-  };
-  app: Record<string, unknown>;
-  api?: {
-    gatewayUrl: string;
-    gatewayKey: string;
-    allowedDomains: string[];
-  };
-}
 
 function loadConfig(): GeepersConfig {
   const configPath = resolve(__dirname, '..', 'geepers.config.json');
-  const raw = readFileSync(configPath, 'utf-8');
-  return JSON.parse(raw) as GeepersConfig;
+  let config: GeepersConfig;
+
+  if (existsSync(configPath)) {
+    const raw = readFileSync(configPath, 'utf-8');
+    config = JSON.parse(raw) as GeepersConfig;
+  } else {
+    // Fall back to env vars when no config file exists
+    config = {
+      ollama: { url: '', model: '', keyId: '', keySecret: '' },
+      app: { temperature: 0.85, topP: 0.9, maxTokens: 4096, systemPrompt: '', enableTools: true },
+    };
+  }
+
+  // Environment variable overrides (take precedence over file values)
+  if (process.env.OLLAMA_URL) config.ollama.url = process.env.OLLAMA_URL;
+  if (process.env.OLLAMA_MODEL) config.ollama.model = process.env.OLLAMA_MODEL;
+  if (process.env.OLLAMA_KEY_ID) config.ollama.keyId = process.env.OLLAMA_KEY_ID;
+  if (process.env.OLLAMA_KEY_SECRET) config.ollama.keySecret = process.env.OLLAMA_KEY_SECRET;
+
+  if (process.env.GATEWAY_URL || process.env.GATEWAY_KEY) {
+    if (!config.api) config.api = { gatewayUrl: '', gatewayKey: '', allowedDomains: [] };
+    if (process.env.GATEWAY_URL) config.api.gatewayUrl = process.env.GATEWAY_URL;
+    if (process.env.GATEWAY_KEY) config.api.gatewayKey = process.env.GATEWAY_KEY;
+  }
+
+  return config;
+}
+
+function validateConfig(config: GeepersConfig) {
+  if (!config.ollama.url) {
+    console.warn('[config] No Ollama URL configured — set OLLAMA_URL or ollama.url in geepers.config.json');
+  }
+  if (!config.ollama.model) {
+    console.warn('[config] No model configured — set OLLAMA_MODEL or ollama.model in geepers.config.json');
+  }
+  if (!config.api?.gatewayKey) {
+    console.warn('[config] No gateway API key — tool proxying will be disabled. Set GATEWAY_KEY or api.gatewayKey');
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -73,8 +95,11 @@ app.get('/api/config', (_req, res) => {
   }
 });
 
-// Ollama proxy routes
+// Load and validate config
 const config = loadConfig();
+validateConfig(config);
+
+// Ollama proxy routes
 registerOllamaProxy(app, config);
 
 // Tools & orchestrator proxy routes

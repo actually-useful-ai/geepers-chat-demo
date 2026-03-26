@@ -17,23 +17,12 @@ import {
   Link2,
   MapPin,
   Loader2,
-  Cloud,
-  Newspaper,
-  TrendingUp,
-  Github,
-  Rocket,
-  GraduationCap,
-  Youtube,
-  BookOpen,
-  Archive,
-  BarChart3,
-  Globe,
-  Wrench,
   CheckCircle2,
   AlertCircle,
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { getToolMeta, toolColorClasses } from '@/lib/tool-meta';
 
 // ---- Reference Item Types ----
 
@@ -51,80 +40,7 @@ export interface ReferenceItem {
   };
 }
 
-// ---- Tool icon/color mapping (mirrors TOOL_META from ChatMessage) ----
-
-interface ToolVisual {
-  icon: typeof Cloud;
-  color: string;
-}
-
-const TOOL_VISUALS: Record<string, ToolVisual> = {
-  weather_get_current: { icon: Cloud, color: 'sky' },
-  weather_get_forecast: { icon: Cloud, color: 'sky' },
-  weather_get_alerts: { icon: Cloud, color: 'orange' },
-  news_top_headlines: { icon: Newspaper, color: 'rose' },
-  news_search: { icon: Newspaper, color: 'rose' },
-  news_sources: { icon: Newspaper, color: 'rose' },
-  finance_daily_time_series: { icon: TrendingUp, color: 'emerald' },
-  finance_fx_rate: { icon: TrendingUp, color: 'emerald' },
-  finance_crypto_quote: { icon: TrendingUp, color: 'emerald' },
-  github_search_repositories: { icon: Github, color: 'slate' },
-  github_search_code: { icon: Github, color: 'slate' },
-  github_get_repository: { icon: Github, color: 'slate' },
-  github_search_issues: { icon: Github, color: 'slate' },
-  nasa_get_apod: { icon: Rocket, color: 'indigo' },
-  nasa_get_mars_photos: { icon: Rocket, color: 'indigo' },
-  nasa_get_earth_imagery: { icon: Rocket, color: 'indigo' },
-  nasa_get_neo_feed: { icon: Rocket, color: 'indigo' },
-  wikipedia_search: { icon: Globe, color: 'zinc' },
-  wikipedia_get_summary: { icon: Globe, color: 'zinc' },
-  wikipedia_get_full_content: { icon: Globe, color: 'zinc' },
-  youtube_search_videos: { icon: Youtube, color: 'red' },
-  youtube_channel_statistics: { icon: Youtube, color: 'red' },
-  youtube_playlist_items: { icon: Youtube, color: 'red' },
-  arxiv_search: { icon: GraduationCap, color: 'amber' },
-  arxiv_get_paper: { icon: GraduationCap, color: 'amber' },
-  semantic_scholar_search: { icon: GraduationCap, color: 'teal' },
-  semantic_scholar_get_paper: { icon: GraduationCap, color: 'teal' },
-  semantic_scholar_search_author: { icon: GraduationCap, color: 'teal' },
-  openlibrary_search_books: { icon: BookOpen, color: 'orange' },
-  openlibrary_get_book: { icon: BookOpen, color: 'orange' },
-  openlibrary_get_author: { icon: BookOpen, color: 'orange' },
-  census_fetch_population: { icon: BarChart3, color: 'cyan' },
-  census_fetch_acs: { icon: BarChart3, color: 'cyan' },
-  archive_get_latest_snapshot: { icon: Archive, color: 'stone' },
-  archive_list_snapshots: { icon: Archive, color: 'stone' },
-  archive_url: { icon: Archive, color: 'stone' },
-  get_current_time: { icon: Cloud, color: 'blue' },
-  calculate: { icon: BarChart3, color: 'blue' },
-};
-
-function getToolVisual(name: string): ToolVisual {
-  return TOOL_VISUALS[name] || { icon: Wrench, color: 'blue' };
-}
-
-// ---- Color classes (subset matching ChatMessage's toolColorClasses) ----
-
-function refColorClasses(color: string) {
-  const map: Record<string, { bg: string; border: string; text: string; icon: string }> = {
-    sky: { bg: 'bg-sky-50/80 dark:bg-sky-950/20', border: 'border-sky-200/60 dark:border-sky-800/30', text: 'text-sky-800 dark:text-sky-300', icon: 'bg-sky-100 dark:bg-sky-900/40 text-sky-500' },
-    blue: { bg: 'bg-blue-50/80 dark:bg-blue-950/20', border: 'border-blue-200/60 dark:border-blue-800/30', text: 'text-blue-800 dark:text-blue-300', icon: 'bg-blue-100 dark:bg-blue-900/40 text-blue-500' },
-    violet: { bg: 'bg-violet-50/80 dark:bg-violet-950/20', border: 'border-violet-200/60 dark:border-violet-800/30', text: 'text-violet-800 dark:text-violet-300', icon: 'bg-violet-100 dark:bg-violet-900/40 text-violet-500' },
-    green: { bg: 'bg-green-50/80 dark:bg-green-950/20', border: 'border-green-200/60 dark:border-green-800/30', text: 'text-green-800 dark:text-green-300', icon: 'bg-green-100 dark:bg-green-900/40 text-green-500' },
-    emerald: { bg: 'bg-emerald-50/80 dark:bg-emerald-950/20', border: 'border-emerald-200/60 dark:border-emerald-800/30', text: 'text-emerald-800 dark:text-emerald-300', icon: 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-500' },
-    rose: { bg: 'bg-rose-50/80 dark:bg-rose-950/20', border: 'border-rose-200/60 dark:border-rose-800/30', text: 'text-rose-800 dark:text-rose-300', icon: 'bg-rose-100 dark:bg-rose-900/40 text-rose-500' },
-    amber: { bg: 'bg-amber-50/80 dark:bg-amber-950/20', border: 'border-amber-200/60 dark:border-amber-800/30', text: 'text-amber-800 dark:text-amber-300', icon: 'bg-amber-100 dark:bg-amber-900/40 text-amber-500' },
-    orange: { bg: 'bg-orange-50/80 dark:bg-orange-950/20', border: 'border-orange-200/60 dark:border-orange-800/30', text: 'text-orange-800 dark:text-orange-300', icon: 'bg-orange-100 dark:bg-orange-900/40 text-orange-500' },
-    red: { bg: 'bg-red-50/80 dark:bg-red-950/20', border: 'border-red-200/60 dark:border-red-800/30', text: 'text-red-800 dark:text-red-300', icon: 'bg-red-100 dark:bg-red-900/40 text-red-500' },
-    indigo: { bg: 'bg-indigo-50/80 dark:bg-indigo-950/20', border: 'border-indigo-200/60 dark:border-indigo-800/30', text: 'text-indigo-800 dark:text-indigo-300', icon: 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-500' },
-    teal: { bg: 'bg-teal-50/80 dark:bg-teal-950/20', border: 'border-teal-200/60 dark:border-teal-800/30', text: 'text-teal-800 dark:text-teal-300', icon: 'bg-teal-100 dark:bg-teal-900/40 text-teal-500' },
-    cyan: { bg: 'bg-cyan-50/80 dark:bg-cyan-950/20', border: 'border-cyan-200/60 dark:border-cyan-800/30', text: 'text-cyan-800 dark:text-cyan-300', icon: 'bg-cyan-100 dark:bg-cyan-900/40 text-cyan-500' },
-    slate: { bg: 'bg-slate-50/80 dark:bg-slate-800/20', border: 'border-slate-200/60 dark:border-slate-700/30', text: 'text-slate-800 dark:text-slate-300', icon: 'bg-slate-100 dark:bg-slate-800/40 text-slate-500' },
-    zinc: { bg: 'bg-zinc-50/80 dark:bg-zinc-800/20', border: 'border-zinc-200/60 dark:border-zinc-700/30', text: 'text-zinc-800 dark:text-zinc-300', icon: 'bg-zinc-100 dark:bg-zinc-800/40 text-zinc-500' },
-    stone: { bg: 'bg-stone-50/80 dark:bg-stone-800/20', border: 'border-stone-200/60 dark:border-stone-700/30', text: 'text-stone-800 dark:text-stone-300', icon: 'bg-stone-100 dark:bg-stone-800/40 text-stone-500' },
-  };
-  return map[color] || map.blue;
-}
+// Tool metadata and colors imported from @/lib/tool-meta
 
 // ---- Try to extract an image URL from tool result JSON ----
 
@@ -254,8 +170,8 @@ function ThinkingCard({ item }: { item: ReferenceItem }) {
 
 function ToolCallCard({ item }: { item: ReferenceItem }) {
   const toolName = item.metadata?.toolName || '';
-  const { icon: Icon, color } = getToolVisual(toolName);
-  const colors = refColorClasses(color);
+  const { icon: Icon, color } = getToolMeta(toolName);
+  const colors = toolColorClasses(color);
   const isRunning = item.metadata?.status === 'running';
 
   return (
@@ -451,7 +367,7 @@ function StockRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function GenericDataRenderer({ content, colors }: { content: string; colors: ReturnType<typeof refColorClasses> }) {
+function GenericDataRenderer({ content, colors }: { content: string; colors: ReturnType<typeof toolColorClasses> }) {
   const [expanded, setExpanded] = useState(false);
   const safeContent = content || '';
   const summary = safeContent.slice(0, 150) + (safeContent.length > 150 ? '...' : '');
@@ -509,8 +425,8 @@ function detectResultLayout(toolName: string, content: string): { renderer: 'nas
 
 function ToolResultCard({ item }: { item: ReferenceItem }) {
   const toolName = item.metadata?.toolName || '';
-  const { icon: Icon, color } = getToolVisual(toolName);
-  const colors = refColorClasses(color);
+  const { icon: Icon, color } = getToolMeta(toolName);
+  const colors = toolColorClasses(color);
   const isError = item.metadata?.status === 'error';
   const { renderer, hasForecast, data } = useMemo(() => detectResultLayout(toolName, item.content), [toolName, item.content]);
 

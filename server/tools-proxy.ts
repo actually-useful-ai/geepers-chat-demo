@@ -5,25 +5,11 @@
 
 import type { Express, Request, Response } from 'express';
 import { CATALOG_TOOLS } from './catalog-routes.js';
+import type { GeepersConfig } from './types.js';
 
 const STANDARD_TIMEOUT = 30_000;    // 30s for regular tools
 const ORCHESTRATOR_TIMEOUT = 120_000; // 2 min for orchestrators
 const POLL_INTERVAL = 2_000;         // 2s between status polls
-
-interface GeepersConfig {
-  ollama: {
-    url: string;
-    model: string;
-    keyId: string;
-    keySecret: string;
-  };
-  app: Record<string, unknown>;
-  api?: {
-    gatewayUrl: string;
-    gatewayKey: string;
-    allowedDomains: string[];
-  };
-}
 
 /**
  * Curated gateway tools with hand-written schemas.

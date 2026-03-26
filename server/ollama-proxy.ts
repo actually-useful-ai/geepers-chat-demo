@@ -5,19 +5,10 @@
 // ============================================================
 
 import type { Express, Request, Response } from 'express';
+import type { GeepersConfig } from './types.js';
 
 const OLLAMA_CLOUD_URL = 'https://ollama.com';
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
-
-interface GeepersConfig {
-  ollama: {
-    url: string;
-    model: string;
-    keyId: string;
-    keySecret: string;
-  };
-  app: Record<string, unknown>;
-}
 
 /**
  * Resolve the target Ollama server URL and auth headers from config.
