@@ -326,7 +326,7 @@ function NewsRenderer({ data }: { data: Record<string, unknown> }) {
 
   return (
     <div className="divide-y divide-border/40">
-      {articles.slice(0, 5).map((article, i) => {
+      {articles.slice(0, 10).map((article, i) => {
         const imgUrl = article.urlToImage as string;
         const title = (article.title || article.name || '') as string;
         const source = (article.source as Record<string, unknown>)?.name as string || '';
@@ -372,6 +372,28 @@ function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
         {humidity != null && <span className="text-[10px] text-muted-foreground">Humidity: {String(humidity)}%</span>}
         {wind != null && <span className="text-[10px] text-muted-foreground">Wind: {String(wind)}</span>}
       </div>
+    </div>
+  );
+}
+
+function ForecastRenderer({ data }: { data: Record<string, unknown> }) {
+  // Check for forecast periods in the data
+  const forecast = data.forecast ?? data.periods;
+  if (!Array.isArray(forecast) || forecast.length === 0) return null;
+
+  return (
+    <div className="divide-y divide-border/30">
+      {(forecast as Array<Record<string, unknown>>).slice(0, 7).map((period, i) => (
+        <div key={i} className="flex items-center gap-2 px-3 py-2">
+          <div className="flex-1 min-w-0">
+            <p className="text-[11px] font-medium text-foreground">{String(period.name || `Period ${i + 1}`)}</p>
+            <p className="text-[10px] text-muted-foreground">{String(period.short_forecast || period.detailed_forecast || '').slice(0, 80)}</p>
+          </div>
+          {period.temperature != null && (
+            <span className="text-xs font-bold text-foreground shrink-0">{String(period.temperature)}&deg;</span>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
@@ -455,28 +477,29 @@ function GenericDataRenderer({ content, colors }: { content: string; colors: Ret
 }
 
 /** Pick the best renderer for a tool result based on data shape */
-function detectResultLayout(toolName: string, content: string): { renderer: 'nasa' | 'news' | 'weather' | 'search' | 'stock' | 'generic'; data: Record<string, unknown> | null } {
+function detectResultLayout(toolName: string, content: string): { renderer: 'nasa' | 'news' | 'weather' | 'search' | 'stock' | 'generic'; hasForecast: boolean; data: Record<string, unknown> | null } {
   try {
     const data = JSON.parse(content) as Record<string, unknown>;
+    const hasForecast = Array.isArray(data.forecast) || Array.isArray(data.periods);
 
     // NASA APOD — has title + explanation + media_type
-    if (data.title && data.explanation && (data.url || data.hdurl)) return { renderer: 'nasa', data };
+    if (data.title && data.explanation && (data.url || data.hdurl)) return { renderer: 'nasa', hasForecast: false, data };
 
     // News — has articles array
-    if (data.articles && Array.isArray(data.articles)) return { renderer: 'news', data };
+    if (data.articles && Array.isArray(data.articles)) return { renderer: 'news', hasForecast: false, data };
 
     // Weather — has temperature/conditions or current/location structure
-    if (toolName.includes('weather') || data.current || (data.temperature != null) || (data.temp != null && data.description)) return { renderer: 'weather', data };
+    if (toolName.includes('weather') || data.current || (data.temperature != null) || (data.temp != null && data.description)) return { renderer: 'weather', hasForecast, data };
 
     // Stock — has symbol + price
-    if (data.symbol && (data.price != null || data.current_price != null)) return { renderer: 'stock', data };
+    if (data.symbol && (data.price != null || data.current_price != null)) return { renderer: 'stock', hasForecast: false, data };
 
     // Search results — has results array
-    if (data.results && Array.isArray(data.results)) return { renderer: 'search', data };
+    if (data.results && Array.isArray(data.results)) return { renderer: 'search', hasForecast: false, data };
 
-    return { renderer: 'generic', data };
+    return { renderer: 'generic', hasForecast: false, data };
   } catch {
-    return { renderer: 'generic', data: null };
+    return { renderer: 'generic', hasForecast: false, data: null };
   }
 }
 
@@ -485,7 +508,7 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
   const { icon: Icon, color } = getToolVisual(toolName);
   const colors = refColorClasses(color);
   const isError = item.metadata?.status === 'error';
-  const { renderer, data } = useMemo(() => detectResultLayout(toolName, item.content), [toolName, item.content]);
+  const { renderer, hasForecast, data } = useMemo(() => detectResultLayout(toolName, item.content), [toolName, item.content]);
 
   return (
     <motion.div
@@ -511,9 +534,73 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
       {!isError && data && renderer === 'nasa' && <NasaApodRenderer data={data} />}
       {!isError && data && renderer === 'news' && <NewsRenderer data={data} />}
       {!isError && data && renderer === 'weather' && <WeatherRenderer data={data} />}
+      {!isError && data && renderer === 'weather' && hasForecast && <ForecastRenderer data={data} />}
       {!isError && data && renderer === 'stock' && <StockRenderer data={data} />}
       {!isError && data && renderer === 'search' && <SearchResultsRenderer data={data} />}
       {(isError || renderer === 'generic') && <GenericDataRenderer content={item.content} colors={colors} />}
+
+      {/* PDF embed for academic papers */}
+      {(() => {
+        try {
+          const d = JSON.parse(item.content);
+          const results = d.results || d.papers || [];
+          if (!Array.isArray(results)) return null;
+          const pdfs = results
+            .filter((r: any) => r.pdf_url || (r.url && r.url.includes('arxiv.org')))
+            .map((r: any) => ({
+              title: r.title || 'Paper',
+              url: r.pdf_url || r.url?.replace('/abs/', '/pdf/') + '.pdf',
+            }))
+            .slice(0, 3);
+          if (pdfs.length === 0) return null;
+          return (
+            <div className="px-3 py-2 border-t border-border/30">
+              <p className="text-[10px] font-semibold text-muted-foreground mb-1">Papers</p>
+              {pdfs.map((p: any, i: number) => (
+                <a key={i} href={p.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 py-1 text-[11px] text-primary hover:underline">
+                  <FileText className="w-3 h-3 shrink-0" />
+                  <span className="truncate">{p.title}</span>
+                </a>
+              ))}
+            </div>
+          );
+        } catch { return null; }
+      })()}
+
+      {/* Source links */}
+      {(() => {
+        try {
+          const d = JSON.parse(item.content);
+          const urls: Array<{ title: string; url: string }> = [];
+          // Collect URLs from various data shapes
+          const collect = (obj: any, title?: string) => {
+            if (typeof obj !== 'object' || !obj) return;
+            for (const [k, v] of Object.entries(obj)) {
+              if ((k === 'url' || k === 'link' || k === 'html_url' || k === 'pdf_url') && typeof v === 'string' && v.startsWith('http')) {
+                urls.push({ title: title || obj.title || obj.name || new URL(v).hostname, url: v });
+              }
+            }
+          };
+          if (Array.isArray(d.results)) d.results.forEach((r: any) => collect(r, r.title));
+          else if (Array.isArray(d.articles)) d.articles.forEach((a: any) => collect(a, a.title));
+          else collect(d);
+          if (urls.length === 0) return null;
+          // Deduplicate
+          const seen = new Set<string>();
+          const unique = urls.filter(u => { if (seen.has(u.url)) return false; seen.add(u.url); return true; });
+          return (
+            <div className="px-3 py-2 border-t border-border/30">
+              <p className="text-[10px] font-semibold text-muted-foreground mb-1">Sources</p>
+              {unique.slice(0, 8).map((s, i) => (
+                <a key={i} href={s.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 py-0.5 text-[10px] text-primary hover:underline truncate">
+                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                  <span className="truncate">{s.title}</span>
+                </a>
+              ))}
+            </div>
+          );
+        } catch { return null; }
+      })()}
     </motion.div>
   );
 }
