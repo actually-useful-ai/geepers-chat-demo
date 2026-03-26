@@ -524,22 +524,56 @@ export async function executeRemoteTool(
   name: string,
   args: Record<string, unknown>
 ): Promise<string> {
+  const toolLabel = name
+    .replace(/_/g, " ")
+    .replace(/^(get|search|fetch)\s/, "");
   try {
     const res = await fetch(apiUrl("/api/tools/execute"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, arguments: args }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      return `Error executing ${name}: ${data.error || "Unknown error"}`;
+
+    let data: Record<string, unknown>;
+    try {
+      data = await res.json();
+    } catch {
+      if (!res.ok) {
+        return `Error executing ${toolLabel}: server returned ${res.status}`;
+      }
+      return `Error executing ${toolLabel}: invalid response`;
     }
-    // Format the result as a readable string for the LLM
-    const result = data.result;
+
+    if (!res.ok) {
+      const errorDetail = data.error || data.details || "";
+      if (
+        String(errorDetail).includes("timed out") ||
+        res.status === 504
+      ) {
+        return `Error executing ${toolLabel}: request timed out — try again`;
+      }
+      if (
+        String(errorDetail).includes("Cannot connect") ||
+        res.status === 502
+      ) {
+        return `Error executing ${toolLabel}: tool service is unreachable`;
+      }
+      return `Error executing ${toolLabel}: ${errorDetail || `HTTP ${res.status}`}`;
+    }
+
+    // Return result — keep JSON structure for the LLM to interpret
+    const result = data.result ?? data;
     if (typeof result === "string") return result;
     return JSON.stringify(result, null, 2);
   } catch (err) {
-    return `Error executing ${name}: ${err instanceof Error ? err.message : "Network error"}`;
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("timeout") || msg.includes("TimeoutError")) {
+      return `Error executing ${toolLabel}: request timed out — try again`;
+    }
+    if (msg.includes("fetch failed") || msg.includes("ECONNREFUSED")) {
+      return `Error executing ${toolLabel}: can't reach the server`;
+    }
+    return `Error executing ${toolLabel}: ${msg || "network error"}`;
   }
 }
 
