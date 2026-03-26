@@ -476,45 +476,79 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       ) {
         let content = "";
         let thinking = "";
-        let inThinking = false;
         let toolCalls: ToolCall[] = [];
         let tokenStats: ChatMessage["tokenStats"] | undefined;
 
         if (state.settings.streamResponses) {
+          // Buffered think-tag parser: handles tags split across SSE chunks
+          let tagBuffer = "";
+          let inThinking = false;
+
+          function processText(raw: string) {
+            tagBuffer += raw;
+
+            while (tagBuffer.length > 0) {
+              if (inThinking) {
+                const closeIdx = tagBuffer.indexOf("</think>");
+                if (closeIdx === -1) {
+                  // No closing tag yet — check for potential partial tag at end
+                  if (tagBuffer.length >= 8 && tagBuffer.endsWith("</think>".slice(0, tagBuffer.length - tagBuffer.lastIndexOf("<")))) {
+                    // Possible partial </think> at end — hold in buffer
+                    const ltIdx = tagBuffer.lastIndexOf("<");
+                    if (ltIdx >= 0 && "</think>".startsWith(tagBuffer.slice(ltIdx))) {
+                      thinking += tagBuffer.slice(0, ltIdx);
+                      tagBuffer = tagBuffer.slice(ltIdx);
+                      return;
+                    }
+                  }
+                  thinking += tagBuffer;
+                  tagBuffer = "";
+                  return;
+                }
+                thinking += tagBuffer.slice(0, closeIdx);
+                inThinking = false;
+                tagBuffer = tagBuffer.slice(closeIdx + 8); // 8 = "</think>".length
+              } else {
+                const openIdx = tagBuffer.indexOf("<think>");
+                if (openIdx === -1) {
+                  // No opening tag — check for potential partial tag at end
+                  const ltIdx = tagBuffer.lastIndexOf("<");
+                  if (ltIdx >= 0 && "<think>".startsWith(tagBuffer.slice(ltIdx))) {
+                    content += tagBuffer.slice(0, ltIdx);
+                    tagBuffer = tagBuffer.slice(ltIdx);
+                    return;
+                  }
+                  content += tagBuffer;
+                  tagBuffer = "";
+                  return;
+                }
+                content += tagBuffer.slice(0, openIdx);
+                inThinking = true;
+                tagBuffer = tagBuffer.slice(openIdx + 7); // 7 = "<think>".length
+              }
+            }
+          }
+
           for await (const chunk of ollamaClient.streamChat(request, signal)) {
             const text = chunk.message?.content || "";
 
-            if (text.includes("<think>")) {
-              inThinking = true;
-              continue;
-            }
-            if (text.includes("</think>")) {
-              inThinking = false;
-              continue;
+            if (text) {
+              processText(text);
+              dispatch({
+                type: "UPDATE_MESSAGE",
+                payload: {
+                  conversationId: convId!,
+                  messageId: msgId,
+                  updates: {
+                    content,
+                    ...(thinking ? { thinking } : {}),
+                  },
+                },
+              });
             }
 
-            if (inThinking) {
-              thinking += text;
-              dispatch({
-                type: "UPDATE_MESSAGE",
-                payload: {
-                  conversationId: convId!,
-                  messageId: msgId,
-                  updates: { thinking },
-                },
-              });
-            } else if (chunk.message?.tool_calls?.length) {
+            if (chunk.message?.tool_calls?.length) {
               toolCalls = [...toolCalls, ...chunk.message.tool_calls];
-            } else {
-              content += text;
-              dispatch({
-                type: "UPDATE_MESSAGE",
-                payload: {
-                  conversationId: convId!,
-                  messageId: msgId,
-                  updates: { content },
-                },
-              });
             }
 
             if (chunk.done) {
@@ -528,6 +562,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               }
               break;
             }
+          }
+          // Flush any remaining buffer content (partial tags become literal text)
+          if (tagBuffer) {
+            if (inThinking) thinking += tagBuffer;
+            else content += tagBuffer;
           }
         } else {
           const response = await ollamaClient.chat(request, signal);
