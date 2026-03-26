@@ -2,12 +2,12 @@
   "name": "Geepers",
   "short_name": "Geepers",
   "description": "Research and analysis companion",
-  "start_url": "/geepers/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#fafaf9",
   "theme_color": "#fb923c",
   "orientation": "any",
   "icons": [
-    { "src": "/geepers/images/ai-avatar.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "images/ai-avatar.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]
 }
