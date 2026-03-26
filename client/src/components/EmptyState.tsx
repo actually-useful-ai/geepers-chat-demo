@@ -7,8 +7,6 @@ import { Newspaper, Lightbulb, Globe, Star } from 'lucide-react';
 import { useChat } from '@/contexts/ChatContext';
 import { motion } from 'framer-motion';
 
-const EMPTY_STATE_IMG = '/images/empty-state.png';
-
 const suggestions = [
   {
     icon: Newspaper,
