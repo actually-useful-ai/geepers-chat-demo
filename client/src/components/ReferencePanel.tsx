@@ -23,6 +23,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
+import {
+  extractSummary,
+  extractImageFromResult,
+} from "@/lib/tool-formatters";
 
 // ---- Reference Item Types ----
 
