@@ -484,7 +484,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           let tagBuffer = "";
           let inThinking = false;
 
-          function processText(raw: string) {
+          const processText = (raw: string) => {
             tagBuffer += raw;
 
             while (tagBuffer.length > 0) {
