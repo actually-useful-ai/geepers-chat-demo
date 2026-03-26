@@ -467,12 +467,17 @@ export default function ChatMessage({
         )}
 
         {/* Error indicator */}
-        {message.content?.startsWith("Sorry, I couldn't respond") && (
-          <div className="flex items-center gap-1.5 mt-1.5 text-xs text-destructive">
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>There was an issue getting a response</span>
-          </div>
-        )}
+        {isAssistant &&
+          message.content &&
+          (message.content.startsWith("Something went wrong") ||
+            message.content.startsWith("Can't reach") ||
+            message.content.startsWith("Response took too long") ||
+            message.content.startsWith("The tool service")) && (
+            <div className="flex items-center gap-1.5 mt-1.5 text-xs text-destructive">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>There was an issue getting a response</span>
+            </div>
+          )}
 
         {/* Actions bar for assistant messages */}
         {isAssistant && !message.isStreaming && message.content && (
