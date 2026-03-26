@@ -25,10 +25,9 @@ import {
   toolColorClasses,
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
+import { formatToolResult } from "@/lib/tool-formatters";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
-
-// --- Smart result formatters ---
 
 function formatToolResult(
   toolName: string,
