@@ -608,11 +608,15 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
         )}
 
         {/* Token stats footer */}
-        {isAssistant && !message.isStreaming && message.tokenStats && (
+        {isAssistant && !message.isStreaming && message.tokenStats && message.tokenStats.evalCount > 0 && (
           <div className="text-[10px] text-muted-foreground/50 mt-2 font-mono">
-            {message.tokenStats.evalCount} tokens &middot;{' '}
-            {message.tokenStats.evalDuration > 0 ? (message.tokenStats.evalCount / (message.tokenStats.evalDuration / 1e9)).toFixed(1) : '?'} tok/s &middot;{' '}
-            {(message.tokenStats.totalDuration / 1e9).toFixed(1)}s
+            {message.tokenStats.evalCount} tokens
+            {message.tokenStats.evalDuration > 0 && (
+              <> &middot; {(message.tokenStats.evalCount / (message.tokenStats.evalDuration / 1e9)).toFixed(1)} tok/s</>
+            )}
+            {message.tokenStats.totalDuration > 0 && (
+              <> &middot; {(message.tokenStats.totalDuration / 1e9).toFixed(1)}s</>
+            )}
           </div>
         )}
 
