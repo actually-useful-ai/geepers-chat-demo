@@ -192,9 +192,12 @@ export default function Home() {
     return items;
   }, [messages]);
 
-  // Auto-open reference panel on desktop when items exist, auto-close when empty
+  // Auto-open reference panel once per conversation (first tool result), auto-close when empty
+  const hasAutoOpened = useRef(false);
+  useEffect(() => { hasAutoOpened.current = false; }, [activeConversation?.id]);
   useEffect(() => {
-    if (!isMobile && referenceItems.length > 0 && !state.referencePanelOpen) {
+    if (!isMobile && referenceItems.length > 0 && !state.referencePanelOpen && !hasAutoOpened.current) {
+      hasAutoOpened.current = true;
       dispatch({ type: 'SET_REFERENCE_PANEL', payload: true });
     } else if (referenceItems.length === 0 && state.referencePanelOpen) {
       dispatch({ type: 'SET_REFERENCE_PANEL', payload: false });
