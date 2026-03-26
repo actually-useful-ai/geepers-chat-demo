@@ -745,9 +745,27 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             },
           });
         } else {
-          const errorMessage =
+          const raw =
             err instanceof Error ? err.message : "Something went wrong";
-          dispatch({ type: "SET_ERROR", payload: errorMessage });
+          // Classify error for user-facing message
+          let userMessage: string;
+          if (
+            raw.includes("timeout") ||
+            raw.includes("TimeoutError")
+          ) {
+            userMessage = "Response took too long. Try again or simplify your question.";
+          } else if (
+            raw.includes("ECONNREFUSED") ||
+            raw.includes("fetch failed") ||
+            raw.includes("Cannot connect")
+          ) {
+            userMessage = "Can't reach the language model server. Check that Ollama is running.";
+          } else if (raw.includes("Gateway returned")) {
+            userMessage = "The tool service returned an error. Try again without tools.";
+          } else {
+            userMessage = `Something went wrong: ${raw}`;
+          }
+          dispatch({ type: "SET_ERROR", payload: userMessage });
           dispatch({
             type: "UPDATE_MESSAGE",
             payload: {
@@ -755,7 +773,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               messageId: activeMsgId,
               updates: {
                 isStreaming: false,
-                content: `Sorry, I couldn't respond. ${errorMessage}`,
+                content: userMessage,
               },
             },
           });
