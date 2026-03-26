@@ -435,7 +435,7 @@ export async function getToolSchemas(enabledModules?: Set<string>): Promise<Olla
         function: {
           name: tool.name,
           description: tool.description || tool.name,
-          parameters: tool.parameters || { type: 'object', properties: {} },
+          parameters: (tool.parameters || { type: 'object', properties: {} }) as OllamaTool['function']['parameters'],
         },
       });
     }
