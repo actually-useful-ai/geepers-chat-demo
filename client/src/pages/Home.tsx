@@ -142,7 +142,7 @@ export default function Home() {
           id: `toolresult-${msg.id}`,
           type: 'tool_result',
           title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
-          content: msg.content,
+          content: msg.content || '',
           timestamp: msg.timestamp,
           metadata: {
             toolName: msg.toolName,
