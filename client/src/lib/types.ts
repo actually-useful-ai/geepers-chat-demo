@@ -3,7 +3,7 @@
 // Ollama-only fork with config-file-driven settings
 // ============================================================
 
-export type ConnectionMode = 'local' | 'remote' | 'cloud';
+export type ConnectionMode = "local" | "remote" | "cloud";
 
 export interface OllamaToolFunction {
   name: string;
@@ -11,16 +11,19 @@ export interface OllamaToolFunction {
   parameters: {
     type: string;
     required?: string[];
-    properties: Record<string, {
-      type: string;
-      description?: string;
-      enum?: string[];
-    }>;
+    properties: Record<
+      string,
+      {
+        type: string;
+        description?: string;
+        enum?: string[];
+      }
+    >;
   };
 }
 
 export interface OllamaTool {
-  type: 'function';
+  type: "function";
   function: OllamaToolFunction;
 }
 
@@ -34,12 +37,12 @@ export interface ToolCall {
 export interface ToolResult {
   toolName: string;
   result: string;
-  status: 'pending' | 'running' | 'success' | 'error';
+  status: "pending" | "running" | "success" | "error";
 }
 
 export interface ChatMessage {
   id: string;
-  role: 'user' | 'assistant' | 'system' | 'tool';
+  role: "user" | "assistant" | "system" | "tool";
   content: string;
   toolCalls?: ToolCall[];
   toolResults?: ToolResult[];
@@ -165,14 +168,14 @@ export interface AppSettings {
   enabledToolModules: string[];
 }
 
-export const OLLAMA_CLOUD_URL = 'https://ollama.com';
+export const OLLAMA_CLOUD_URL = "https://ollama.com";
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  provider: 'ollama',
-  connectionMode: 'cloud',
-  ollamaUrl: 'https://ollama.com',
-  defaultModel: 'glm-5',
-  systemPrompt: '',
+  provider: "ollama",
+  connectionMode: "cloud",
+  ollamaUrl: "https://ollama.com",
+  defaultModel: "glm-5",
+  systemPrompt: "",
   temperature: 0.85,
   topP: 0.9,
   maxTokens: 4096,

@@ -3,5 +3,5 @@
 // No OAuth, no login — config-file-driven connection
 // ============================================================
 
-export const APP_NAME = 'Geepers Chat';
-export const STORAGE_PREFIX = 'geepers-chat';
+export const APP_NAME = "Geepers Chat";
+export const STORAGE_PREFIX = "geepers-chat";

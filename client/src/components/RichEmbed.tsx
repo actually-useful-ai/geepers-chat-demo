@@ -3,12 +3,19 @@
 // Design: Warm Companion — friendly media cards
 // ============================================================
 
-import { useState } from 'react';
-import { ExternalLink, Play, Image as ImageIcon, Link2, FileText, MapPin } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { useState } from "react";
+import {
+  ExternalLink,
+  Play,
+  Image as ImageIcon,
+  Link2,
+  FileText,
+  MapPin,
+} from "lucide-react";
+import { motion } from "framer-motion";
 
 interface EmbedData {
-  type: 'youtube' | 'image' | 'link' | 'twitter' | 'github' | 'codepen' | 'map';
+  type: "youtube" | "image" | "link" | "twitter" | "github" | "codepen" | "map";
   url: string;
   title?: string;
   thumbnail?: string;
@@ -20,18 +27,18 @@ function detectEmbed(url: string): EmbedData | null {
     const u = new URL(url);
 
     // YouTube
-    if (u.hostname.includes('youtube.com') || u.hostname.includes('youtu.be')) {
-      let videoId = '';
-      if (u.hostname.includes('youtu.be')) {
+    if (u.hostname.includes("youtube.com") || u.hostname.includes("youtu.be")) {
+      let videoId = "";
+      if (u.hostname.includes("youtu.be")) {
         videoId = u.pathname.slice(1);
       } else {
-        videoId = u.searchParams.get('v') || '';
+        videoId = u.searchParams.get("v") || "";
       }
       if (videoId) {
         return {
-          type: 'youtube',
+          type: "youtube",
           url,
-          title: 'YouTube Video',
+          title: "YouTube Video",
           thumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
           embedUrl: `https://www.youtube.com/embed/${videoId}`,
         };
@@ -40,15 +47,15 @@ function detectEmbed(url: string): EmbedData | null {
 
     // Image URLs
     if (/\.(jpg|jpeg|png|gif|webp|svg|bmp)(\?.*)?$/i.test(u.pathname)) {
-      return { type: 'image', url, title: 'Image' };
+      return { type: "image", url, title: "Image" };
     }
 
     // GitHub
-    if (u.hostname === 'github.com') {
-      const parts = u.pathname.split('/').filter(Boolean);
+    if (u.hostname === "github.com") {
+      const parts = u.pathname.split("/").filter(Boolean);
       if (parts.length >= 2) {
         return {
-          type: 'github',
+          type: "github",
           url,
           title: `${parts[0]}/${parts[1]}`,
           thumbnail: `https://opengraph.githubassets.com/1/${parts[0]}/${parts[1]}`,
@@ -57,51 +64,54 @@ function detectEmbed(url: string): EmbedData | null {
     }
 
     // Twitter/X
-    if (u.hostname === 'twitter.com' || u.hostname === 'x.com') {
-      return { type: 'twitter', url, title: 'Tweet' };
+    if (u.hostname === "twitter.com" || u.hostname === "x.com") {
+      return { type: "twitter", url, title: "Tweet" };
     }
 
     // Google Maps
-    if (u.hostname.includes('google.com') && u.pathname.includes('/maps')) {
-      const q = u.searchParams.get('q') || u.pathname.replace('/maps/place/', '').split('/')[0] || '';
+    if (u.hostname.includes("google.com") && u.pathname.includes("/maps")) {
+      const q =
+        u.searchParams.get("q") ||
+        u.pathname.replace("/maps/place/", "").split("/")[0] ||
+        "";
       return {
-        type: 'map',
+        type: "map",
         url,
-        title: q ? `Map: ${decodeURIComponent(q)}` : 'Google Maps',
-        embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(q || 'Earth')}&output=embed`,
+        title: q ? `Map: ${decodeURIComponent(q)}` : "Google Maps",
+        embedUrl: `https://maps.google.com/maps?q=${encodeURIComponent(q || "Earth")}&output=embed`,
       };
     }
 
     // OpenStreetMap
-    if (u.hostname.includes('openstreetmap.org')) {
-      const hash = u.hash.replace('#map=', '');
-      const parts = hash.split('/');
+    if (u.hostname.includes("openstreetmap.org")) {
+      const hash = u.hash.replace("#map=", "");
+      const parts = hash.split("/");
       if (parts.length >= 3) {
         const [, lat, lon] = parts;
         return {
-          type: 'map',
+          type: "map",
           url,
-          title: 'OpenStreetMap',
-          embedUrl: `https://www.openstreetmap.org/export/embed.html?bbox=${Number(lon)-0.01}%2C${Number(lat)-0.01}%2C${Number(lon)+0.01}%2C${Number(lat)+0.01}&layer=mapnik&marker=${lat}%2C${lon}`,
+          title: "OpenStreetMap",
+          embedUrl: `https://www.openstreetmap.org/export/embed.html?bbox=${Number(lon) - 0.01}%2C${Number(lat) - 0.01}%2C${Number(lon) + 0.01}%2C${Number(lat) + 0.01}&layer=mapnik&marker=${lat}%2C${lon}`,
         };
       }
     }
 
     // CodePen
-    if (u.hostname === 'codepen.io') {
-      const parts = u.pathname.split('/').filter(Boolean);
-      if (parts.length >= 3 && parts[1] === 'pen') {
+    if (u.hostname === "codepen.io") {
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (parts.length >= 3 && parts[1] === "pen") {
         return {
-          type: 'codepen',
+          type: "codepen",
           url,
-          title: 'CodePen',
+          title: "CodePen",
           embedUrl: `https://codepen.io/${parts[0]}/embed/${parts[2]}?default-tab=result`,
         };
       }
     }
 
     // Generic link
-    return { type: 'link', url, title: u.hostname };
+    return { type: "link", url, title: u.hostname };
   } catch {
     return null;
   }
@@ -124,7 +134,7 @@ export default function RichEmbed({ url }: Props) {
 
   if (!embed) return null;
 
-  if (embed.type === 'youtube') {
+  if (embed.type === "youtube") {
     return (
       <motion.div
         initial={{ opacity: 0, y: 4 }}
@@ -174,7 +184,7 @@ export default function RichEmbed({ url }: Props) {
     );
   }
 
-  if (embed.type === 'image' && !imgError) {
+  if (embed.type === "image" && !imgError) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 4 }}
@@ -193,7 +203,7 @@ export default function RichEmbed({ url }: Props) {
     );
   }
 
-  if (embed.type === 'github') {
+  if (embed.type === "github") {
     return (
       <motion.div
         initial={{ opacity: 0, y: 4 }}
@@ -205,7 +215,9 @@ export default function RichEmbed({ url }: Props) {
             src={embed.thumbnail}
             alt="GitHub preview"
             className="w-full aspect-[2/1] object-cover"
-            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+            onError={e => {
+              (e.target as HTMLImageElement).style.display = "none";
+            }}
           />
         )}
         <div className="p-3 flex items-center gap-2">
@@ -224,7 +236,7 @@ export default function RichEmbed({ url }: Props) {
     );
   }
 
-  if (embed.type === 'codepen' && embed.embedUrl) {
+  if (embed.type === "codepen" && embed.embedUrl) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 4 }}
@@ -261,7 +273,7 @@ export default function RichEmbed({ url }: Props) {
     );
   }
 
-  if (embed.type === 'map' && embed.embedUrl) {
+  if (embed.type === "map" && embed.embedUrl) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 4 }}
@@ -274,7 +286,7 @@ export default function RichEmbed({ url }: Props) {
           allowFullScreen
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
-          title={embed.title || 'Map'}
+          title={embed.title || "Map"}
         />
         <div className="p-3 flex items-center gap-2 border-t border-border">
           <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -309,7 +321,9 @@ export default function RichEmbed({ url }: Props) {
           <Link2 className="w-4 h-4 text-muted-foreground" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-foreground truncate">{embed.title}</p>
+          <p className="text-sm font-medium text-foreground truncate">
+            {embed.title}
+          </p>
           <p className="text-xs text-muted-foreground truncate">{url}</p>
         </div>
         <ExternalLink className="w-3.5 h-3.5 text-muted-foreground shrink-0" />

@@ -8,6 +8,11 @@
   "theme_color": "#fb923c",
   "orientation": "any",
   "icons": [
-    { "src": "images/ai-avatar.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "images/ai-avatar.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }

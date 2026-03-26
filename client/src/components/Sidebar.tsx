@@ -3,18 +3,33 @@
 // Design: Warm Companion — clean, simple conversation list
 // ============================================================
 
-import { Plus, MessageSquare, Trash2, X, HelpCircle, ExternalLink, Sparkles, Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { useChat } from '@/contexts/ChatContext';
-import { cn } from '@/lib/utils';
+import {
+  Plus,
+  MessageSquare,
+  Trash2,
+  X,
+  HelpCircle,
+  ExternalLink,
+  Sparkles,
+  Download,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useChat } from "@/contexts/ChatContext";
+import { cn } from "@/lib/utils";
 
 interface Props {
   onClose?: () => void;
 }
 
 export default function Sidebar({ onClose }: Props) {
-  const { state, dispatch, createConversation, deleteConversation, activeConversation } = useChat();
+  const {
+    state,
+    dispatch,
+    createConversation,
+    deleteConversation,
+    activeConversation,
+  } = useChat();
 
   const handleNewChat = () => {
     createConversation();
@@ -27,23 +42,28 @@ export default function Sidebar({ onClose }: Props) {
     const lines: string[] = [`# ${activeConversation.title}\n`];
 
     for (const msg of activeConversation.messages) {
-      if (msg.role === 'user') {
+      if (msg.role === "user") {
         lines.push(`### User\n\n${msg.content}\n`);
-      } else if (msg.role === 'assistant') {
+      } else if (msg.role === "assistant") {
         lines.push(`### Geepers\n\n${msg.content}\n`);
-      } else if (msg.role === 'system' || msg.role === 'tool') {
+      } else if (msg.role === "system" || msg.role === "tool") {
         if (msg.content) {
-          const label = msg.role === 'tool' ? `Tool: ${msg.toolName || 'unknown'}` : 'System';
-          lines.push(`> **${label}**\n>\n> ${msg.content.split('\n').join('\n> ')}\n`);
+          const label =
+            msg.role === "tool"
+              ? `Tool: ${msg.toolName || "unknown"}`
+              : "System";
+          lines.push(
+            `> **${label}**\n>\n> ${msg.content.split("\n").join("\n> ")}\n`
+          );
         }
       }
     }
 
-    const markdown = lines.join('\n');
-    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const markdown = lines.join("\n");
+    const blob = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const date = new Date().toISOString().slice(0, 10);
-    const a = document.createElement('a');
+    const a = document.createElement("a");
     a.href = url;
     a.download = `geepers-chat-${date}.md`;
     document.body.appendChild(a);
@@ -53,7 +73,7 @@ export default function Sidebar({ onClose }: Props) {
   };
 
   const handleSelectConversation = (id: string) => {
-    dispatch({ type: 'SET_ACTIVE_CONVERSATION', payload: id });
+    dispatch({ type: "SET_ACTIVE_CONVERSATION", payload: id });
     onClose?.();
   };
 
@@ -63,22 +83,21 @@ export default function Sidebar({ onClose }: Props) {
     const diff = now.getTime() - d.getTime();
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
 
-    if (days === 0) return 'Today';
-    if (days === 1) return 'Yesterday';
+    if (days === 0) return "Today";
+    if (days === 1) return "Yesterday";
     if (days < 7) return `${days} days ago`;
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
   };
 
   // Group conversations by date
-  const grouped = state.conversations.reduce<Record<string, typeof state.conversations>>(
-    (acc, conv) => {
-      const label = formatDate(conv.updatedAt);
-      if (!acc[label]) acc[label] = [];
-      acc[label].push(conv);
-      return acc;
-    },
-    {}
-  );
+  const grouped = state.conversations.reduce<
+    Record<string, typeof state.conversations>
+  >((acc, conv) => {
+    const label = formatDate(conv.updatedAt);
+    if (!acc[label]) acc[label] = [];
+    acc[label].push(conv);
+    return acc;
+  }, {});
 
   return (
     <div className="h-full flex flex-col bg-sidebar text-sidebar-foreground">
@@ -95,7 +114,9 @@ export default function Sidebar({ onClose }: Props) {
             variant="ghost"
             size="sm"
             onClick={handleExport}
-            disabled={!activeConversation || activeConversation.messages.length === 0}
+            disabled={
+              !activeConversation || activeConversation.messages.length === 0
+            }
             className="h-8 w-8 p-0 rounded-full hover:bg-sidebar-accent disabled:opacity-30"
             title="Export chat"
           >
@@ -146,19 +167,22 @@ export default function Sidebar({ onClose }: Props) {
                   <div
                     key={conv.id}
                     className={cn(
-                      'group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors',
+                      "group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors",
                       conv.id === state.activeConversationId
-                        ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                        : 'hover:bg-sidebar-accent/50'
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                        : "hover:bg-sidebar-accent/50"
                     )}
                     onClick={() => handleSelectConversation(conv.id)}
                   >
                     <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{conv.title}</p>
+                      <p className="text-sm font-medium truncate">
+                        {conv.title}
+                      </p>
                       <p className="text-xs text-muted-foreground/60 truncate">
-                        {conv.messages.length} message{conv.messages.length !== 1 ? 's' : ''}
-                        {conv.model ? ` · ${conv.model}` : ''}
+                        {conv.messages.length} message
+                        {conv.messages.length !== 1 ? "s" : ""}
+                        {conv.model ? ` · ${conv.model}` : ""}
                       </p>
                     </div>
                     <Button

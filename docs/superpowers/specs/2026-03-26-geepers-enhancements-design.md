@@ -18,6 +18,7 @@ The geepers-chat-demo is live at `dr.eamer.dev/geepers` — a stripped-down fork
 ### 1.1 Architecture
 
 Tools are fetched from the API gateway at `api.dr.eamer.dev/v1/tools` and executed server-side. The client-side `tool-service.ts` already handles this flow:
+
 1. On mount, fetch tool registry from `/api/tools`
 2. Convert schemas to Ollama function-calling format
 3. GLM-5 decides when to call tools during conversation
@@ -27,10 +28,12 @@ Tools are fetched from the API gateway at `api.dr.eamer.dev/v1/tools` and execut
 ### 1.2 Server Changes
 
 Add a tool proxy to the Express backend (`server/index.ts`):
+
 - `GET /api/tools` → proxy to `api.dr.eamer.dev/v1/tools`
 - `POST /api/tools/execute` → proxy to `api.dr.eamer.dev/v1/tools/:tool_name`
 
 **Proxy details:**
+
 - Forward `X-API-Key` header from config (`api.gatewayKey`) on all requests
 - The execute proxy must: extract `name` and `arguments` from the request body, route to `GET/POST api.dr.eamer.dev/v1/tools/<name>` with unpacked arguments as the body
 - Pass through HTTP errors (401, 404, 500) as JSON error responses to the frontend
@@ -38,6 +41,7 @@ Add a tool proxy to the Express backend (`server/index.ts`):
 
 **Response format alignment:**
 The gateway returns `{ tools: [...], count: N }` where each tool has `{ name, module, schema }`. The client `tool-service.ts` expects `{ categories: {}, tools: [...], count: N }` with `tool.parameters` instead of `tool.schema`. The proxy must transform the response:
+
 - Add empty `categories: {}` wrapper
 - Map `tool.schema.parameters` → `tool.parameters` for each tool entry
 
@@ -46,22 +50,14 @@ This keeps the gateway untouched and the frontend types unchanged.
 ### 1.3 Curated Tool Set (10 tools)
 
 **Builtins (client-side, already working):**
+
 1. `get_current_time` — date/time in any timezone
 2. `calculate` — math expressions
 
 **Data sources (via API gateway):**
-Use the actual gateway tool names, not aliases:
-3. `weather_get_current` — current conditions and forecast
-4. `wikipedia_search` — article summaries and content
-5. `arxiv_search` — academic paper search
-6. `news_top_headlines` — news headlines and articles
-7. `finance_daily_time_series` — stock/market data
-8. `nasa_get_apod` — NASA Astronomy Picture of the Day
-9. `wolfram_query` — computational knowledge, math, facts
+Use the actual gateway tool names, not aliases: 3. `weather_get_current` — current conditions and forecast 4. `wikipedia_search` — article summaries and content 5. `arxiv_search` — academic paper search 6. `news_top_headlines` — news headlines and articles 7. `finance_daily_time_series` — stock/market data 8. `nasa_get_apod` — NASA Astronomy Picture of the Day 9. `wolfram_query` — computational knowledge, math, facts
 
-**Needs gateway registration (not yet in tool registry):**
-10. `web_search` — web search via Brave/DuckDuckGo (verify availability)
-11. `etymology_explore` — word origin and history (currently standalone route, needs tool wrapper)
+**Needs gateway registration (not yet in tool registry):** 10. `web_search` — web search via Brave/DuckDuckGo (verify availability) 11. `etymology_explore` — word origin and history (currently standalone route, needs tool wrapper)
 
 **Excluded for now** (niche, can add later): census, judiciary, FEC, clinical, linguistics, MAL, YouTube, OpenLibrary, screenshot.
 
@@ -81,6 +77,7 @@ Expose the orchestration endpoints as callable tools:
 
 **Orchestrator execution model:**
 Dream Cascade is async (returns `task_id`, requires polling). The Express proxy must implement a blocking wrapper:
+
 1. `POST /v1/orchestrate/dream-cascade` → get `task_id`
 2. Poll `/v1/orchestrate/<task_id>/status` every 2s
 3. When complete, fetch `/v1/orchestrate/<task_id>/result`
@@ -94,6 +91,7 @@ GLM-5 decides when a question is complex enough to warrant orchestration vs a si
 ### 1.5 Error Handling
 
 When a tool call fails:
+
 - **Network/timeout**: Return `{ error: "Tool timed out", tool: "<name>" }` — the model sees this and can explain to the user
 - **Auth failure (401/403)**: Return `{ error: "Tool unavailable" }` — don't expose API details
 - **Bad request (400)**: Return `{ error: "Invalid parameters", details: "<message>" }`
@@ -159,6 +157,7 @@ Already partially implemented — `ChatMessage.tsx` handles `<think>` tags. Ensu
 ### 3.3 Tool Call Display
 
 Already implemented in `ChatMessage.tsx` — tool calls show with name, arguments, and results. Enhancements:
+
 - Add tool-specific icons (weather icon for weather, globe for web search, etc.)
 - Show execution time per tool call
 - Collapsible by default for multi-tool responses
@@ -167,6 +166,7 @@ Already implemented in `ChatMessage.tsx` — tool calls show with name, argument
 ### 3.4 Token Stats
 
 Add a subtle footer to each assistant message showing:
+
 - Response time (wall clock)
 - Token count (from Ollama response metadata: `eval_count` in final streaming chunk)
 - Tokens/second (from `eval_count / eval_duration`)
@@ -178,6 +178,7 @@ Render as small muted text, visible on hover or always-visible in a compact form
 ### 3.5 Conversation Export
 
 Add a button in the sidebar header to export the current conversation as:
+
 - Markdown (primary)
 - JSON (for developers)
 
@@ -192,6 +193,7 @@ Simple client-side generation from the conversation state.
 ### 3.7 Empty State Starters
 
 Replace current starters (which include "Write something" — contradicts personality boundaries) with research-aligned prompts:
+
 - "What's been in the news this week?"
 - "Explain quantum entanglement in plain English"
 - "Find recent research on longevity medicine"
@@ -210,11 +212,13 @@ A meta-tool that lets Geepers call any public API, not just pre-wired ones. Buil
 ### 4.2 Layer 1: Curated API Catalog (primary)
 
 Build a JSON catalog of ~50-100 verified free APIs by scraping/curating from:
+
 - [public-apis/public-apis](https://github.com/public-apis/public-apis)
 - [free-apis.github.io](https://free-apis.github.io)
 - Manual curation for quality/reliability
 
 Catalog format per entry:
+
 ```json
 {
   "name": "Open Meteo",
@@ -225,7 +229,11 @@ Catalog format per entry:
     {
       "path": "/forecast",
       "method": "GET",
-      "params": { "latitude": "float", "longitude": "float", "current_weather": "bool" },
+      "params": {
+        "latitude": "float",
+        "longitude": "float",
+        "current_weather": "bool"
+      },
       "description": "Get weather forecast for coordinates"
     }
   ],
@@ -258,6 +266,7 @@ Expose as a tool GLM-5 can call:
 ### 4.5 Build Process
 
 Phase 5 implementation:
+
 1. Script to fetch and parse public-apis repo into our catalog format
 2. Manual curation pass — remove unreliable/paid/deprecated APIs
 3. Store as `api-catalog.json`
@@ -270,35 +279,41 @@ Phase 5 implementation:
 ## 5. Implementation Phases
 
 ### Phase 0: Prerequisites
+
 - Provision API gateway key for `api.dr.eamer.dev`
 - Add `api` section to `geepers.config.json`: `{ gatewayUrl, gatewayKey }`
 - Update `GeepersConfig` interface in both `client/src/lib/types.ts` and `server/index.ts`
 
 ### Phase 1: Tool Proxy + Curated Tools
+
 - Add tool proxy routes to Express backend (with response format transformation)
 - Align `tool-service.ts` types if proxy transform isn't sufficient
 - Test curated tools end-to-end with actual gateway
 - Verify tool error handling
 
 ### Phase 2: Orchestrators as Tools
+
 - Register `deep_research` and `multi_search` in the gateway tool registry (or as local tool schemas)
 - Implement blocking wrapper for Dream Cascade's async model (poll loop with 120s timeout)
 - Map `query` → `topic` for multi_search
 - Test with complex queries, verify timeout behavior
 
 ### Phase 3: System Prompt + Personality
+
 - Deploy the refined system prompt (with code/translation/summarization carve-outs)
 - Update EmptyState.tsx starters to match research identity
 - Test creative writing refusal, code generation acceptance, citation habits
 - Add suggestion chips (model-generated, parsed in ChatContext, rendered in ChatMessage)
 
 ### Phase 4: UX Polish
+
 - Token stats per message (capture eval_count/eval_duration from final streaming chunk)
 - Conversation export (markdown + JSON)
 - Enhanced tool call display (icons, timing, inline images for NASA)
 - Message transitions and scroll behavior
 
 ### Phase 5: Universal API Catalog
+
 - Build catalog scraper from public-apis sources
 - Curate and verify ~50-100 APIs
 - Add catalog search and call_api proxy routes
@@ -309,17 +324,17 @@ Phase 5 implementation:
 
 ## 6. Files to Modify
 
-| File | Changes |
-|------|---------|
-| `server/index.ts` | Add tool proxy routes, catalog routes, call_api proxy with allowlist |
-| `server/ollama-proxy.ts` | No changes |
-| `geepers.config.json` | Add `api.gatewayUrl`, `api.gatewayKey`, `api.allowedDomains` |
-| `client/src/lib/types.ts` | Update `GeepersConfig` interface with `api` fields, add `suggestions` to `ChatMessage` |
-| `client/src/lib/tool-service.ts` | Handle transformed gateway response format |
-| `client/src/components/ChatMessage.tsx` | Token stats footer, suggestion chips, enhanced tool display, inline images |
-| `client/src/components/EmptyState.tsx` | Replace starters with research-aligned prompts |
-| `client/src/contexts/ChatContext.tsx` | Parse suggestion chips from output, capture token stats from final chunk |
-| `server/api-catalog.json` | Curated API catalog (new file) |
+| File                                    | Changes                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------- |
+| `server/index.ts`                       | Add tool proxy routes, catalog routes, call_api proxy with allowlist                   |
+| `server/ollama-proxy.ts`                | No changes                                                                             |
+| `geepers.config.json`                   | Add `api.gatewayUrl`, `api.gatewayKey`, `api.allowedDomains`                           |
+| `client/src/lib/types.ts`               | Update `GeepersConfig` interface with `api` fields, add `suggestions` to `ChatMessage` |
+| `client/src/lib/tool-service.ts`        | Handle transformed gateway response format                                             |
+| `client/src/components/ChatMessage.tsx` | Token stats footer, suggestion chips, enhanced tool display, inline images             |
+| `client/src/components/EmptyState.tsx`  | Replace starters with research-aligned prompts                                         |
+| `client/src/contexts/ChatContext.tsx`   | Parse suggestion chips from output, capture token stats from final chunk               |
+| `server/api-catalog.json`               | Curated API catalog (new file)                                                         |
 
 ## 7. Verification
 

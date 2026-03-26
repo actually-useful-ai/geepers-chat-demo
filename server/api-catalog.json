@@ -9,10 +9,24 @@
         "path": "/forecast",
         "method": "GET",
         "params": {
-          "latitude": { "type": "number", "description": "Latitude", "required": true },
-          "longitude": { "type": "number", "description": "Longitude", "required": true },
-          "current_weather": { "type": "boolean", "description": "Include current weather" },
-          "daily": { "type": "string", "description": "Daily variables, e.g. temperature_2m_max,precipitation_sum" },
+          "latitude": {
+            "type": "number",
+            "description": "Latitude",
+            "required": true
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude",
+            "required": true
+          },
+          "current_weather": {
+            "type": "boolean",
+            "description": "Include current weather"
+          },
+          "daily": {
+            "type": "string",
+            "description": "Daily variables, e.g. temperature_2m_max,precipitation_sum"
+          },
           "timezone": { "type": "string", "description": "Timezone, e.g. auto" }
         },
         "description": "Get weather forecast for coordinates"
@@ -31,7 +45,10 @@
         "path": "/json/{ip}",
         "method": "GET",
         "params": {
-          "ip": { "type": "string", "description": "IP address to look up (omit for current IP)" }
+          "ip": {
+            "type": "string",
+            "description": "IP address to look up (omit for current IP)"
+          }
         },
         "description": "Get geolocation data for an IP address"
       }
@@ -49,7 +66,10 @@
         "path": "/{ip}/json",
         "method": "GET",
         "params": {
-          "ip": { "type": "string", "description": "IP address (omit for current IP)" }
+          "ip": {
+            "type": "string",
+            "description": "IP address (omit for current IP)"
+          }
         },
         "description": "Get info about an IP address"
       }
@@ -67,12 +87,28 @@
         "path": "/fdsnws/event/1/query",
         "method": "GET",
         "params": {
-          "format": { "type": "string", "description": "Response format: geojson, csv, text", "required": true },
-          "starttime": { "type": "string", "description": "Start time (ISO 8601)" },
+          "format": {
+            "type": "string",
+            "description": "Response format: geojson, csv, text",
+            "required": true
+          },
+          "starttime": {
+            "type": "string",
+            "description": "Start time (ISO 8601)"
+          },
           "endtime": { "type": "string", "description": "End time (ISO 8601)" },
-          "minmagnitude": { "type": "number", "description": "Minimum magnitude" },
-          "maxmagnitude": { "type": "number", "description": "Maximum magnitude" },
-          "limit": { "type": "number", "description": "Max results (max 20000)" }
+          "minmagnitude": {
+            "type": "number",
+            "description": "Minimum magnitude"
+          },
+          "maxmagnitude": {
+            "type": "number",
+            "description": "Maximum magnitude"
+          },
+          "limit": {
+            "type": "number",
+            "description": "Max results (max 20000)"
+          }
         },
         "description": "Query earthquake events with filters"
       }
@@ -112,10 +148,24 @@
         "path": "/json",
         "method": "GET",
         "params": {
-          "lat": { "type": "number", "description": "Latitude", "required": true },
-          "lng": { "type": "number", "description": "Longitude", "required": true },
-          "date": { "type": "string", "description": "Date in YYYY-MM-DD format (default: today)" },
-          "formatted": { "type": "number", "description": "0 for ISO 8601, 1 for human-readable" }
+          "lat": {
+            "type": "number",
+            "description": "Latitude",
+            "required": true
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude",
+            "required": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Date in YYYY-MM-DD format (default: today)"
+          },
+          "formatted": {
+            "type": "number",
+            "description": "0 for ISO 8601, 1 for human-readable"
+          }
         },
         "description": "Get sunrise/sunset times for coordinates"
       }
@@ -139,7 +189,11 @@
         "path": "/breed/{breed}/images/random",
         "method": "GET",
         "params": {
-          "breed": { "type": "string", "description": "Dog breed name", "required": true }
+          "breed": {
+            "type": "string",
+            "description": "Dog breed name",
+            "required": true
+          }
         },
         "description": "Get a random image of a specific breed"
       },
@@ -169,7 +223,10 @@
         "path": "/facts",
         "method": "GET",
         "params": {
-          "limit": { "type": "number", "description": "Number of facts to return" }
+          "limit": {
+            "type": "number",
+            "description": "Number of facts to return"
+          }
         },
         "description": "Get multiple cat facts"
       }
@@ -187,7 +244,10 @@
         "path": "/jokes/random",
         "method": "GET",
         "params": {
-          "category": { "type": "string", "description": "Joke category filter" }
+          "category": {
+            "type": "string",
+            "description": "Joke category filter"
+          }
         },
         "description": "Get a random Chuck Norris joke"
       },
@@ -211,8 +271,14 @@
         "path": "/api/activity",
         "method": "GET",
         "params": {
-          "type": { "type": "string", "description": "Activity type: education, recreational, social, diy, charity, cooking, relaxation, music, busywork" },
-          "participants": { "type": "number", "description": "Number of participants" }
+          "type": {
+            "type": "string",
+            "description": "Activity type: education, recreational, social, diy, charity, cooking, relaxation, music, busywork"
+          },
+          "participants": {
+            "type": "number",
+            "description": "Number of participants"
+          }
         },
         "description": "Get a random activity suggestion"
       }
@@ -230,8 +296,15 @@
         "path": "/{number}/trivia",
         "method": "GET",
         "params": {
-          "number": { "type": "number", "description": "The number to get a fact about", "required": true },
-          "json": { "type": "boolean", "description": "Return JSON instead of plaintext" }
+          "number": {
+            "type": "number",
+            "description": "The number to get a fact about",
+            "required": true
+          },
+          "json": {
+            "type": "boolean",
+            "description": "Return JSON instead of plaintext"
+          }
         },
         "description": "Get a trivia fact about a number"
       },
@@ -239,7 +312,11 @@
         "path": "/{number}/math",
         "method": "GET",
         "params": {
-          "number": { "type": "number", "description": "The number", "required": true }
+          "number": {
+            "type": "number",
+            "description": "The number",
+            "required": true
+          }
         },
         "description": "Get a math fact about a number"
       },
@@ -247,8 +324,16 @@
         "path": "/{month}/{day}/date",
         "method": "GET",
         "params": {
-          "month": { "type": "number", "description": "Month (1-12)", "required": true },
-          "day": { "type": "number", "description": "Day (1-31)", "required": true }
+          "month": {
+            "type": "number",
+            "description": "Month (1-12)",
+            "required": true
+          },
+          "day": {
+            "type": "number",
+            "description": "Day (1-31)",
+            "required": true
+          }
         },
         "description": "Get a fact about a date"
       }
@@ -266,7 +351,11 @@
         "path": "/name/{name}",
         "method": "GET",
         "params": {
-          "name": { "type": "string", "description": "Country name", "required": true }
+          "name": {
+            "type": "string",
+            "description": "Country name",
+            "required": true
+          }
         },
         "description": "Search countries by name"
       },
@@ -280,7 +369,11 @@
         "path": "/alpha/{code}",
         "method": "GET",
         "params": {
-          "code": { "type": "string", "description": "ISO 3166-1 alpha-2 or alpha-3 country code", "required": true }
+          "code": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 or alpha-3 country code",
+            "required": true
+          }
         },
         "description": "Get country by code"
       },
@@ -288,7 +381,11 @@
         "path": "/region/{region}",
         "method": "GET",
         "params": {
-          "region": { "type": "string", "description": "Region name: Africa, Americas, Asia, Europe, Oceania", "required": true }
+          "region": {
+            "type": "string",
+            "description": "Region name: Africa, Americas, Asia, Europe, Oceania",
+            "required": true
+          }
         },
         "description": "Get countries by region"
       }
@@ -346,7 +443,11 @@
         "path": "/users/{username}",
         "method": "GET",
         "params": {
-          "username": { "type": "string", "description": "GitHub username", "required": true }
+          "username": {
+            "type": "string",
+            "description": "GitHub username",
+            "required": true
+          }
         },
         "description": "Get a GitHub user's public profile"
       },
@@ -354,9 +455,19 @@
         "path": "/users/{username}/repos",
         "method": "GET",
         "params": {
-          "username": { "type": "string", "description": "GitHub username", "required": true },
-          "sort": { "type": "string", "description": "Sort by: created, updated, pushed, full_name" },
-          "per_page": { "type": "number", "description": "Results per page (max 100)" }
+          "username": {
+            "type": "string",
+            "description": "GitHub username",
+            "required": true
+          },
+          "sort": {
+            "type": "string",
+            "description": "Sort by: created, updated, pushed, full_name"
+          },
+          "per_page": {
+            "type": "number",
+            "description": "Results per page (max 100)"
+          }
         },
         "description": "List a user's public repositories"
       },
@@ -364,8 +475,16 @@
         "path": "/repos/{owner}/{repo}",
         "method": "GET",
         "params": {
-          "owner": { "type": "string", "description": "Repository owner", "required": true },
-          "repo": { "type": "string", "description": "Repository name", "required": true }
+          "owner": {
+            "type": "string",
+            "description": "Repository owner",
+            "required": true
+          },
+          "repo": {
+            "type": "string",
+            "description": "Repository name",
+            "required": true
+          }
         },
         "description": "Get repository details"
       }
@@ -417,7 +536,11 @@
         "path": "/entries/en/{word}",
         "method": "GET",
         "params": {
-          "word": { "type": "string", "description": "Word to look up", "required": true }
+          "word": {
+            "type": "string",
+            "description": "Word to look up",
+            "required": true
+          }
         },
         "description": "Get definitions, phonetics, and examples for a word"
       }
@@ -435,7 +558,11 @@
         "path": "/pokemon/{name}",
         "method": "GET",
         "params": {
-          "name": { "type": "string", "description": "Pokemon name or ID", "required": true }
+          "name": {
+            "type": "string",
+            "description": "Pokemon name or ID",
+            "required": true
+          }
         },
         "description": "Get detailed data about a Pokemon"
       },
@@ -452,7 +579,11 @@
         "path": "/type/{type}",
         "method": "GET",
         "params": {
-          "type": { "type": "string", "description": "Type name (fire, water, etc.)", "required": true }
+          "type": {
+            "type": "string",
+            "description": "Type name (fire, water, etc.)",
+            "required": true
+          }
         },
         "description": "Get Pokemon by type"
       }
@@ -470,9 +601,16 @@
         "path": "/api.php",
         "method": "GET",
         "params": {
-          "amount": { "type": "number", "description": "Number of questions (1-50)", "required": true },
+          "amount": {
+            "type": "number",
+            "description": "Number of questions (1-50)",
+            "required": true
+          },
           "category": { "type": "number", "description": "Category ID (9-32)" },
-          "difficulty": { "type": "string", "description": "easy, medium, or hard" },
+          "difficulty": {
+            "type": "string",
+            "description": "easy, medium, or hard"
+          },
           "type": { "type": "string", "description": "multiple or boolean" }
         },
         "description": "Get trivia questions"
@@ -537,7 +675,11 @@
         "path": "/page/summary/{title}",
         "method": "GET",
         "params": {
-          "title": { "type": "string", "description": "Wikipedia article title", "required": true }
+          "title": {
+            "type": "string",
+            "description": "Wikipedia article title",
+            "required": true
+          }
         },
         "description": "Get a summary of a Wikipedia article"
       },
@@ -561,7 +703,11 @@
         "path": "/search.json",
         "method": "GET",
         "params": {
-          "q": { "type": "string", "description": "Search query", "required": true },
+          "q": {
+            "type": "string",
+            "description": "Search query",
+            "required": true
+          },
           "limit": { "type": "number", "description": "Max results" },
           "page": { "type": "number", "description": "Page number" }
         },
@@ -571,7 +717,11 @@
         "path": "/works/{olid}.json",
         "method": "GET",
         "params": {
-          "olid": { "type": "string", "description": "Open Library work ID", "required": true }
+          "olid": {
+            "type": "string",
+            "description": "Open Library work ID",
+            "required": true
+          }
         },
         "description": "Get details about a work"
       },
@@ -579,7 +729,11 @@
         "path": "/authors/{olid}.json",
         "method": "GET",
         "params": {
-          "olid": { "type": "string", "description": "Open Library author ID", "required": true }
+          "olid": {
+            "type": "string",
+            "description": "Open Library author ID",
+            "required": true
+          }
         },
         "description": "Get author details"
       }
@@ -597,9 +751,20 @@
         "path": "/simple/price",
         "method": "GET",
         "params": {
-          "ids": { "type": "string", "description": "Comma-separated coin IDs (bitcoin,ethereum)", "required": true },
-          "vs_currencies": { "type": "string", "description": "Comma-separated currency codes (usd,eur)", "required": true },
-          "include_24hr_change": { "type": "boolean", "description": "Include 24h price change" }
+          "ids": {
+            "type": "string",
+            "description": "Comma-separated coin IDs (bitcoin,ethereum)",
+            "required": true
+          },
+          "vs_currencies": {
+            "type": "string",
+            "description": "Comma-separated currency codes (usd,eur)",
+            "required": true
+          },
+          "include_24hr_change": {
+            "type": "boolean",
+            "description": "Include 24h price change"
+          }
         },
         "description": "Get simple price data for coins"
       },
@@ -629,7 +794,11 @@
         "path": "/api/v2/product/{barcode}",
         "method": "GET",
         "params": {
-          "barcode": { "type": "string", "description": "Product barcode", "required": true }
+          "barcode": {
+            "type": "string",
+            "description": "Product barcode",
+            "required": true
+          }
         },
         "description": "Get product info by barcode"
       },
@@ -637,8 +806,16 @@
         "path": "/cgi/search.pl",
         "method": "GET",
         "params": {
-          "search_terms": { "type": "string", "description": "Search query", "required": true },
-          "json": { "type": "number", "description": "Set to 1 for JSON response", "required": true },
+          "search_terms": {
+            "type": "string",
+            "description": "Search query",
+            "required": true
+          },
+          "json": {
+            "type": "number",
+            "description": "Set to 1 for JSON response",
+            "required": true
+          },
           "page_size": { "type": "number", "description": "Results per page" }
         },
         "description": "Search for food products"
@@ -663,7 +840,11 @@
         "path": "/search.php",
         "method": "GET",
         "params": {
-          "s": { "type": "string", "description": "Meal name to search", "required": true }
+          "s": {
+            "type": "string",
+            "description": "Meal name to search",
+            "required": true
+          }
         },
         "description": "Search meals by name"
       },
@@ -671,7 +852,10 @@
         "path": "/filter.php",
         "method": "GET",
         "params": {
-          "c": { "type": "string", "description": "Category filter (e.g. Seafood, Dessert)" }
+          "c": {
+            "type": "string",
+            "description": "Category filter (e.g. Seafood, Dessert)"
+          }
         },
         "description": "Filter meals by category"
       },
@@ -701,7 +885,11 @@
         "path": "/search.php",
         "method": "GET",
         "params": {
-          "s": { "type": "string", "description": "Cocktail name to search", "required": true }
+          "s": {
+            "type": "string",
+            "description": "Cocktail name to search",
+            "required": true
+          }
         },
         "description": "Search cocktails by name"
       }
@@ -719,9 +907,18 @@
         "path": "/planetary/apod",
         "method": "GET",
         "params": {
-          "api_key": { "type": "string", "description": "Use DEMO_KEY for free access" },
-          "date": { "type": "string", "description": "Date in YYYY-MM-DD format" },
-          "count": { "type": "number", "description": "Random images count (1-100)" }
+          "api_key": {
+            "type": "string",
+            "description": "Use DEMO_KEY for free access"
+          },
+          "date": {
+            "type": "string",
+            "description": "Date in YYYY-MM-DD format"
+          },
+          "count": {
+            "type": "number",
+            "description": "Random images count (1-100)"
+          }
         },
         "description": "Get the Astronomy Picture of the Day (use api_key=DEMO_KEY)"
       }
@@ -739,8 +936,14 @@
         "path": "/random",
         "method": "GET",
         "params": {
-          "tags": { "type": "string", "description": "Comma-separated tags (technology, wisdom, humor)" },
-          "maxLength": { "type": "number", "description": "Maximum quote length" }
+          "tags": {
+            "type": "string",
+            "description": "Comma-separated tags (technology, wisdom, humor)"
+          },
+          "maxLength": {
+            "type": "number",
+            "description": "Maximum quote length"
+          }
         },
         "description": "Get a random quote"
       },
@@ -774,7 +977,10 @@
         "path": "/search",
         "method": "GET",
         "params": {
-          "name": { "type": "string", "description": "University name to search" },
+          "name": {
+            "type": "string",
+            "description": "University name to search"
+          },
           "country": { "type": "string", "description": "Country name filter" }
         },
         "description": "Search for universities"
@@ -793,8 +999,14 @@
         "path": "/id",
         "method": "GET",
         "params": {
-          "hex": { "type": "string", "description": "Hex color value without # (e.g. FF5733)" },
-          "rgb": { "type": "string", "description": "RGB values (e.g. rgb(255,87,51))" }
+          "hex": {
+            "type": "string",
+            "description": "Hex color value without # (e.g. FF5733)"
+          },
+          "rgb": {
+            "type": "string",
+            "description": "RGB values (e.g. rgb(255,87,51))"
+          }
         },
         "description": "Get detailed information about a color"
       },
@@ -802,9 +1014,18 @@
         "path": "/scheme",
         "method": "GET",
         "params": {
-          "hex": { "type": "string", "description": "Hex color value without #" },
-          "mode": { "type": "string", "description": "Scheme type: monochrome, analogic, complement, triad, quad" },
-          "count": { "type": "number", "description": "Number of colors in scheme" }
+          "hex": {
+            "type": "string",
+            "description": "Hex color value without #"
+          },
+          "mode": {
+            "type": "string",
+            "description": "Scheme type: monochrome, analogic, complement, triad, quad"
+          },
+          "count": {
+            "type": "number",
+            "description": "Number of colors in scheme"
+          }
         },
         "description": "Generate a color scheme"
       }
@@ -822,7 +1043,11 @@
         "path": "/latest/{base}",
         "method": "GET",
         "params": {
-          "base": { "type": "string", "description": "Base currency code (e.g. USD, EUR)", "required": true }
+          "base": {
+            "type": "string",
+            "description": "Base currency code (e.g. USD, EUR)",
+            "required": true
+          }
         },
         "description": "Get latest exchange rates for a base currency"
       }

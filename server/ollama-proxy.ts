@@ -4,31 +4,34 @@
 // Routes: /api/ollama/*
 // ============================================================
 
-import type { Express, Request, Response } from 'express';
-import type { GeepersConfig } from './types.js';
+import type { Express, Request, Response } from "express";
+import type { GeepersConfig } from "./types.js";
 
-const OLLAMA_CLOUD_URL = 'https://ollama.com';
+const OLLAMA_CLOUD_URL = "https://ollama.com";
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
 
 /**
  * Resolve the target Ollama server URL and auth headers from config.
  */
-function resolveTarget(config: GeepersConfig): { baseUrl: string; headers: Record<string, string> } {
-  const rawUrl = config.ollama.url || '';
-  const keyId = config.ollama.keyId || '';
-  const keySecret = config.ollama.keySecret || '';
-  const apiKey = keyId && keySecret ? `${keyId}.${keySecret}` : '';
+function resolveTarget(config: GeepersConfig): {
+  baseUrl: string;
+  headers: Record<string, string>;
+} {
+  const rawUrl = config.ollama.url || "";
+  const keyId = config.ollama.keyId || "";
+  const keySecret = config.ollama.keySecret || "";
+  const apiKey = keyId && keySecret ? `${keyId}.${keySecret}` : "";
 
   let baseUrl: string;
-  if (!rawUrl || rawUrl === 'cloud' || rawUrl === OLLAMA_CLOUD_URL) {
+  if (!rawUrl || rawUrl === "cloud" || rawUrl === OLLAMA_CLOUD_URL) {
     baseUrl = OLLAMA_CLOUD_URL;
   } else {
-    baseUrl = rawUrl.replace(/\/$/, '');
+    baseUrl = rawUrl.replace(/\/$/, "");
   }
 
   const headers: Record<string, string> = {};
   if (apiKey) {
-    headers['Authorization'] = `Bearer ${apiKey}`;
+    headers["Authorization"] = `Bearer ${apiKey}`;
   }
 
   return { baseUrl, headers };
@@ -38,21 +41,26 @@ function resolveTarget(config: GeepersConfig): { baseUrl: string; headers: Recor
  * Handle proxy errors with user-friendly messages.
  */
 function handleProxyError(err: unknown, res: Response) {
-  const message = err instanceof Error ? err.message : 'Unknown proxy error';
+  const message = err instanceof Error ? err.message : "Unknown proxy error";
 
-  if (message.includes('timeout') || message.includes('TimeoutError')) {
+  if (message.includes("timeout") || message.includes("TimeoutError")) {
     res.status(504).json({
-      error: 'Connection timed out',
-      details: 'Could not reach the Ollama server. Check the server address and make sure it is running.',
+      error: "Connection timed out",
+      details:
+        "Could not reach the Ollama server. Check the server address and make sure it is running.",
     });
-  } else if (message.includes('ECONNREFUSED') || message.includes('fetch failed')) {
+  } else if (
+    message.includes("ECONNREFUSED") ||
+    message.includes("fetch failed")
+  ) {
     res.status(502).json({
-      error: 'Cannot connect to Ollama',
-      details: 'The server refused the connection. Make sure Ollama is running and accessible.',
+      error: "Cannot connect to Ollama",
+      details:
+        "The server refused the connection. Make sure Ollama is running and accessible.",
     });
   } else {
     res.status(500).json({
-      error: 'Proxy error',
+      error: "Proxy error",
       details: message,
     });
   }
@@ -64,7 +72,7 @@ function handleProxyError(err: unknown, res: Response) {
  */
 export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   // List models
-  app.get('/api/ollama/tags', async (_req: Request, res: Response) => {
+  app.get("/api/ollama/tags", async (_req: Request, res: Response) => {
     try {
       const { baseUrl, headers } = resolveTarget(config);
       const response = await fetch(`${baseUrl}/api/tags`, {
@@ -73,7 +81,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       });
 
       if (!response.ok) {
-        const text = await response.text().catch(() => '');
+        const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Ollama returned ${response.status}`,
           details: text,
@@ -89,20 +97,20 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   });
 
   // Chat endpoint (non-streaming)
-  app.post('/api/ollama/chat', async (req: Request, res: Response) => {
+  app.post("/api/ollama/chat", async (req: Request, res: Response) => {
     try {
       const { baseUrl, headers } = resolveTarget(config);
       const body = { ...req.body, stream: false };
 
       const response = await fetch(`${baseUrl}/api/chat`, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(DEFAULT_TIMEOUT),
       });
 
       if (!response.ok) {
-        const text = await response.text().catch(() => '');
+        const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Ollama returned ${response.status}`,
           details: text,
@@ -118,19 +126,19 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   });
 
   // Chat endpoint (streaming via SSE)
-  app.post('/api/ollama/chat/stream', async (req: Request, res: Response) => {
+  app.post("/api/ollama/chat/stream", async (req: Request, res: Response) => {
     try {
       const { baseUrl, headers } = resolveTarget(config);
       const body = { ...req.body, stream: true };
 
       const response = await fetch(`${baseUrl}/api/chat`, {
-        method: 'POST',
-        headers: { ...headers, 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
 
       if (!response.ok) {
-        const text = await response.text().catch(() => '');
+        const text = await response.text().catch(() => "");
         res.status(response.status).json({
           error: `Ollama returned ${response.status}`,
           details: text,
@@ -139,13 +147,13 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       }
 
       // Stream the response as newline-delimited JSON
-      res.setHeader('Content-Type', 'text/event-stream');
-      res.setHeader('Cache-Control', 'no-cache');
-      res.setHeader('Connection', 'keep-alive');
-      res.setHeader('X-Accel-Buffering', 'no');
+      res.setHeader("Content-Type", "text/event-stream");
+      res.setHeader("Cache-Control", "no-cache");
+      res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Accel-Buffering", "no");
 
       if (!response.body) {
-        res.status(500).json({ error: 'No response body from Ollama' });
+        res.status(500).json({ error: "No response body from Ollama" });
         return;
       }
 
@@ -164,7 +172,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
         // Fallback: try async iteration (Node.js ReadableStream)
         try {
           for await (const chunk of response.body as any) {
-            res.write(typeof chunk === 'string' ? chunk : Buffer.from(chunk));
+            res.write(typeof chunk === "string" ? chunk : Buffer.from(chunk));
           }
         } catch {
           // Client disconnected or upstream error — just end
@@ -180,7 +188,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   });
 
   // Connection test
-  app.get('/api/ollama/health', async (_req: Request, res: Response) => {
+  app.get("/api/ollama/health", async (_req: Request, res: Response) => {
     try {
       const { baseUrl, headers } = resolveTarget(config);
       const response = await fetch(`${baseUrl}/api/tags`, {

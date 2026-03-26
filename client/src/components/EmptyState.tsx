@@ -3,38 +3,38 @@
 // Design: Warm Companion — inviting, with suggested prompts
 // ============================================================
 
-import { Newspaper, Lightbulb, Globe, Star } from 'lucide-react';
-import { useChat } from '@/contexts/ChatContext';
-import { motion } from 'framer-motion';
+import { Newspaper, Lightbulb, Globe, Star } from "lucide-react";
+import { useChat } from "@/contexts/ChatContext";
+import { motion } from "framer-motion";
 
 const suggestions = [
   {
     icon: Newspaper,
-    label: 'Latest news',
-    prompt: 'What\'s been in the news this week?',
-    iconColor: 'text-rose-500',
-    bgColor: 'bg-rose-50 dark:bg-rose-950/30',
+    label: "Latest news",
+    prompt: "What's been in the news this week?",
+    iconColor: "text-rose-500",
+    bgColor: "bg-rose-50 dark:bg-rose-950/30",
   },
   {
     icon: Lightbulb,
-    label: 'Explain a concept',
-    prompt: 'Explain quantum entanglement in plain English',
-    iconColor: 'text-amber-500',
-    bgColor: 'bg-amber-50 dark:bg-amber-950/30',
+    label: "Explain a concept",
+    prompt: "Explain quantum entanglement in plain English",
+    iconColor: "text-amber-500",
+    bgColor: "bg-amber-50 dark:bg-amber-950/30",
   },
   {
     icon: Globe,
-    label: 'Live weather',
-    prompt: 'What\'s the weather like in Tokyo right now?',
-    iconColor: 'text-sky-500',
-    bgColor: 'bg-sky-50 dark:bg-sky-950/30',
+    label: "Live weather",
+    prompt: "What's the weather like in Tokyo right now?",
+    iconColor: "text-sky-500",
+    bgColor: "bg-sky-50 dark:bg-sky-950/30",
   },
   {
     icon: Star,
-    label: 'NASA today',
-    prompt: 'What did NASA photograph today?',
-    iconColor: 'text-indigo-500',
-    bgColor: 'bg-indigo-50 dark:bg-indigo-950/30',
+    label: "NASA today",
+    prompt: "What did NASA photograph today?",
+    iconColor: "text-indigo-500",
+    bgColor: "bg-indigo-50 dark:bg-indigo-950/30",
   },
 ];
 
@@ -51,7 +51,7 @@ export default function EmptyState() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: 'easeOut' }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
         className="text-center max-w-lg"
       >
         {/* Logo */}
@@ -64,11 +64,15 @@ export default function EmptyState() {
         </div>
 
         {/* Welcome text */}
-        <h1 className="text-2xl font-bold text-foreground mb-2" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
+        <h1
+          className="text-2xl font-bold text-foreground mb-2"
+          style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
+        >
           geepers
         </h1>
         <p className="text-muted-foreground text-base mb-8">
-          I'm a research companion. Ask me about anything factual — I'll use tools to find answers and cite my sources.
+          I'm a research companion. Ask me about anything factual — I'll use
+          tools to find answers and cite my sources.
         </p>
 
         {/* Suggestion cards */}
@@ -83,7 +87,9 @@ export default function EmptyState() {
               disabled={!state.isConnected}
               className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-card hover:bg-accent/50 hover:border-primary/20 transition-all text-left group disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <div className={`w-8 h-8 rounded-lg ${s.bgColor} ${s.iconColor} flex items-center justify-center shrink-0`}>
+              <div
+                className={`w-8 h-8 rounded-lg ${s.bgColor} ${s.iconColor} flex items-center justify-center shrink-0`}
+              >
                 <s.icon className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -107,9 +113,7 @@ export default function EmptyState() {
           >
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span className="font-medium">
-                Connecting to Ollama...
-              </span>
+              <span className="font-medium">Connecting to Ollama...</span>
             </div>
             <p className="text-xs text-amber-500/70 dark:text-amber-400/60 text-center">
               Make sure Ollama is running and accessible.

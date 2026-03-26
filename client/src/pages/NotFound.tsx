@@ -3,7 +3,7 @@ import { AlertCircle, Home } from "lucide-react";
 
 export default function NotFound() {
   const handleGoHome = () => {
-    window.location.href = import.meta.env.BASE_URL || '/';
+    window.location.href = import.meta.env.BASE_URL || "/";
   };
 
   return (

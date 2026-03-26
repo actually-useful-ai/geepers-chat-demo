@@ -3,15 +3,15 @@
 // Design: Warm Companion — large, inviting input area
 // ============================================================
 
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { Send, Square, X, Image as ImageIcon, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useChat } from '@/contexts/ChatContext';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useRef, useCallback, useEffect } from "react";
+import { Send, Square, X, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useChat } from "@/contexts/ChatContext";
+import { motion, AnimatePresence } from "framer-motion";
 
 export default function ChatInput() {
   const { sendMessage, stopGeneration, state } = useChat();
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -23,8 +23,8 @@ export default function ChatInput() {
   useEffect(() => {
     const ta = textareaRef.current;
     if (ta) {
-      ta.style.height = 'auto';
-      ta.style.height = Math.min(ta.scrollHeight, 200) + 'px';
+      ta.style.height = "auto";
+      ta.style.height = Math.min(ta.scrollHeight, 200) + "px";
     }
   }, [input]);
 
@@ -41,16 +41,16 @@ export default function ChatInput() {
     if (isGenerating) return;
 
     sendMessage(trimmed, images.length > 0 ? images : undefined);
-    setInput('');
+    setInput("");
     setImages([]);
     if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = "auto";
       textareaRef.current.focus();
     }
   }, [input, images, isGenerating, sendMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
@@ -58,7 +58,7 @@ export default function ChatInput() {
 
   const processFiles = (files: FileList | File[]) => {
     Array.from(files).forEach(file => {
-      if (!file.type.startsWith('image/')) return;
+      if (!file.type.startsWith("image/")) return;
       const reader = new FileReader();
       reader.onload = () => {
         // Store full data URL (e.g. "data:image/jpeg;base64,/9j/...")
@@ -73,7 +73,7 @@ export default function ChatInput() {
     const files = e.target.files;
     if (!files) return;
     processFiles(files);
-    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleDrop = (e: React.DragEvent) => {
@@ -98,7 +98,7 @@ export default function ChatInput() {
   return (
     <div
       className={`border-t border-border bg-background/80 backdrop-blur-sm px-4 py-3 transition-colors ${
-        dragOver ? 'bg-primary/5 border-primary/30' : ''
+        dragOver ? "bg-primary/5 border-primary/30" : ""
       }`}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
@@ -110,7 +110,7 @@ export default function ChatInput() {
           {isGenerating && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
+              animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               className="flex items-center gap-2 mb-2 text-xs text-muted-foreground"
             >
@@ -131,14 +131,18 @@ export default function ChatInput() {
           {images.length > 0 && (
             <motion.div
               initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
+              animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               className="flex flex-wrap gap-2 mb-3"
             >
               {images.map((img, i) => (
                 <div key={i} className="relative group">
                   <img
-                    src={img.startsWith('data:') ? img : `data:image/png;base64,${img}`}
+                    src={
+                      img.startsWith("data:")
+                        ? img
+                        : `data:image/png;base64,${img}`
+                    }
                     alt="Upload preview"
                     className="w-16 h-16 rounded-lg object-cover border border-border"
                   />
@@ -157,7 +161,9 @@ export default function ChatInput() {
         {/* Drag overlay hint */}
         {dragOver && (
           <div className="flex items-center justify-center py-3 mb-2 border-2 border-dashed border-primary/30 rounded-xl bg-primary/5">
-            <p className="text-sm text-primary/70 font-medium">Drop images here</p>
+            <p className="text-sm text-primary/70 font-medium">
+              Drop images here
+            </p>
           </div>
         )}
 
@@ -191,13 +197,13 @@ export default function ChatInput() {
               onKeyDown={handleKeyDown}
               placeholder={
                 state.isConnected
-                  ? 'Ask Geepers anything...'
-                  : 'Waiting for connection to Ollama...'
+                  ? "Ask Geepers anything..."
+                  : "Waiting for connection to Ollama..."
               }
               disabled={!state.isConnected && !isGenerating}
               rows={1}
               className="w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-[15px] placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ maxHeight: '200px' }}
+              style={{ maxHeight: "200px" }}
             />
           </div>
 
@@ -216,7 +222,9 @@ export default function ChatInput() {
             <Button
               onClick={handleSend}
               size="sm"
-              disabled={(!input.trim() && images.length === 0) || !state.isConnected}
+              disabled={
+                (!input.trim() && images.length === 0) || !state.isConnected
+              }
               className="h-10 w-10 shrink-0 rounded-full p-0 bg-primary hover:bg-primary/90 disabled:opacity-40"
               title="Send message (Enter)"
             >

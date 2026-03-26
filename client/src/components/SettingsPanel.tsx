@@ -13,14 +13,14 @@ import {
   Info,
   CheckCircle2,
   XCircle,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
-import { useChat } from '@/contexts/ChatContext';
-import { useTheme } from '@/contexts/ThemeContext';
-import { motion } from 'framer-motion';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { useChat } from "@/contexts/ChatContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { motion } from "framer-motion";
 
 export default function SettingsPanel() {
   const { state, dispatch } = useChat();
@@ -40,7 +40,9 @@ export default function SettingsPanel() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => dispatch({ type: 'SET_SETTINGS_OPEN', payload: false })}
+          onClick={() =>
+            dispatch({ type: "SET_SETTINGS_OPEN", payload: false })
+          }
           className="h-8 w-8 p-0 rounded-full"
         >
           <X className="w-4 h-4" />
@@ -121,10 +123,10 @@ export default function SettingsPanel() {
               >
                 <div
                   className={`absolute top-1 w-6 h-6 rounded-full bg-card shadow-sm border border-border flex items-center justify-center transition-all duration-300 ${
-                    theme === 'dark' ? 'left-7' : 'left-1'
+                    theme === "dark" ? "left-7" : "left-1"
                   }`}
                 >
-                  {theme === 'dark' ? (
+                  {theme === "dark" ? (
                     <Moon className="w-3.5 h-3.5 text-blue-400" />
                   ) : (
                     <Sun className="w-3.5 h-3.5 text-amber-500" />

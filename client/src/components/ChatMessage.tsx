@@ -3,9 +3,9 @@
 // Design: Warm Companion — soft bubbles, friendly avatars
 // ============================================================
 
-import { useState, useMemo } from 'react';
-import { Streamdown } from 'streamdown';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useState, useMemo } from "react";
+import { Streamdown } from "streamdown";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   User,
   Sparkles,
@@ -16,17 +16,27 @@ import {
   AlertCircle,
   ExternalLink,
   Loader2,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import type { ChatMessage as ChatMessageType } from '@/lib/types';
-import RichEmbed, { extractUrls } from '@/components/RichEmbed';
-import { getToolMeta, toolColorClasses, HIDDEN_UTILITY_TOOLS } from '@/lib/tool-meta';
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { ChatMessage as ChatMessageType } from "@/lib/types";
+import RichEmbed, { extractUrls } from "@/components/RichEmbed";
+import {
+  getToolMeta,
+  toolColorClasses,
+  HIDDEN_UTILITY_TOOLS,
+} from "@/lib/tool-meta";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
 // --- Smart result formatters ---
 
-function formatToolResult(toolName: string, rawContent: string): { summary: string; details: Array<{ label: string; value: string; link?: string }> } {
+function formatToolResult(
+  toolName: string,
+  rawContent: string
+): {
+  summary: string;
+  details: Array<{ label: string; value: string; link?: string }>;
+} {
   try {
     const data = JSON.parse(rawContent);
     return formatParsedResult(toolName, data);
@@ -36,25 +46,43 @@ function formatToolResult(toolName: string, rawContent: string): { summary: stri
   }
 }
 
-function formatParsedResult(toolName: string, data: any): { summary: string; details: Array<{ label: string; value: string; link?: string }> } {
+function formatParsedResult(
+  toolName: string,
+  data: any
+): {
+  summary: string;
+  details: Array<{ label: string; value: string; link?: string }>;
+} {
   const details: Array<{ label: string; value: string; link?: string }> = [];
 
   // Weather
-  if (toolName.includes('weather')) {
+  if (toolName.includes("weather")) {
     const current = (data.current ?? data) as Record<string, unknown>;
     const locData = data.location;
-    const locStr = typeof locData === 'object' && locData
-      ? [(locData as any).city, (locData as any).state].filter(Boolean).join(', ')
-      : typeof locData === 'string' ? locData : (data.name || '');
+    const locStr =
+      typeof locData === "object" && locData
+        ? [(locData as any).city, (locData as any).state]
+            .filter(Boolean)
+            .join(", ")
+        : typeof locData === "string"
+          ? locData
+          : data.name || "";
     const temp = current.temperature ?? current.temp ?? data.temperature;
-    const desc = current.short_forecast ?? current.detailed_forecast ?? current.description ?? data.description;
+    const desc =
+      current.short_forecast ??
+      current.detailed_forecast ??
+      current.description ??
+      data.description;
     const wind = current.wind_speed ?? data.wind_speed;
     const humidity = current.humidity ?? data.humidity;
-    const summary = `${locStr}${locStr ? ': ' : ''}${temp != null ? `${temp}°` : ''} ${desc || ''}`.trim() || 'Weather data retrieved';
-    if (temp != null) details.push({ label: 'Temperature', value: `${temp}°` });
-    if (desc) details.push({ label: 'Conditions', value: String(desc) });
-    if (wind != null) details.push({ label: 'Wind', value: String(wind) });
-    if (humidity != null) details.push({ label: 'Humidity', value: `${humidity}%` });
+    const summary =
+      `${locStr}${locStr ? ": " : ""}${temp != null ? `${temp}°` : ""} ${desc || ""}`.trim() ||
+      "Weather data retrieved";
+    if (temp != null) details.push({ label: "Temperature", value: `${temp}°` });
+    if (desc) details.push({ label: "Conditions", value: String(desc) });
+    if (wind != null) details.push({ label: "Wind", value: String(wind) });
+    if (humidity != null)
+      details.push({ label: "Humidity", value: `${humidity}%` });
     return { summary, details };
   }
 
@@ -64,15 +92,18 @@ function formatParsedResult(toolName: string, data: any): { summary: string; det
     const total = data.total_count ?? data.count ?? count;
     const firstResults = data.results.slice(0, 3);
     for (const r of firstResults) {
-      const title = r.title || r.name || r.query || 'Result';
-      const desc = r.description || r.snippet || r.abstract || '';
+      const title = r.title || r.name || r.query || "Result";
+      const desc = r.description || r.snippet || r.abstract || "";
       details.push({
         label: title,
-        value: desc.slice(0, 120) + (desc.length > 120 ? '...' : ''),
+        value: desc.slice(0, 120) + (desc.length > 120 ? "..." : ""),
         link: r.url || r.link || r.html_url,
       });
     }
-    return { summary: `Found ${total} result${total !== 1 ? 's' : ''}`, details };
+    return {
+      summary: `Found ${total} result${total !== 1 ? "s" : ""}`,
+      details,
+    };
   }
 
   // Repositories
@@ -80,29 +111,45 @@ function formatParsedResult(toolName: string, data: any): { summary: string; det
     const count = data.total_count ?? data.repositories.length;
     for (const r of data.repositories.slice(0, 3)) {
       details.push({
-        label: r.full_name || r.name || 'Repo',
-        value: `${r.description?.slice(0, 100) || 'No description'} ★${r.stars ?? r.stargazers_count ?? 0}`,
+        label: r.full_name || r.name || "Repo",
+        value: `${r.description?.slice(0, 100) || "No description"} ★${r.stars ?? r.stargazers_count ?? 0}`,
         link: r.html_url || r.url,
       });
     }
-    return { summary: `Found ${count} repositor${count !== 1 ? 'ies' : 'y'}`, details };
+    return {
+      summary: `Found ${count} repositor${count !== 1 ? "ies" : "y"}`,
+      details,
+    };
   }
 
   // Stock / Finance
   if (data.symbol && (data.price != null || data.current_price != null)) {
     const price = data.price ?? data.current_price;
     const change = data.change ?? data.change_percent;
-    details.push({ label: 'Price', value: `$${price}` });
-    if (change != null) details.push({ label: 'Change', value: `${change > 0 ? '+' : ''}${change}%` });
-    if (data.volume) details.push({ label: 'Volume', value: String(data.volume) });
-    return { summary: `${data.symbol}: $${price}${change != null ? ` (${change > 0 ? '+' : ''}${change}%)` : ''}`, details };
+    details.push({ label: "Price", value: `$${price}` });
+    if (change != null)
+      details.push({
+        label: "Change",
+        value: `${change > 0 ? "+" : ""}${change}%`,
+      });
+    if (data.volume)
+      details.push({ label: "Volume", value: String(data.volume) });
+    return {
+      summary: `${data.symbol}: $${price}${change != null ? ` (${change > 0 ? "+" : ""}${change}%)` : ""}`,
+      details,
+    };
   }
 
   // NASA APOD
   if (data.title && data.explanation && (data.url || data.hdurl)) {
-    details.push({ label: 'Title', value: data.title });
-    details.push({ label: 'Date', value: data.date || 'Today' });
-    if (data.url) details.push({ label: 'Image', value: 'View image', link: data.hdurl || data.url });
+    details.push({ label: "Title", value: data.title });
+    details.push({ label: "Date", value: data.date || "Today" });
+    if (data.url)
+      details.push({
+        label: "Image",
+        value: "View image",
+        link: data.hdurl || data.url,
+      });
     return { summary: data.title, details };
   }
 
@@ -110,31 +157,45 @@ function formatParsedResult(toolName: string, data: any): { summary: string; det
   if (data.articles && Array.isArray(data.articles)) {
     for (const a of data.articles.slice(0, 3)) {
       details.push({
-        label: a.source?.name || 'News',
-        value: a.title || a.description || '',
+        label: a.source?.name || "News",
+        value: a.title || a.description || "",
         link: a.url,
       });
     }
-    return { summary: `${data.articles.length} article${data.articles.length !== 1 ? 's' : ''} found`, details };
+    return {
+      summary: `${data.articles.length} article${data.articles.length !== 1 ? "s" : ""} found`,
+      details,
+    };
   }
 
   // Books
   if (data.docs && Array.isArray(data.docs)) {
     for (const b of data.docs.slice(0, 3)) {
       details.push({
-        label: b.title || 'Book',
-        value: b.author_name?.join(', ') || 'Unknown author',
+        label: b.title || "Book",
+        value: b.author_name?.join(", ") || "Unknown author",
       });
     }
-    return { summary: `Found ${data.numFound ?? data.docs.length} book${(data.numFound ?? data.docs.length) !== 1 ? 's' : ''}`, details };
+    return {
+      summary: `Found ${data.numFound ?? data.docs.length} book${(data.numFound ?? data.docs.length) !== 1 ? "s" : ""}`,
+      details,
+    };
   }
 
   // Generic: try to extract a meaningful summary
-  if (typeof data === 'object' && data !== null) {
+  if (typeof data === "object" && data !== null) {
     const keys = Object.keys(data);
     // Look for common summary fields
-    for (const key of ['title', 'name', 'summary', 'message', 'description', 'text', 'content']) {
-      if (data[key] && typeof data[key] === 'string') {
+    for (const key of [
+      "title",
+      "name",
+      "summary",
+      "message",
+      "description",
+      "text",
+      "content",
+    ]) {
+      if (data[key] && typeof data[key] === "string") {
         return { summary: data[key].slice(0, 200), details: [] };
       }
     }
@@ -142,11 +203,17 @@ function formatParsedResult(toolName: string, data: any): { summary: string; det
     if (keys.length <= 6) {
       for (const k of keys) {
         const v = data[k];
-        if (v != null && typeof v !== 'object') {
-          details.push({ label: k.replace(/_/g, ' '), value: String(v).slice(0, 100) });
+        if (v != null && typeof v !== "object") {
+          details.push({
+            label: k.replace(/_/g, " "),
+            value: String(v).slice(0, 100),
+          });
         }
       }
-      return { summary: `${keys.length} field${keys.length !== 1 ? 's' : ''} returned`, details };
+      return {
+        summary: `${keys.length} field${keys.length !== 1 ? "s" : ""} returned`,
+        details,
+      };
     }
     return { summary: `Response with ${keys.length} fields`, details: [] };
   }
@@ -157,12 +224,12 @@ function formatParsedResult(toolName: string, data: any): { summary: string; det
 // --- Tool Result Card (for tool role messages) ---
 function ToolResultCard({ message }: { message: ChatMessageType }) {
   const [expanded, setExpanded] = useState(false);
-  const meta = getToolMeta(message.toolName || '');
+  const meta = getToolMeta(message.toolName || "");
   const colors = toolColorClasses(meta.color);
   const Icon = meta.icon;
   const { summary, details } = useMemo(
-    () => formatToolResult(message.toolName || '', message.content),
-    [message.toolName, message.content],
+    () => formatToolResult(message.toolName || "", message.content),
+    [message.toolName, message.content]
   );
 
   return (
@@ -174,10 +241,14 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
     >
       <div className="w-8 shrink-0" />
       <div className="flex-1 min-w-0">
-        <div className={`${colors.bg} border ${colors.border} rounded-xl overflow-hidden`}>
+        <div
+          className={`${colors.bg} border ${colors.border} rounded-xl overflow-hidden`}
+        >
           {/* Header */}
           <div className="flex items-center gap-2.5 px-4 py-2.5">
-            <div className={`w-7 h-7 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}>
+            <div
+              className={`w-7 h-7 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}
+            >
               <Icon className="w-3.5 h-3.5" />
             </div>
             <div className="flex-1 min-w-0">
@@ -202,7 +273,9 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             <div className="px-4 pb-2 space-y-1.5">
               {details.map((d, i) => (
                 <div key={i} className="flex items-start gap-2 text-xs">
-                  <span className={`font-medium ${colors.text} opacity-70 shrink-0 min-w-[80px]`}>
+                  <span
+                    className={`font-medium ${colors.text} opacity-70 shrink-0 min-w-[80px]`}
+                  >
                     {d.label}
                   </span>
                   <span className={`${colors.text} opacity-60 flex-1 min-w-0`}>
@@ -227,11 +300,25 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
           {(() => {
             try {
               const d = JSON.parse(message.content);
-              if (d.hdurl || (d.url && /\.(jpg|jpeg|png|gif|webp)$/i.test(d.url))) {
+              if (
+                d.hdurl ||
+                (d.url && /\.(jpg|jpeg|png|gif|webp)$/i.test(d.url))
+              ) {
                 return (
                   <div className="px-4 pb-3">
-                    <a href={d.hdurl || d.url} target="_blank" rel="noopener noreferrer">
-                      <img src={d.url || d.hdurl} alt={d.title || ''} className="w-full rounded-lg max-h-64 object-cover" onError={e => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                    <a
+                      href={d.hdurl || d.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <img
+                        src={d.url || d.hdurl}
+                        alt={d.title || ""}
+                        className="w-full rounded-lg max-h-64 object-cover"
+                        onError={e => {
+                          (e.target as HTMLImageElement).style.display = "none";
+                        }}
+                      />
                     </a>
                   </div>
                 );
@@ -246,14 +333,18 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
               onClick={() => setExpanded(!expanded)}
               className={`flex items-center gap-1 text-[11px] ${colors.text} opacity-50 hover:opacity-80 transition-opacity`}
             >
-              {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              {expanded ? 'Hide' : 'Show'} raw data
+              {expanded ? (
+                <ChevronUp className="w-3 h-3" />
+              ) : (
+                <ChevronDown className="w-3 h-3" />
+              )}
+              {expanded ? "Hide" : "Show"} raw data
             </button>
             <AnimatePresence>
               {expanded && (
                 <motion.div
                   initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
+                  animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
                   transition={{ duration: 0.2 }}
                   className="overflow-hidden"
@@ -272,12 +363,20 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
 }
 
 // --- Tool Call Card (for assistant messages with tool_calls) ---
-function ToolCallCard({ tc, isExecuting }: { tc: { function: { name: string; arguments: Record<string, unknown> } }; isExecuting?: boolean }) {
+function ToolCallCard({
+  tc,
+  isExecuting,
+}: {
+  tc: { function: { name: string; arguments: Record<string, unknown> } };
+  isExecuting?: boolean;
+}) {
   const meta = getToolMeta(tc.function.name);
   const colors = toolColorClasses(meta.color);
   const Icon = meta.icon;
   const args = tc.function.arguments;
-  const argEntries = Object.entries(args).filter(([, v]) => v != null && v !== '');
+  const argEntries = Object.entries(args).filter(
+    ([, v]) => v != null && v !== ""
+  );
 
   return (
     <motion.div
@@ -286,7 +385,9 @@ function ToolCallCard({ tc, isExecuting }: { tc: { function: { name: string; arg
       className={`${colors.bg} border ${colors.border} rounded-xl overflow-hidden`}
     >
       <div className="flex items-center gap-2.5 px-4 py-2.5">
-        <div className={`w-7 h-7 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}>
+        <div
+          className={`w-7 h-7 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}
+        >
           {isExecuting ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
@@ -295,10 +396,14 @@ function ToolCallCard({ tc, isExecuting }: { tc: { function: { name: string; arg
         </div>
         <div className="flex-1 min-w-0">
           <p className={`text-sm font-semibold ${colors.text}`}>{meta.label}</p>
-          <p className={`text-xs ${colors.text} opacity-60`}>{meta.description}</p>
+          <p className={`text-xs ${colors.text} opacity-60`}>
+            {meta.description}
+          </p>
         </div>
         {isExecuting && (
-          <span className={`text-[11px] ${colors.badge} px-2 py-0.5 rounded-full font-medium shrink-0`}>
+          <span
+            className={`text-[11px] ${colors.badge} px-2 py-0.5 rounded-full font-medium shrink-0`}
+          >
             Running...
           </span>
         )}
@@ -306,7 +411,10 @@ function ToolCallCard({ tc, isExecuting }: { tc: { function: { name: string; arg
       {argEntries.length > 0 && (
         <div className="px-4 pb-2.5 flex flex-wrap gap-1.5">
           {argEntries.map(([k, v]) => (
-            <span key={k} className={`inline-flex items-center gap-1 text-[11px] ${colors.badge} px-2 py-0.5 rounded-full`}>
+            <span
+              key={k}
+              className={`inline-flex items-center gap-1 text-[11px] ${colors.badge} px-2 py-0.5 rounded-full`}
+            >
               <span className="opacity-70">{k}:</span> {String(v).slice(0, 50)}
             </span>
           ))}
@@ -324,13 +432,17 @@ interface Props {
   onSuggestionClick?: (suggestion: string) => void;
 }
 
-export default function ChatMessage({ message, isLast, onSuggestionClick }: Props) {
+export default function ChatMessage({
+  message,
+  isLast,
+  onSuggestionClick,
+}: Props) {
   const [copied, setCopied] = useState(false);
   const [thinkingExpanded, setThinkingExpanded] = useState(false);
 
-  const isUser = message.role === 'user';
-  const isTool = message.role === 'tool';
-  const isAssistant = message.role === 'assistant';
+  const isUser = message.role === "user";
+  const isTool = message.role === "tool";
+  const isAssistant = message.role === "assistant";
 
   // Extract URLs for rich embeds (only for assistant messages)
   const urls = useMemo(() => {
@@ -345,9 +457,9 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
   };
 
   const formatTime = (ts: number) => {
-    return new Date(ts).toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
+    return new Date(ts).toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
       hour12: true,
     });
   };
@@ -361,7 +473,12 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
   }
 
   // Hide empty assistant messages that only triggered tool calls
-  if (isAssistant && !message.content && !message.isStreaming && message.toolCalls?.length) {
+  if (
+    isAssistant &&
+    !message.content &&
+    !message.isStreaming &&
+    message.toolCalls?.length
+  ) {
     return null;
   }
 
@@ -369,8 +486,8 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={`flex gap-3 px-4 py-3 max-w-3xl mx-auto ${isUser ? 'flex-row-reverse' : ''}`}
+      transition={{ duration: 0.3, ease: "easeOut" }}
+      className={`flex gap-3 px-4 py-3 max-w-3xl mx-auto ${isUser ? "flex-row-reverse" : ""}`}
     >
       {/* Avatar */}
       <div className="shrink-0 mt-0.5">
@@ -380,17 +497,25 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
           </div>
         ) : (
           <div className="w-8 h-8 rounded-full overflow-hidden shadow-sm ring-2 ring-orange-100 dark:ring-orange-900/40">
-            <img src={AI_AVATAR_URL} alt="AI" className="w-full h-full object-cover" />
+            <img
+              src={AI_AVATAR_URL}
+              alt="AI"
+              className="w-full h-full object-cover"
+            />
           </div>
         )}
       </div>
 
       {/* Message content */}
-      <div className={`flex-1 min-w-0 ${isUser ? 'flex flex-col items-end' : ''}`}>
+      <div
+        className={`flex-1 min-w-0 ${isUser ? "flex flex-col items-end" : ""}`}
+      >
         {/* Role label */}
-        <div className={`flex items-center gap-2 mb-1 ${isUser ? 'flex-row-reverse' : ''}`}>
+        <div
+          className={`flex items-center gap-2 mb-1 ${isUser ? "flex-row-reverse" : ""}`}
+        >
           <span className="text-xs font-semibold text-muted-foreground">
-            {isUser ? 'You' : 'Geepers'}
+            {isUser ? "You" : "Geepers"}
           </span>
           <span className="text-xs text-muted-foreground/50">
             {formatTime(message.timestamp)}
@@ -411,74 +536,99 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
             >
               <Sparkles className="w-3.5 h-3.5 text-primary/60 thinking-pulse" />
               <span className="group-hover:underline">
-                {thinkingExpanded ? 'Hide' : 'Show'} thinking process
+                {thinkingExpanded ? "Hide" : "Show"} thinking process
               </span>
-              {thinkingExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+              {thinkingExpanded ? (
+                <ChevronUp className="w-3 h-3" />
+              ) : (
+                <ChevronDown className="w-3 h-3" />
+              )}
             </button>
             {thinkingExpanded && (
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
+                animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 className="bg-purple-50/50 dark:bg-purple-950/20 rounded-xl px-4 py-3 text-xs text-muted-foreground border border-purple-100/50 dark:border-purple-800/30 max-h-64 overflow-y-auto chat-scroll"
               >
-                <pre className="whitespace-pre-wrap font-mono leading-relaxed">{message.thinking}</pre>
+                <pre className="whitespace-pre-wrap font-mono leading-relaxed">
+                  {message.thinking}
+                </pre>
               </motion.div>
             )}
           </div>
         )}
 
         {/* Tool calls display — color-coded cards */}
-        {isAssistant && message.toolCalls && message.toolCalls.length > 0 && (() => {
-          const visibleCalls = message.toolCalls!.filter(tc => !HIDDEN_UTILITY_TOOLS.has(tc.function.name));
-          if (visibleCalls.length === 0) return null;
-          return (
-            <div className="mb-2 space-y-2 w-full max-w-lg">
-              {visibleCalls.map((tc, i) => (
-                <ToolCallCard key={i} tc={tc} isExecuting={message.isStreaming} />
-              ))}
-            </div>
-          );
-        })()}
+        {isAssistant &&
+          message.toolCalls &&
+          message.toolCalls.length > 0 &&
+          (() => {
+            const visibleCalls = message.toolCalls!.filter(
+              tc => !HIDDEN_UTILITY_TOOLS.has(tc.function.name)
+            );
+            if (visibleCalls.length === 0) return null;
+            return (
+              <div className="mb-2 space-y-2 w-full max-w-lg">
+                {visibleCalls.map((tc, i) => (
+                  <ToolCallCard
+                    key={i}
+                    tc={tc}
+                    isExecuting={message.isStreaming}
+                  />
+                ))}
+              </div>
+            );
+          })()}
 
         {/* Message bubble — hide empty assistant messages (tool-call-only) */}
-        {(isUser || message.content || message.isStreaming) && <div
-          className={`rounded-2xl px-4 py-3 ${
-            isUser
-              ? 'bg-blue-500 text-white rounded-br-md max-w-lg'
-              : 'bg-card border border-border shadow-sm rounded-bl-md w-full max-w-none'
-          }`}
-        >
-          {/* User images */}
-          {message.images && message.images.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-2">
-              {message.images.map((img, i) => (
-                <img
-                  key={i}
-                  src={img.startsWith('data:') ? img : `data:image/png;base64,${img}`}
-                  alt="Uploaded"
-                  className="max-w-48 max-h-48 rounded-lg object-cover"
-                />
-              ))}
-            </div>
-          )}
-
-          {message.content ? (
-            isUser ? (
-              <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
-            ) : (
-              <div className={`prose-chat ${message.isStreaming && isLast ? 'streaming-cursor' : ''}`}>
-                <Streamdown>{message.content}</Streamdown>
+        {(isUser || message.content || message.isStreaming) && (
+          <div
+            className={`rounded-2xl px-4 py-3 ${
+              isUser
+                ? "bg-blue-500 text-white rounded-br-md max-w-lg"
+                : "bg-card border border-border shadow-sm rounded-bl-md w-full max-w-none"
+            }`}
+          >
+            {/* User images */}
+            {message.images && message.images.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-2">
+                {message.images.map((img, i) => (
+                  <img
+                    key={i}
+                    src={
+                      img.startsWith("data:")
+                        ? img
+                        : `data:image/png;base64,${img}`
+                    }
+                    alt="Uploaded"
+                    className="max-w-48 max-h-48 rounded-lg object-cover"
+                  />
+                ))}
               </div>
-            )
-          ) : message.isStreaming ? (
-            <div className="flex items-center gap-1.5 py-1">
-              <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-              <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-              <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-            </div>
-          ) : null}
-        </div>}
+            )}
+
+            {message.content ? (
+              isUser ? (
+                <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                  {message.content}
+                </p>
+              ) : (
+                <div
+                  className={`prose-chat ${message.isStreaming && isLast ? "streaming-cursor" : ""}`}
+                >
+                  <Streamdown>{message.content}</Streamdown>
+                </div>
+              )
+            ) : message.isStreaming ? (
+              <div className="flex items-center gap-1.5 py-1">
+                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+              </div>
+            ) : null}
+          </div>
+        )}
 
         {/* Rich embeds for URLs in assistant messages */}
         {urls.length > 0 && (
@@ -490,7 +640,7 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
         )}
 
         {/* Error indicator */}
-        {message.content?.startsWith('Sorry, I couldn\'t respond') && (
+        {message.content?.startsWith("Sorry, I couldn't respond") && (
           <div className="flex items-center gap-1.5 mt-1.5 text-xs text-destructive">
             <AlertCircle className="w-3.5 h-3.5" />
             <span>There was an issue getting a response</span>
@@ -507,39 +657,61 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
               onClick={handleCopy}
               title="Copy response"
             >
-              {copied ? <Check className="w-3.5 h-3.5 mr-1 text-green-500" /> : <Copy className="w-3.5 h-3.5 mr-1" />}
-              {copied ? 'Copied!' : 'Copy'}
+              {copied ? (
+                <Check className="w-3.5 h-3.5 mr-1 text-green-500" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 mr-1" />
+              )}
+              {copied ? "Copied!" : "Copy"}
             </Button>
           </div>
         )}
 
         {/* Token stats footer */}
-        {isAssistant && !message.isStreaming && message.tokenStats && message.tokenStats.evalCount > 0 && (
-          <div className="text-[10px] text-muted-foreground/50 mt-2 font-mono">
-            {message.tokenStats.evalCount} tokens
-            {message.tokenStats.evalDuration > 0 && (
-              <> &middot; {(message.tokenStats.evalCount / (message.tokenStats.evalDuration / 1e9)).toFixed(1)} tok/s</>
-            )}
-            {message.tokenStats.totalDuration > 0 && (
-              <> &middot; {(message.tokenStats.totalDuration / 1e9).toFixed(1)}s</>
-            )}
-          </div>
-        )}
+        {isAssistant &&
+          !message.isStreaming &&
+          message.tokenStats &&
+          message.tokenStats.evalCount > 0 && (
+            <div className="text-[10px] text-muted-foreground/50 mt-2 font-mono">
+              {message.tokenStats.evalCount} tokens
+              {message.tokenStats.evalDuration > 0 && (
+                <>
+                  {" "}
+                  &middot;{" "}
+                  {(
+                    message.tokenStats.evalCount /
+                    (message.tokenStats.evalDuration / 1e9)
+                  ).toFixed(1)}{" "}
+                  tok/s
+                </>
+              )}
+              {message.tokenStats.totalDuration > 0 && (
+                <>
+                  {" "}
+                  &middot; {(message.tokenStats.totalDuration / 1e9).toFixed(1)}
+                  s
+                </>
+              )}
+            </div>
+          )}
 
         {/* Suggestion chips */}
-        {isAssistant && !message.isStreaming && message.suggestions && message.suggestions.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-border/30">
-            {message.suggestions.map((suggestion, i) => (
-              <button
-                key={i}
-                onClick={() => onSuggestionClick?.(suggestion)}
-                className="text-xs px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
-        )}
+        {isAssistant &&
+          !message.isStreaming &&
+          message.suggestions &&
+          message.suggestions.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t border-border/30">
+              {message.suggestions.map((suggestion, i) => (
+                <button
+                  key={i}
+                  onClick={() => onSuggestionClick?.(suggestion)}
+                  className="text-xs px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          )}
       </div>
     </motion.div>
   );

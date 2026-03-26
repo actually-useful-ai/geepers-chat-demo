@@ -4,30 +4,45 @@
 // Geepers Chat Demo — simplified header (no provider/model dropdowns)
 // ============================================================
 
-import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
-import { Menu, Settings, Sparkles, Plus, ChevronDown, PanelRight } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useRef, useEffect, useState, useMemo, useCallback } from "react";
+import {
+  Menu,
+  Settings,
+  Sparkles,
+  Plus,
+  ChevronDown,
+  PanelRight,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetDescription,
-} from '@/components/ui/sheet';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useChat } from '@/contexts/ChatContext';
-import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import ChatMessage from '@/components/ChatMessage';
-import ChatInput from '@/components/ChatInput';
-import Sidebar from '@/components/Sidebar';
-import SettingsPanel from '@/components/SettingsPanel';
-import EmptyState from '@/components/EmptyState';
-import ConnectionStatus from '@/components/ConnectionStatus';
-import ReferencePanel, { type ReferenceItem } from '@/components/ReferencePanel';
-import { extractUrls } from '@/components/RichEmbed';
-import { HIDDEN_UTILITY_TOOLS } from '@/lib/tool-meta';
+} from "@/components/ui/sheet";
+import { AnimatePresence, motion } from "framer-motion";
+import { useChat } from "@/contexts/ChatContext";
+import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import ChatMessage from "@/components/ChatMessage";
+import ChatInput from "@/components/ChatInput";
+import Sidebar from "@/components/Sidebar";
+import SettingsPanel from "@/components/SettingsPanel";
+import EmptyState from "@/components/EmptyState";
+import ConnectionStatus from "@/components/ConnectionStatus";
+import ReferencePanel, {
+  type ReferenceItem,
+} from "@/components/ReferencePanel";
+import { extractUrls } from "@/components/RichEmbed";
+import { HIDDEN_UTILITY_TOOLS } from "@/lib/tool-meta";
 
 export default function Home() {
-  const { state, dispatch, activeConversation, createConversation, sendMessage } = useChat();
+  const {
+    state,
+    dispatch,
+    activeConversation,
+    createConversation,
+    sendMessage,
+  } = useChat();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -52,14 +67,14 @@ export default function Home() {
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
     check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
   }, []);
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [activeConversation?.messages]);
 
@@ -71,21 +86,21 @@ export default function Home() {
       const { scrollTop, scrollHeight, clientHeight } = container;
       setShowScrollDown(scrollHeight - scrollTop - clientHeight > 200);
     };
-    container.addEventListener('scroll', handleScroll);
-    return () => container.removeEventListener('scroll', handleScroll);
+    container.addEventListener("scroll", handleScroll);
+    return () => container.removeEventListener("scroll", handleScroll);
   }, [activeConversation?.id]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   // Keyboard shortcuts
   useKeyboardShortcuts({
     onNewChat: createConversation,
-    onToggleSidebar: () => dispatch({ type: 'TOGGLE_SIDEBAR' }),
-    onToggleSettings: () => dispatch({ type: 'TOGGLE_SETTINGS' }),
+    onToggleSidebar: () => dispatch({ type: "TOGGLE_SIDEBAR" }),
+    onToggleSettings: () => dispatch({ type: "TOGGLE_SETTINGS" }),
     onFocusInput: () => {
-      const textarea = document.querySelector('textarea');
+      const textarea = document.querySelector("textarea");
       textarea?.focus();
     },
   });
@@ -100,85 +115,97 @@ export default function Home() {
 
     for (const msg of messages) {
       // Thinking blocks from assistant messages
-      if (msg.role === 'assistant' && msg.thinking) {
+      if (msg.role === "assistant" && msg.thinking) {
         items.push({
           id: `thinking-${msg.id}`,
-          type: 'thinking',
-          title: 'Thinking',
+          type: "thinking",
+          title: "Thinking",
           content: msg.thinking,
           timestamp: msg.timestamp,
         });
       }
 
       // Tool calls from assistant messages (skip utility tools)
-      if (msg.role === 'assistant' && msg.toolCalls?.length) {
+      if (msg.role === "assistant" && msg.toolCalls?.length) {
         for (const tc of msg.toolCalls) {
           if (HIDDEN_UTILITY_TOOLS.has(tc.function.name)) continue;
-          const toolLabel = tc.function.name.replace(/_/g, ' ').replace(/^(get|search|fetch)\s/, '');
+          const toolLabel = tc.function.name
+            .replace(/_/g, " ")
+            .replace(/^(get|search|fetch)\s/, "");
           items.push({
             id: `toolcall-${msg.id}-${tc.function.name}`,
-            type: 'tool_call',
+            type: "tool_call",
             title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
             content: Object.entries(tc.function.arguments)
-              .filter(([, v]) => v != null && v !== '')
+              .filter(([, v]) => v != null && v !== "")
               .map(([k, v]) => `${k}: ${String(v)}`)
-              .join(', '),
+              .join(", "),
             timestamp: msg.timestamp,
             metadata: {
               toolName: tc.function.name,
-              status: msg.isStreaming ? 'running' : 'success',
+              status: msg.isStreaming ? "running" : "success",
             },
           });
         }
       }
 
       // Tool result messages (skip utility tools)
-      if (msg.role === 'tool' && msg.toolName) {
+      if (msg.role === "tool" && msg.toolName) {
         if (HIDDEN_UTILITY_TOOLS.has(msg.toolName)) continue;
-        const toolLabel = msg.toolName.replace(/_/g, ' ').replace(/^(get|search|fetch)\s/, '');
-        const status = msg.toolResults?.[0]?.status === 'error' ? 'error' : 'success';
+        const toolLabel = msg.toolName
+          .replace(/_/g, " ")
+          .replace(/^(get|search|fetch)\s/, "");
+        const status =
+          msg.toolResults?.[0]?.status === "error" ? "error" : "success";
         items.push({
           id: `toolresult-${msg.id}`,
-          type: 'tool_result',
+          type: "tool_result",
           title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
-          content: msg.content || '',
+          content: msg.content || "",
           timestamp: msg.timestamp,
           metadata: {
             toolName: msg.toolName,
-            status: status as 'success' | 'error',
+            status: status as "success" | "error",
           },
         });
       }
 
       // URLs from assistant messages (only when not streaming)
-      if (msg.role === 'assistant' && !msg.isStreaming && msg.content) {
+      if (msg.role === "assistant" && !msg.isStreaming && msg.content) {
         const urls = extractUrls(msg.content);
         for (const url of urls.slice(0, 5)) {
           // Check if image
           if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(url)) {
             items.push({
               id: `image-${msg.id}-${url}`,
-              type: 'image',
-              title: 'Image',
+              type: "image",
+              title: "Image",
               content: url,
               timestamp: msg.timestamp,
               metadata: { imageUrl: url, url },
             });
-          } else if (url.includes('maps.google') || url.includes('openstreetmap')) {
+          } else if (
+            url.includes("maps.google") ||
+            url.includes("openstreetmap")
+          ) {
             items.push({
               id: `map-${msg.id}-${url}`,
-              type: 'map',
-              title: 'Map',
+              type: "map",
+              title: "Map",
               content: url,
               timestamp: msg.timestamp,
               metadata: { url },
             });
           } else {
             let domain = url;
-            try { domain = new URL(url).hostname; } catch { /* keep url */ }
+            try {
+              domain = new URL(url).hostname;
+            } catch {
+              /* keep url */
+            }
             items.push({
               id: `link-${msg.id}-${url}`,
-              type: 'link',
+              type: "link",
               title: domain,
               content: url,
               timestamp: msg.timestamp,
@@ -194,13 +221,20 @@ export default function Home() {
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
   const hasAutoOpened = useRef(false);
-  useEffect(() => { hasAutoOpened.current = false; }, [activeConversation?.id]);
   useEffect(() => {
-    if (!isMobile && referenceItems.length > 0 && !state.referencePanelOpen && !hasAutoOpened.current) {
+    hasAutoOpened.current = false;
+  }, [activeConversation?.id]);
+  useEffect(() => {
+    if (
+      !isMobile &&
+      referenceItems.length > 0 &&
+      !state.referencePanelOpen &&
+      !hasAutoOpened.current
+    ) {
       hasAutoOpened.current = true;
-      dispatch({ type: 'SET_REFERENCE_PANEL', payload: true });
+      dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
     } else if (referenceItems.length === 0 && state.referencePanelOpen) {
-      dispatch({ type: 'SET_REFERENCE_PANEL', payload: false });
+      dispatch({ type: "SET_REFERENCE_PANEL", payload: false });
     }
   }, [referenceItems.length > 0, isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -217,7 +251,11 @@ export default function Home() {
             className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
           >
             <div className="w-72 h-full">
-              <Sidebar onClose={() => dispatch({ type: 'SET_SIDEBAR', payload: false })} />
+              <Sidebar
+                onClose={() =>
+                  dispatch({ type: "SET_SIDEBAR", payload: false })
+                }
+              />
             </div>
           </motion.div>
         )}
@@ -227,12 +265,18 @@ export default function Home() {
       {isMobile && (
         <Sheet
           open={state.sidebarOpen}
-          onOpenChange={open => dispatch({ type: 'SET_SIDEBAR', payload: open })}
+          onOpenChange={open =>
+            dispatch({ type: "SET_SIDEBAR", payload: open })
+          }
         >
           <SheetContent side="left" className="p-0 w-80">
             <SheetTitle className="sr-only">Chat History</SheetTitle>
-            <SheetDescription className="sr-only">Your conversation history</SheetDescription>
-            <Sidebar onClose={() => dispatch({ type: 'SET_SIDEBAR', payload: false })} />
+            <SheetDescription className="sr-only">
+              Your conversation history
+            </SheetDescription>
+            <Sidebar
+              onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
+            />
           </SheetContent>
         </Sheet>
       )}
@@ -247,7 +291,7 @@ export default function Home() {
               variant="ghost"
               size="sm"
               className="h-9 w-9 p-0 rounded-full"
-              onClick={() => dispatch({ type: 'TOGGLE_SIDEBAR' })}
+              onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
             >
               <Menu className="w-5 h-5" />
             </Button>
@@ -276,8 +320,8 @@ export default function Home() {
             <Button
               variant="ghost"
               size="sm"
-              className={`h-9 w-9 p-0 rounded-full ${state.referencePanelOpen ? 'bg-accent' : ''}`}
-              onClick={() => dispatch({ type: 'TOGGLE_REFERENCE_PANEL' })}
+              className={`h-9 w-9 p-0 rounded-full ${state.referencePanelOpen ? "bg-accent" : ""}`}
+              onClick={() => dispatch({ type: "TOGGLE_REFERENCE_PANEL" })}
               title="References panel"
             >
               <PanelRight className="w-4.5 h-4.5" />
@@ -286,7 +330,7 @@ export default function Home() {
               variant="ghost"
               size="sm"
               className="h-9 w-9 p-0 rounded-full"
-              onClick={() => dispatch({ type: 'TOGGLE_SETTINGS' })}
+              onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
               title="Settings (Ctrl+,)"
             >
               <Settings className="w-4.5 h-4.5" />
@@ -370,7 +414,9 @@ export default function Home() {
                 <div className="w-80 h-full">
                   <ReferencePanel
                     items={referenceItems}
-                    onClose={() => dispatch({ type: 'SET_REFERENCE_PANEL', payload: false })}
+                    onClose={() =>
+                      dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
+                    }
                   />
                 </div>
               </motion.div>
@@ -381,14 +427,20 @@ export default function Home() {
           {isMobile && (
             <Sheet
               open={state.referencePanelOpen}
-              onOpenChange={open => dispatch({ type: 'SET_REFERENCE_PANEL', payload: open })}
+              onOpenChange={open =>
+                dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
+              }
             >
               <SheetContent side="right" className="p-0 w-full sm:w-96">
                 <SheetTitle className="sr-only">References</SheetTitle>
-                <SheetDescription className="sr-only">Tool results and references from this conversation</SheetDescription>
+                <SheetDescription className="sr-only">
+                  Tool results and references from this conversation
+                </SheetDescription>
                 <ReferencePanel
                   items={referenceItems}
-                  onClose={() => dispatch({ type: 'SET_REFERENCE_PANEL', payload: false })}
+                  onClose={() =>
+                    dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
+                  }
                 />
               </SheetContent>
             </Sheet>
@@ -415,11 +467,15 @@ export default function Home() {
           {isMobile && (
             <Sheet
               open={state.settingsOpen}
-              onOpenChange={open => dispatch({ type: 'SET_SETTINGS_OPEN', payload: open })}
+              onOpenChange={open =>
+                dispatch({ type: "SET_SETTINGS_OPEN", payload: open })
+              }
             >
               <SheetContent side="right" className="p-0 w-full sm:w-96">
                 <SheetTitle className="sr-only">Settings</SheetTitle>
-                <SheetDescription className="sr-only">Configure your chat settings</SheetDescription>
+                <SheetDescription className="sr-only">
+                  Configure your chat settings
+                </SheetDescription>
                 <SettingsPanel />
               </SheetContent>
             </Sheet>

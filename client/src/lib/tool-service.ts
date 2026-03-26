@@ -4,8 +4,8 @@
 // Executes tools server-side and returns results
 // ============================================================
 
-import { apiUrl } from './api-base';
-import type { OllamaTool } from './types';
+import { apiUrl } from "./api-base";
+import type { OllamaTool } from "./types";
 
 // --- Types ---
 
@@ -69,13 +69,13 @@ const MATH_FUNCTIONS: Record<string, (...args: number[]) => number> = {
 
 // Token types for the lexer
 type Token =
-  | { type: 'number'; value: number }
-  | { type: 'ident'; value: string }
-  | { type: 'op'; value: string }
-  | { type: 'lparen' }
-  | { type: 'rparen' }
-  | { type: 'comma' }
-  | { type: 'eof' };
+  | { type: "number"; value: number }
+  | { type: "ident"; value: string }
+  | { type: "op"; value: string }
+  | { type: "lparen" }
+  | { type: "rparen" }
+  | { type: "comma" }
+  | { type: "eof" };
 
 function tokenize(expr: string): Token[] {
   const tokens: Token[] = [];
@@ -84,52 +84,70 @@ function tokenize(expr: string): Token[] {
     const ch = expr[i];
 
     // Skip whitespace
-    if (/\s/.test(ch)) { i++; continue; }
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
 
     // Numbers (including decimals like .5 or 3.14)
     if (/[0-9.]/.test(ch)) {
-      let num = '';
+      let num = "";
       let hasDot = false;
-      while (i < expr.length && (/[0-9]/.test(expr[i]) || (expr[i] === '.' && !hasDot))) {
-        if (expr[i] === '.') hasDot = true;
+      while (
+        i < expr.length &&
+        (/[0-9]/.test(expr[i]) || (expr[i] === "." && !hasDot))
+      ) {
+        if (expr[i] === ".") hasDot = true;
         num += expr[i++];
       }
-      if (num === '.') throw new Error('Unexpected "."');
-      tokens.push({ type: 'number', value: parseFloat(num) });
+      if (num === ".") throw new Error('Unexpected "."');
+      tokens.push({ type: "number", value: parseFloat(num) });
       continue;
     }
 
     // Identifiers (function names and constants)
     if (/[a-zA-Z_]/.test(ch)) {
-      let ident = '';
+      let ident = "";
       while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i])) {
         ident += expr[i++];
       }
-      tokens.push({ type: 'ident', value: ident });
+      tokens.push({ type: "ident", value: ident });
       continue;
     }
 
     // Two-character operators
-    if (ch === '*' && expr[i + 1] === '*') {
-      tokens.push({ type: 'op', value: '**' });
+    if (ch === "*" && expr[i + 1] === "*") {
+      tokens.push({ type: "op", value: "**" });
       i += 2;
       continue;
     }
 
     // Single-character operators
-    if ('+-*/%'.includes(ch)) {
-      tokens.push({ type: 'op', value: ch });
+    if ("+-*/%".includes(ch)) {
+      tokens.push({ type: "op", value: ch });
       i++;
       continue;
     }
 
-    if (ch === '(') { tokens.push({ type: 'lparen' }); i++; continue; }
-    if (ch === ')') { tokens.push({ type: 'rparen' }); i++; continue; }
-    if (ch === ',') { tokens.push({ type: 'comma' }); i++; continue; }
+    if (ch === "(") {
+      tokens.push({ type: "lparen" });
+      i++;
+      continue;
+    }
+    if (ch === ")") {
+      tokens.push({ type: "rparen" });
+      i++;
+      continue;
+    }
+    if (ch === ",") {
+      tokens.push({ type: "comma" });
+      i++;
+      continue;
+    }
 
     throw new Error(`Unexpected character: "${ch}"`);
   }
-  tokens.push({ type: 'eof' });
+  tokens.push({ type: "eof" });
   return tokens;
 }
 
@@ -152,10 +170,14 @@ function safeEvaluate(expr: string): number {
   const tokens = tokenize(expr);
   let pos = 0;
 
-  function peek(): Token { return tokens[pos]; }
-  function advance(): Token { return tokens[pos++]; }
+  function peek(): Token {
+    return tokens[pos];
+  }
+  function advance(): Token {
+    return tokens[pos++];
+  }
 
-  function expect(type: Token['type']): Token {
+  function expect(type: Token["type"]): Token {
     const t = peek();
     if (t.type !== type) throw new Error(`Expected ${type}, got ${t.type}`);
     return advance();
@@ -169,11 +191,15 @@ function safeEvaluate(expr: string): number {
   // additive → multiplicative ( ('+' | '-') multiplicative )*
   function parseAdditive(): number {
     let left = parseMultiplicative();
-    while (peek().type === 'op' && (peek() as { type: 'op'; value: string }).value === '+' ||
-           peek().type === 'op' && (peek() as { type: 'op'; value: string }).value === '-') {
-      const op = (advance() as { type: 'op'; value: string }).value;
+    while (
+      (peek().type === "op" &&
+        (peek() as { type: "op"; value: string }).value === "+") ||
+      (peek().type === "op" &&
+        (peek() as { type: "op"; value: string }).value === "-")
+    ) {
+      const op = (advance() as { type: "op"; value: string }).value;
       const right = parseMultiplicative();
-      left = op === '+' ? left + right : left - right;
+      left = op === "+" ? left + right : left - right;
     }
     return left;
   }
@@ -181,12 +207,14 @@ function safeEvaluate(expr: string): number {
   // multiplicative → exponent ( ('*' | '/' | '%') exponent )*
   function parseMultiplicative(): number {
     let left = parseExponent();
-    while (peek().type === 'op' &&
-           ['*', '/', '%'].includes((peek() as { type: 'op'; value: string }).value)) {
-      const op = (advance() as { type: 'op'; value: string }).value;
+    while (
+      peek().type === "op" &&
+      ["*", "/", "%"].includes((peek() as { type: "op"; value: string }).value)
+    ) {
+      const op = (advance() as { type: "op"; value: string }).value;
       const right = parseExponent();
-      if (op === '*') left = left * right;
-      else if (op === '/') left = left / right;
+      if (op === "*") left = left * right;
+      else if (op === "/") left = left / right;
       else left = left % right;
     }
     return left;
@@ -195,7 +223,10 @@ function safeEvaluate(expr: string): number {
   // exponent → unary ( '**' exponent )?   (right-associative via recursion)
   function parseExponent(): number {
     const base = parseUnary();
-    if (peek().type === 'op' && (peek() as { type: 'op'; value: string }).value === '**') {
+    if (
+      peek().type === "op" &&
+      (peek() as { type: "op"; value: string }).value === "**"
+    ) {
       advance();
       const exp = parseExponent(); // right-associative
       return Math.pow(base, exp);
@@ -205,11 +236,17 @@ function safeEvaluate(expr: string): number {
 
   // unary → '-' unary | '+' unary | primary
   function parseUnary(): number {
-    if (peek().type === 'op' && (peek() as { type: 'op'; value: string }).value === '-') {
+    if (
+      peek().type === "op" &&
+      (peek() as { type: "op"; value: string }).value === "-"
+    ) {
       advance();
       return -parseUnary();
     }
-    if (peek().type === 'op' && (peek() as { type: 'op'; value: string }).value === '+') {
+    if (
+      peek().type === "op" &&
+      (peek() as { type: "op"; value: string }).value === "+"
+    ) {
       advance();
       return parseUnary();
     }
@@ -221,58 +258,63 @@ function safeEvaluate(expr: string): number {
     const t = peek();
 
     // Number literal
-    if (t.type === 'number') {
+    if (t.type === "number") {
       advance();
       return t.value;
     }
 
     // Parenthesized expression
-    if (t.type === 'lparen') {
+    if (t.type === "lparen") {
       advance();
       const val = parseExpr();
-      expect('rparen');
+      expect("rparen");
       return val;
     }
 
     // Identifier: constant or function call
-    if (t.type === 'ident') {
+    if (t.type === "ident") {
       advance();
       const name = t.value;
 
       // Strip optional "Math." prefix (e.g. "Math.sqrt" → "sqrt", "Math.PI" → "PI")
-      const stripped = name === 'Math' && peek().type === 'ident'
-        ? null  // handled below
-        : name;
+      const stripped =
+        name === "Math" && peek().type === "ident"
+          ? null // handled below
+          : name;
 
       // Handle "Math.xxx" dotted form — since our lexer doesn't have a dot token,
       // check if the original expression has "Math." and the lexer split it.
       // Actually, our lexer will choke on '.', so we pre-strip "Math." in a wrapper.
       // For "Math" as standalone identifier: reject it.
-      if (stripped === 'Math') {
-        throw new Error('Use function names directly (e.g. "sqrt(4)") instead of "Math.sqrt(4)"');
+      if (stripped === "Math") {
+        throw new Error(
+          'Use function names directly (e.g. "sqrt(4)") instead of "Math.sqrt(4)"'
+        );
       }
 
       // Function call: ident '(' arglist ')'
-      if (peek().type === 'lparen') {
+      if (peek().type === "lparen") {
         const fn = MATH_FUNCTIONS[name];
         if (!fn) throw new Error(`Unknown function: "${name}"`);
         advance(); // consume '('
         const args: number[] = [];
-        if (peek().type !== 'rparen') {
+        if (peek().type !== "rparen") {
           args.push(parseExpr());
-          while (peek().type === 'comma') {
+          while (peek().type === "comma") {
             advance();
             args.push(parseExpr());
           }
         }
-        expect('rparen');
+        expect("rparen");
         return fn(...args);
       }
 
       // Constant
       if (name in MATH_CONSTANTS) return MATH_CONSTANTS[name];
 
-      throw new Error(`Unknown identifier: "${name}". Allowed constants: PI, E`);
+      throw new Error(
+        `Unknown identifier: "${name}". Allowed constants: PI, E`
+      );
     }
 
     throw new Error(`Unexpected token: ${t.type}`);
@@ -281,7 +323,7 @@ function safeEvaluate(expr: string): number {
   const result = parseExpr();
 
   // Ensure we consumed everything
-  if (peek().type !== 'eof') {
+  if (peek().type !== "eof") {
     throw new Error(`Unexpected token after expression: ${peek().type}`);
   }
 
@@ -290,49 +332,71 @@ function safeEvaluate(expr: string): number {
 
 // --- Built-in tools (always available, executed client-side) ---
 
-const BUILTIN_TOOL_NAMES = new Set(['get_current_time', 'calculate', 'get_user_location']);
+const BUILTIN_TOOL_NAMES = new Set([
+  "get_current_time",
+  "calculate",
+  "get_user_location",
+]);
 
 export function isBuiltinTool(name: string): boolean {
   return BUILTIN_TOOL_NAMES.has(name);
 }
 
-export function executeBuiltinTool(name: string, args: Record<string, unknown>): string | Promise<string> {
+export function executeBuiltinTool(
+  name: string,
+  args: Record<string, unknown>
+): string | Promise<string> {
   switch (name) {
-    case 'get_current_time': {
-      const tz = (args.timezone as string) || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    case "get_current_time": {
+      const tz =
+        (args.timezone as string) ||
+        Intl.DateTimeFormat().resolvedOptions().timeZone;
       try {
-        return new Date().toLocaleString('en-US', { timeZone: tz, dateStyle: 'full', timeStyle: 'long' });
+        return new Date().toLocaleString("en-US", {
+          timeZone: tz,
+          dateStyle: "full",
+          timeStyle: "long",
+        });
       } catch {
         return new Date().toLocaleString();
       }
     }
-    case 'calculate': {
-      const expr = (args.expression as string)
-        .replace(/\bMath\./g, '');  // normalize "Math.sqrt" → "sqrt", "Math.PI" → "PI"
+    case "calculate": {
+      const expr = (args.expression as string).replace(/\bMath\./g, ""); // normalize "Math.sqrt" → "sqrt", "Math.PI" → "PI"
       try {
         const result = safeEvaluate(expr);
         return String(result);
       } catch (e) {
-        return `Error: Could not evaluate "${args.expression}" — ${e instanceof Error ? e.message : 'unknown error'}`;
+        return `Error: Could not evaluate "${args.expression}" — ${e instanceof Error ? e.message : "unknown error"}`;
       }
     }
-    case 'get_user_location': {
-      return new Promise<string>((resolve) => {
+    case "get_user_location": {
+      return new Promise<string>(resolve => {
         if (!navigator.geolocation) {
-          resolve(JSON.stringify({ error: 'Geolocation not available in this browser' }));
+          resolve(
+            JSON.stringify({
+              error: "Geolocation not available in this browser",
+            })
+          );
           return;
         }
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            resolve(JSON.stringify({
-              latitude: pos.coords.latitude,
-              longitude: pos.coords.longitude,
-              accuracy: pos.coords.accuracy,
-              timestamp: new Date(pos.timestamp).toISOString(),
-            }));
+          pos => {
+            resolve(
+              JSON.stringify({
+                latitude: pos.coords.latitude,
+                longitude: pos.coords.longitude,
+                accuracy: pos.coords.accuracy,
+                timestamp: new Date(pos.timestamp).toISOString(),
+              })
+            );
           },
-          (err) => {
-            resolve(JSON.stringify({ error: `Location access denied: ${err.message}` }));
+          err => {
+            resolve(
+              JSON.stringify({
+                error: `Location access denied: ${err.message}`,
+              })
+            );
           },
           { enableHighAccuracy: false, timeout: 10000 }
         );
@@ -347,45 +411,48 @@ export function executeBuiltinTool(name: string, args: Record<string, unknown>):
 
 export const BUILTIN_TOOLS: OllamaTool[] = [
   {
-    type: 'function',
+    type: "function",
     function: {
-      name: 'get_current_time',
-      description: 'Get the current date and time in any timezone',
+      name: "get_current_time",
+      description: "Get the current date and time in any timezone",
       parameters: {
-        type: 'object',
+        type: "object",
         properties: {
           timezone: {
-            type: 'string',
-            description: 'IANA timezone, e.g. "America/New_York", "Europe/London"',
+            type: "string",
+            description:
+              'IANA timezone, e.g. "America/New_York", "Europe/London"',
           },
         },
       },
     },
   },
   {
-    type: 'function',
+    type: "function",
     function: {
-      name: 'calculate',
-      description: 'Evaluate a mathematical expression',
+      name: "calculate",
+      description: "Evaluate a mathematical expression",
       parameters: {
-        type: 'object',
-        required: ['expression'],
+        type: "object",
+        required: ["expression"],
         properties: {
           expression: {
-            type: 'string',
-            description: 'Math expression, e.g. "2 + 2", "sqrt(144)", "PI * 3**2". Supports: +, -, *, /, %, **, parentheses, sqrt, abs, ceil, floor, round, log, log2, log10, sin, cos, tan, pow, min, max, PI, E',
+            type: "string",
+            description:
+              'Math expression, e.g. "2 + 2", "sqrt(144)", "PI * 3**2". Supports: +, -, *, /, %, **, parentheses, sqrt, abs, ceil, floor, round, log, log2, log10, sin, cos, tan, pow, min, max, PI, E',
           },
         },
       },
     },
   },
   {
-    type: 'function',
+    type: "function",
     function: {
-      name: 'get_user_location',
-      description: 'Get the user\'s current geographic location via browser GPS. Returns latitude and longitude. Use this before weather queries when the user asks about weather "here" or "nearby" without specifying a city.',
+      name: "get_user_location",
+      description:
+        'Get the user\'s current geographic location via browser GPS. Returns latitude and longitude. Use this before weather queries when the user asks about weather "here" or "nearby" without specifying a city.',
       parameters: {
-        type: 'object',
+        type: "object",
         properties: {},
       },
     },
@@ -403,7 +470,7 @@ export async function fetchToolRegistry(): Promise<ToolRegistry> {
     return cachedRegistry;
   }
   try {
-    const res = await fetch(apiUrl('/api/tools'), {
+    const res = await fetch(apiUrl("/api/tools"), {
       signal: AbortSignal.timeout(10000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -421,7 +488,9 @@ export async function fetchToolRegistry(): Promise<ToolRegistry> {
  * Combines built-in tools with remote API tools.
  * Filters by enabled tool modules if provided.
  */
-export async function getToolSchemas(enabledModules?: Set<string>): Promise<OllamaTool[]> {
+export async function getToolSchemas(
+  enabledModules?: Set<string>
+): Promise<OllamaTool[]> {
   const tools: OllamaTool[] = [...BUILTIN_TOOLS];
 
   try {
@@ -431,11 +500,14 @@ export async function getToolSchemas(enabledModules?: Set<string>): Promise<Olla
       if (enabledModules && !enabledModules.has(tool.module)) continue;
 
       tools.push({
-        type: 'function',
+        type: "function",
         function: {
           name: tool.name,
           description: tool.description || tool.name,
-          parameters: (tool.parameters || { type: 'object', properties: {} }) as OllamaTool['function']['parameters'],
+          parameters: (tool.parameters || {
+            type: "object",
+            properties: {},
+          }) as OllamaTool["function"]["parameters"],
         },
       });
     }
@@ -453,21 +525,21 @@ export async function executeRemoteTool(
   args: Record<string, unknown>
 ): Promise<string> {
   try {
-    const res = await fetch(apiUrl('/api/tools/execute'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await fetch(apiUrl("/api/tools/execute"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, arguments: args }),
     });
     const data = await res.json();
     if (!res.ok) {
-      return `Error executing ${name}: ${data.error || 'Unknown error'}`;
+      return `Error executing ${name}: ${data.error || "Unknown error"}`;
     }
     // Format the result as a readable string for the LLM
     const result = data.result;
-    if (typeof result === 'string') return result;
+    if (typeof result === "string") return result;
     return JSON.stringify(result, null, 2);
   } catch (err) {
-    return `Error executing ${name}: ${err instanceof Error ? err.message : 'Network error'}`;
+    return `Error executing ${name}: ${err instanceof Error ? err.message : "Network error"}`;
   }
 }
 

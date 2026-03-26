@@ -9,8 +9,8 @@
  * In dev: "" (empty, APIs are at /api/...)
  * In prod under /io/chat/: "/io/chat" (APIs at /io/chat/api/...)
  */
-const rawBase = import.meta.env.BASE_URL || '/';
-export const API_BASE = rawBase.endsWith('/') ? rawBase.slice(0, -1) : rawBase;
+const rawBase = import.meta.env.BASE_URL || "/";
+export const API_BASE = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
 
 /**
  * Prepend the base path to an API route.
