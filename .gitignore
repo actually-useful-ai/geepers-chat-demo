@@ -1,0 +1,43 @@
+# Dependencies
+**/node_modules
+.pnpm-store/
+
+# Build outputs
+dist/
+
+# Environment / secrets
+.env
+.env.local
+geepers.config.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+.debug-logs/
+
+# Runtime
+*.pid
+*.pid.lock
+
+# TypeScript
+*.tsbuildinfo
+
+# Coverage
+coverage/
+
+# AI tooling
+.claude/
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+.aider*

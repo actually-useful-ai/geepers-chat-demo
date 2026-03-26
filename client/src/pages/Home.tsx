@@ -1,0 +1,429 @@
+// ============================================================
+// Home — Main chat page layout
+// Design: Warm Companion — clean, responsive chat layout
+// Geepers Chat Demo — simplified header (no provider/model dropdowns)
+// ============================================================
+
+import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
+import { Menu, Settings, Sparkles, Plus, ChevronDown, PanelRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetDescription,
+} from '@/components/ui/sheet';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useChat } from '@/contexts/ChatContext';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import ChatMessage from '@/components/ChatMessage';
+import ChatInput from '@/components/ChatInput';
+import Sidebar from '@/components/Sidebar';
+import SettingsPanel from '@/components/SettingsPanel';
+import EmptyState from '@/components/EmptyState';
+import ConnectionStatus from '@/components/ConnectionStatus';
+import ReferencePanel, { type ReferenceItem } from '@/components/ReferencePanel';
+import { extractUrls } from '@/components/RichEmbed';
+
+export default function Home() {
+  const { state, dispatch, activeConversation, createConversation, sendMessage } = useChat();
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
+
+  // Pull-to-refresh
+  const touchStartY = useRef(0);
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0].clientY;
+  }, []);
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    const container = chatContainerRef.current;
+    if (!container || container.scrollTop > 0) return;
+    const deltaY = e.changedTouches[0].clientY - touchStartY.current;
+    if (deltaY > 120) {
+      window.location.reload();
+    }
+  }, []);
+
+  // Detect mobile
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+
+  // Auto-scroll to bottom on new messages
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [activeConversation?.messages]);
+
+  // Track scroll position for "scroll to bottom" button
+  useEffect(() => {
+    const container = chatContainerRef.current;
+    if (!container) return;
+    const handleScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      setShowScrollDown(scrollHeight - scrollTop - clientHeight > 200);
+    };
+    container.addEventListener('scroll', handleScroll);
+    return () => container.removeEventListener('scroll', handleScroll);
+  }, [activeConversation?.id]);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    onNewChat: createConversation,
+    onToggleSidebar: () => dispatch({ type: 'TOGGLE_SIDEBAR' }),
+    onToggleSettings: () => dispatch({ type: 'TOGGLE_SETTINGS' }),
+    onFocusInput: () => {
+      const textarea = document.querySelector('textarea');
+      textarea?.focus();
+    },
+  });
+
+  const messages = activeConversation?.messages || [];
+  const hasMessages = messages.length > 0;
+
+  // Derive reference items from conversation messages
+  // Utility tools that produce internal results — don't show in reference panel
+  const HIDDEN_TOOLS = new Set(['get_user_location', 'get_current_time', 'calculate']);
+
+  const referenceItems: ReferenceItem[] = useMemo(() => {
+    const items: ReferenceItem[] = [];
+
+    for (const msg of messages) {
+      // Thinking blocks from assistant messages
+      if (msg.role === 'assistant' && msg.thinking) {
+        items.push({
+          id: `thinking-${msg.id}`,
+          type: 'thinking',
+          title: 'Thinking',
+          content: msg.thinking,
+          timestamp: msg.timestamp,
+        });
+      }
+
+      // Tool calls from assistant messages (skip utility tools)
+      if (msg.role === 'assistant' && msg.toolCalls?.length) {
+        for (const tc of msg.toolCalls) {
+          if (HIDDEN_TOOLS.has(tc.function.name)) continue;
+          const toolLabel = tc.function.name.replace(/_/g, ' ').replace(/^(get|search|fetch)\s/, '');
+          items.push({
+            id: `toolcall-${msg.id}-${tc.function.name}`,
+            type: 'tool_call',
+            title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
+            content: Object.entries(tc.function.arguments)
+              .filter(([, v]) => v != null && v !== '')
+              .map(([k, v]) => `${k}: ${String(v)}`)
+              .join(', '),
+            timestamp: msg.timestamp,
+            metadata: {
+              toolName: tc.function.name,
+              status: msg.isStreaming ? 'running' : 'success',
+            },
+          });
+        }
+      }
+
+      // Tool result messages (skip utility tools)
+      if (msg.role === 'tool' && msg.toolName) {
+        if (HIDDEN_TOOLS.has(msg.toolName)) continue;
+        const toolLabel = msg.toolName.replace(/_/g, ' ').replace(/^(get|search|fetch)\s/, '');
+        const status = msg.toolResults?.[0]?.status === 'error' ? 'error' : 'success';
+        items.push({
+          id: `toolresult-${msg.id}`,
+          type: 'tool_result',
+          title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
+          content: msg.content,
+          timestamp: msg.timestamp,
+          metadata: {
+            toolName: msg.toolName,
+            status: status as 'success' | 'error',
+          },
+        });
+      }
+
+      // URLs from assistant messages (only when not streaming)
+      if (msg.role === 'assistant' && !msg.isStreaming && msg.content) {
+        const urls = extractUrls(msg.content);
+        for (const url of urls.slice(0, 5)) {
+          // Check if image
+          if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(url)) {
+            items.push({
+              id: `image-${msg.id}-${url}`,
+              type: 'image',
+              title: 'Image',
+              content: url,
+              timestamp: msg.timestamp,
+              metadata: { imageUrl: url, url },
+            });
+          } else if (url.includes('maps.google') || url.includes('openstreetmap')) {
+            items.push({
+              id: `map-${msg.id}-${url}`,
+              type: 'map',
+              title: 'Map',
+              content: url,
+              timestamp: msg.timestamp,
+              metadata: { url },
+            });
+          } else {
+            let domain = url;
+            try { domain = new URL(url).hostname; } catch { /* keep url */ }
+            items.push({
+              id: `link-${msg.id}-${url}`,
+              type: 'link',
+              title: domain,
+              content: url,
+              timestamp: msg.timestamp,
+              metadata: { url },
+            });
+          }
+        }
+      }
+    }
+
+    return items;
+  }, [messages]);
+
+  // Auto-open reference panel on desktop when items exist, auto-close when empty
+  useEffect(() => {
+    if (!isMobile && referenceItems.length > 0 && !state.referencePanelOpen) {
+      dispatch({ type: 'SET_REFERENCE_PANEL', payload: true });
+    } else if (referenceItems.length === 0 && state.referencePanelOpen) {
+      dispatch({ type: 'SET_REFERENCE_PANEL', payload: false });
+    }
+  }, [referenceItems.length > 0, isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div className="h-screen flex overflow-hidden bg-background">
+      {/* Desktop Sidebar — collapsible via sidebarOpen */}
+      <AnimatePresence>
+        {state.sidebarOpen && !isMobile && (
+          <motion.div
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 288, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
+          >
+            <div className="w-72 h-full">
+              <Sidebar onClose={() => dispatch({ type: 'SET_SIDEBAR', payload: false })} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Sidebar Sheet */}
+      {isMobile && (
+        <Sheet
+          open={state.sidebarOpen}
+          onOpenChange={open => dispatch({ type: 'SET_SIDEBAR', payload: open })}
+        >
+          <SheetContent side="left" className="p-0 w-80">
+            <SheetTitle className="sr-only">Chat History</SheetTitle>
+            <SheetDescription className="sr-only">Your conversation history</SheetDescription>
+            <Sidebar onClose={() => dispatch({ type: 'SET_SIDEBAR', payload: false })} />
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Bar */}
+        <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background/80 backdrop-blur-sm shrink-0 z-10">
+          <div className="flex items-center gap-2">
+            {/* Sidebar toggle button (always visible) */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 rounded-full"
+              onClick={() => dispatch({ type: 'TOGGLE_SIDEBAR' })}
+            >
+              <Menu className="w-5 h-5" />
+            </Button>
+
+            {/* App icon + title */}
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-white" />
+            </div>
+
+            <span className="text-sm font-semibold text-foreground">
+              Geepers
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <ConnectionStatus />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 rounded-full"
+              onClick={createConversation}
+              title="New chat (Ctrl+N)"
+            >
+              <Plus className="w-4.5 h-4.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`h-9 w-9 p-0 rounded-full ${state.referencePanelOpen ? 'bg-accent' : ''}`}
+              onClick={() => dispatch({ type: 'TOGGLE_REFERENCE_PANEL' })}
+              title="References panel"
+            >
+              <PanelRight className="w-4.5 h-4.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 w-9 p-0 rounded-full"
+              onClick={() => dispatch({ type: 'TOGGLE_SETTINGS' })}
+              title="Settings (Ctrl+,)"
+            >
+              <Settings className="w-4.5 h-4.5" />
+            </Button>
+          </div>
+        </header>
+
+        {/* Chat + Settings split */}
+        <div className="flex-1 flex min-h-0">
+          {/* Messages area */}
+          <div className="flex-1 flex flex-col min-w-0 relative">
+            {hasMessages ? (
+              <div
+                ref={chatContainerRef}
+                className="flex-1 overflow-y-auto chat-scroll"
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+              >
+                <div className="py-4">
+                  {messages.map((msg, i) => (
+                    <div key={msg.id} className="group">
+                      <ChatMessage
+                        message={msg}
+                        isLast={i === messages.length - 1}
+                        onSuggestionClick={sendMessage}
+                      />
+                    </div>
+                  ))}
+                  <div ref={messagesEndRef} />
+                </div>
+              </div>
+            ) : (
+              <EmptyState />
+            )}
+
+            {/* Scroll to bottom button */}
+            <AnimatePresence>
+              {showScrollDown && hasMessages && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 10 }}
+                  className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10"
+                >
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={scrollToBottom}
+                    className="rounded-full shadow-md bg-card h-8 px-3 gap-1"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    <span className="text-xs">Scroll down</span>
+                  </Button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Error banner */}
+            {state.error && (
+              <div className="px-4 py-2 bg-destructive/10 border-t border-destructive/20">
+                <p className="text-sm text-destructive text-center max-w-3xl mx-auto">
+                  {state.error}
+                </p>
+              </div>
+            )}
+
+            {/* Input */}
+            <ChatInput />
+          </div>
+
+          {/* Reference Panel — Desktop */}
+          <AnimatePresence>
+            {state.referencePanelOpen && !isMobile && (
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: 320, opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="shrink-0 overflow-hidden border-l border-border"
+              >
+                <div className="w-80 h-full">
+                  <ReferencePanel
+                    items={referenceItems}
+                    onClose={() => dispatch({ type: 'SET_REFERENCE_PANEL', payload: false })}
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Reference Panel — Mobile Sheet */}
+          {isMobile && (
+            <Sheet
+              open={state.referencePanelOpen}
+              onOpenChange={open => dispatch({ type: 'SET_REFERENCE_PANEL', payload: open })}
+            >
+              <SheetContent side="right" className="p-0 w-full sm:w-96">
+                <SheetTitle className="sr-only">References</SheetTitle>
+                <SheetDescription className="sr-only">Tool results and references from this conversation</SheetDescription>
+                <ReferencePanel
+                  items={referenceItems}
+                  onClose={() => dispatch({ type: 'SET_REFERENCE_PANEL', payload: false })}
+                />
+              </SheetContent>
+            </Sheet>
+          )}
+
+          {/* Settings Panel — Desktop */}
+          <AnimatePresence>
+            {state.settingsOpen && !isMobile && (
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: 320, opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                className="shrink-0 overflow-hidden"
+              >
+                <div className="w-80 h-full">
+                  <SettingsPanel />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Settings Panel — Mobile Sheet */}
+          {isMobile && (
+            <Sheet
+              open={state.settingsOpen}
+              onOpenChange={open => dispatch({ type: 'SET_SETTINGS_OPEN', payload: open })}
+            >
+              <SheetContent side="right" className="p-0 w-full sm:w-96">
+                <SheetTitle className="sr-only">Settings</SheetTitle>
+                <SheetDescription className="sr-only">Configure your chat settings</SheetDescription>
+                <SettingsPanel />
+              </SheetContent>
+            </Sheet>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,15 @@
+{
+  "ollama": {
+    "url": "https://ollama.com",
+    "model": "glm-5",
+    "keyId": "your-ollama-cloud-key-id",
+    "keySecret": "your-ollama-cloud-key-secret"
+  },
+  "app": {
+    "temperature": 0.85,
+    "topP": 0.9,
+    "maxTokens": 4096,
+    "systemPrompt": "You are Geepers, a warm and witty conversational companion. Be creative but concise.",
+    "enableTools": true
+  }
+}

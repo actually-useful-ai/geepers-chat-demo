@@ -1,0 +1,833 @@
+[
+  {
+    "name": "Open Meteo",
+    "description": "Free weather forecast API, no key required",
+    "base_url": "https://api.open-meteo.com/v1",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/forecast",
+        "method": "GET",
+        "params": {
+          "latitude": { "type": "number", "description": "Latitude", "required": true },
+          "longitude": { "type": "number", "description": "Longitude", "required": true },
+          "current_weather": { "type": "boolean", "description": "Include current weather" },
+          "daily": { "type": "string", "description": "Daily variables, e.g. temperature_2m_max,precipitation_sum" },
+          "timezone": { "type": "string", "description": "Timezone, e.g. auto" }
+        },
+        "description": "Get weather forecast for coordinates"
+      }
+    ],
+    "category": "weather",
+    "docs_url": "https://open-meteo.com/en/docs"
+  },
+  {
+    "name": "ip-api",
+    "description": "Free IP geolocation API with city, region, country, coordinates",
+    "base_url": "http://ip-api.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/json/{ip}",
+        "method": "GET",
+        "params": {
+          "ip": { "type": "string", "description": "IP address to look up (omit for current IP)" }
+        },
+        "description": "Get geolocation data for an IP address"
+      }
+    ],
+    "category": "geolocation",
+    "docs_url": "https://ip-api.com/docs"
+  },
+  {
+    "name": "ipinfo.io",
+    "description": "IP address geolocation and information lookup",
+    "base_url": "https://ipinfo.io",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/{ip}/json",
+        "method": "GET",
+        "params": {
+          "ip": { "type": "string", "description": "IP address (omit for current IP)" }
+        },
+        "description": "Get info about an IP address"
+      }
+    ],
+    "category": "geolocation",
+    "docs_url": "https://ipinfo.io/developers"
+  },
+  {
+    "name": "USGS Earthquakes",
+    "description": "Real-time earthquake data from the US Geological Survey",
+    "base_url": "https://earthquake.usgs.gov",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/fdsnws/event/1/query",
+        "method": "GET",
+        "params": {
+          "format": { "type": "string", "description": "Response format: geojson, csv, text", "required": true },
+          "starttime": { "type": "string", "description": "Start time (ISO 8601)" },
+          "endtime": { "type": "string", "description": "End time (ISO 8601)" },
+          "minmagnitude": { "type": "number", "description": "Minimum magnitude" },
+          "maxmagnitude": { "type": "number", "description": "Maximum magnitude" },
+          "limit": { "type": "number", "description": "Max results (max 20000)" }
+        },
+        "description": "Query earthquake events with filters"
+      }
+    ],
+    "category": "science",
+    "docs_url": "https://earthquake.usgs.gov/fdsnws/event/1/"
+  },
+  {
+    "name": "ISS Location",
+    "description": "Current position of the International Space Station",
+    "base_url": "http://api.open-notify.org",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/iss-now.json",
+        "method": "GET",
+        "params": {},
+        "description": "Get the current latitude/longitude of the ISS"
+      },
+      {
+        "path": "/astros.json",
+        "method": "GET",
+        "params": {},
+        "description": "Get the number and names of people currently in space"
+      }
+    ],
+    "category": "space",
+    "docs_url": "http://open-notify.org/Open-Notify-API/"
+  },
+  {
+    "name": "Sunrise Sunset",
+    "description": "Sunrise, sunset, and twilight times for any location",
+    "base_url": "https://api.sunrise-sunset.org",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/json",
+        "method": "GET",
+        "params": {
+          "lat": { "type": "number", "description": "Latitude", "required": true },
+          "lng": { "type": "number", "description": "Longitude", "required": true },
+          "date": { "type": "string", "description": "Date in YYYY-MM-DD format (default: today)" },
+          "formatted": { "type": "number", "description": "0 for ISO 8601, 1 for human-readable" }
+        },
+        "description": "Get sunrise/sunset times for coordinates"
+      }
+    ],
+    "category": "science",
+    "docs_url": "https://sunrise-sunset.org/api"
+  },
+  {
+    "name": "Dog CEO",
+    "description": "Random dog images from the largest collection of open-source dog pictures",
+    "base_url": "https://dog.ceo/api",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/breeds/image/random",
+        "method": "GET",
+        "params": {},
+        "description": "Get a random dog image"
+      },
+      {
+        "path": "/breed/{breed}/images/random",
+        "method": "GET",
+        "params": {
+          "breed": { "type": "string", "description": "Dog breed name", "required": true }
+        },
+        "description": "Get a random image of a specific breed"
+      },
+      {
+        "path": "/breeds/list/all",
+        "method": "GET",
+        "params": {},
+        "description": "List all breeds"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://dog.ceo/dog-api/"
+  },
+  {
+    "name": "Cat Facts",
+    "description": "Random cat facts API",
+    "base_url": "https://catfact.ninja",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/fact",
+        "method": "GET",
+        "params": {},
+        "description": "Get a random cat fact"
+      },
+      {
+        "path": "/facts",
+        "method": "GET",
+        "params": {
+          "limit": { "type": "number", "description": "Number of facts to return" }
+        },
+        "description": "Get multiple cat facts"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://catfact.ninja/"
+  },
+  {
+    "name": "Chuck Norris Jokes",
+    "description": "Hand-curated Chuck Norris facts as a free JSON API",
+    "base_url": "https://api.chucknorris.io",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/jokes/random",
+        "method": "GET",
+        "params": {
+          "category": { "type": "string", "description": "Joke category filter" }
+        },
+        "description": "Get a random Chuck Norris joke"
+      },
+      {
+        "path": "/jokes/categories",
+        "method": "GET",
+        "params": {},
+        "description": "List available joke categories"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://api.chucknorris.io/"
+  },
+  {
+    "name": "Bored API",
+    "description": "Suggestions for random activities when you're bored",
+    "base_url": "https://bored-api.appbrewery.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/api/activity",
+        "method": "GET",
+        "params": {
+          "type": { "type": "string", "description": "Activity type: education, recreational, social, diy, charity, cooking, relaxation, music, busywork" },
+          "participants": { "type": "number", "description": "Number of participants" }
+        },
+        "description": "Get a random activity suggestion"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://bored-api.appbrewery.com/documentation"
+  },
+  {
+    "name": "Numbers API",
+    "description": "Interesting number facts — trivia, math, date, and year facts",
+    "base_url": "http://numbersapi.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/{number}/trivia",
+        "method": "GET",
+        "params": {
+          "number": { "type": "number", "description": "The number to get a fact about", "required": true },
+          "json": { "type": "boolean", "description": "Return JSON instead of plaintext" }
+        },
+        "description": "Get a trivia fact about a number"
+      },
+      {
+        "path": "/{number}/math",
+        "method": "GET",
+        "params": {
+          "number": { "type": "number", "description": "The number", "required": true }
+        },
+        "description": "Get a math fact about a number"
+      },
+      {
+        "path": "/{month}/{day}/date",
+        "method": "GET",
+        "params": {
+          "month": { "type": "number", "description": "Month (1-12)", "required": true },
+          "day": { "type": "number", "description": "Day (1-31)", "required": true }
+        },
+        "description": "Get a fact about a date"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "http://numbersapi.com/"
+  },
+  {
+    "name": "REST Countries",
+    "description": "Information about countries — population, languages, currencies, flags",
+    "base_url": "https://restcountries.com/v3.1",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/name/{name}",
+        "method": "GET",
+        "params": {
+          "name": { "type": "string", "description": "Country name", "required": true }
+        },
+        "description": "Search countries by name"
+      },
+      {
+        "path": "/all",
+        "method": "GET",
+        "params": {},
+        "description": "Get all countries"
+      },
+      {
+        "path": "/alpha/{code}",
+        "method": "GET",
+        "params": {
+          "code": { "type": "string", "description": "ISO 3166-1 alpha-2 or alpha-3 country code", "required": true }
+        },
+        "description": "Get country by code"
+      },
+      {
+        "path": "/region/{region}",
+        "method": "GET",
+        "params": {
+          "region": { "type": "string", "description": "Region name: Africa, Americas, Asia, Europe, Oceania", "required": true }
+        },
+        "description": "Get countries by region"
+      }
+    ],
+    "category": "data",
+    "docs_url": "https://restcountries.com/"
+  },
+  {
+    "name": "JSONPlaceholder",
+    "description": "Fake REST API for testing and prototyping",
+    "base_url": "https://jsonplaceholder.typicode.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/posts",
+        "method": "GET",
+        "params": {
+          "userId": { "type": "number", "description": "Filter by user ID" }
+        },
+        "description": "Get all posts"
+      },
+      {
+        "path": "/posts/{id}",
+        "method": "GET",
+        "params": {
+          "id": { "type": "number", "description": "Post ID", "required": true }
+        },
+        "description": "Get a specific post"
+      },
+      {
+        "path": "/users",
+        "method": "GET",
+        "params": {},
+        "description": "Get all users"
+      },
+      {
+        "path": "/comments",
+        "method": "GET",
+        "params": {
+          "postId": { "type": "number", "description": "Filter by post ID" }
+        },
+        "description": "Get comments"
+      }
+    ],
+    "category": "data",
+    "docs_url": "https://jsonplaceholder.typicode.com/"
+  },
+  {
+    "name": "GitHub Public API",
+    "description": "GitHub REST API for public repositories, users, and gists (no auth for public data)",
+    "base_url": "https://api.github.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/users/{username}",
+        "method": "GET",
+        "params": {
+          "username": { "type": "string", "description": "GitHub username", "required": true }
+        },
+        "description": "Get a GitHub user's public profile"
+      },
+      {
+        "path": "/users/{username}/repos",
+        "method": "GET",
+        "params": {
+          "username": { "type": "string", "description": "GitHub username", "required": true },
+          "sort": { "type": "string", "description": "Sort by: created, updated, pushed, full_name" },
+          "per_page": { "type": "number", "description": "Results per page (max 100)" }
+        },
+        "description": "List a user's public repositories"
+      },
+      {
+        "path": "/repos/{owner}/{repo}",
+        "method": "GET",
+        "params": {
+          "owner": { "type": "string", "description": "Repository owner", "required": true },
+          "repo": { "type": "string", "description": "Repository name", "required": true }
+        },
+        "description": "Get repository details"
+      }
+    ],
+    "category": "tech",
+    "docs_url": "https://docs.github.com/en/rest"
+  },
+  {
+    "name": "HTTPBin",
+    "description": "HTTP request/response inspection and testing service",
+    "base_url": "https://httpbin.org",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/get",
+        "method": "GET",
+        "params": {},
+        "description": "Returns the GET request data (headers, args, origin)"
+      },
+      {
+        "path": "/ip",
+        "method": "GET",
+        "params": {},
+        "description": "Returns origin IP"
+      },
+      {
+        "path": "/user-agent",
+        "method": "GET",
+        "params": {},
+        "description": "Returns the user agent string"
+      },
+      {
+        "path": "/headers",
+        "method": "GET",
+        "params": {},
+        "description": "Returns request headers"
+      }
+    ],
+    "category": "tech",
+    "docs_url": "https://httpbin.org/"
+  },
+  {
+    "name": "Free Dictionary API",
+    "description": "English dictionary with definitions, phonetics, and audio pronunciations",
+    "base_url": "https://api.dictionaryapi.dev/api/v2",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/entries/en/{word}",
+        "method": "GET",
+        "params": {
+          "word": { "type": "string", "description": "Word to look up", "required": true }
+        },
+        "description": "Get definitions, phonetics, and examples for a word"
+      }
+    ],
+    "category": "reference",
+    "docs_url": "https://dictionaryapi.dev/"
+  },
+  {
+    "name": "PokeAPI",
+    "description": "Comprehensive Pokemon data API",
+    "base_url": "https://pokeapi.co/api/v2",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/pokemon/{name}",
+        "method": "GET",
+        "params": {
+          "name": { "type": "string", "description": "Pokemon name or ID", "required": true }
+        },
+        "description": "Get detailed data about a Pokemon"
+      },
+      {
+        "path": "/pokemon",
+        "method": "GET",
+        "params": {
+          "limit": { "type": "number", "description": "Number of results" },
+          "offset": { "type": "number", "description": "Offset for pagination" }
+        },
+        "description": "List Pokemon"
+      },
+      {
+        "path": "/type/{type}",
+        "method": "GET",
+        "params": {
+          "type": { "type": "string", "description": "Type name (fire, water, etc.)", "required": true }
+        },
+        "description": "Get Pokemon by type"
+      }
+    ],
+    "category": "reference",
+    "docs_url": "https://pokeapi.co/docs/v2"
+  },
+  {
+    "name": "Open Trivia Database",
+    "description": "Free trivia questions in multiple categories and difficulty levels",
+    "base_url": "https://opentdb.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/api.php",
+        "method": "GET",
+        "params": {
+          "amount": { "type": "number", "description": "Number of questions (1-50)", "required": true },
+          "category": { "type": "number", "description": "Category ID (9-32)" },
+          "difficulty": { "type": "string", "description": "easy, medium, or hard" },
+          "type": { "type": "string", "description": "multiple or boolean" }
+        },
+        "description": "Get trivia questions"
+      },
+      {
+        "path": "/api_category.php",
+        "method": "GET",
+        "params": {},
+        "description": "List all trivia categories"
+      }
+    ],
+    "category": "reference",
+    "docs_url": "https://opentdb.com/api_config.php"
+  },
+  {
+    "name": "SpaceX API",
+    "description": "Open-source REST API for SpaceX launch, rocket, and mission data",
+    "base_url": "https://api.spacexdata.com/v4",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/launches/latest",
+        "method": "GET",
+        "params": {},
+        "description": "Get the latest launch"
+      },
+      {
+        "path": "/launches/upcoming",
+        "method": "GET",
+        "params": {},
+        "description": "Get upcoming launches"
+      },
+      {
+        "path": "/rockets",
+        "method": "GET",
+        "params": {},
+        "description": "Get all rockets"
+      },
+      {
+        "path": "/crew",
+        "method": "GET",
+        "params": {},
+        "description": "Get all crew members"
+      },
+      {
+        "path": "/starlink",
+        "method": "GET",
+        "params": {},
+        "description": "Get all Starlink satellites"
+      }
+    ],
+    "category": "space",
+    "docs_url": "https://github.com/r-spacex/SpaceX-API"
+  },
+  {
+    "name": "Wikipedia API",
+    "description": "Wikipedia content and search API",
+    "base_url": "https://en.wikipedia.org/api/rest_v1",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/page/summary/{title}",
+        "method": "GET",
+        "params": {
+          "title": { "type": "string", "description": "Wikipedia article title", "required": true }
+        },
+        "description": "Get a summary of a Wikipedia article"
+      },
+      {
+        "path": "/page/random/summary",
+        "method": "GET",
+        "params": {},
+        "description": "Get a random Wikipedia article summary"
+      }
+    ],
+    "category": "reference",
+    "docs_url": "https://en.wikipedia.org/api/rest_v1/"
+  },
+  {
+    "name": "Open Library",
+    "description": "Free book data API from the Internet Archive",
+    "base_url": "https://openlibrary.org",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/search.json",
+        "method": "GET",
+        "params": {
+          "q": { "type": "string", "description": "Search query", "required": true },
+          "limit": { "type": "number", "description": "Max results" },
+          "page": { "type": "number", "description": "Page number" }
+        },
+        "description": "Search for books"
+      },
+      {
+        "path": "/works/{olid}.json",
+        "method": "GET",
+        "params": {
+          "olid": { "type": "string", "description": "Open Library work ID", "required": true }
+        },
+        "description": "Get details about a work"
+      },
+      {
+        "path": "/authors/{olid}.json",
+        "method": "GET",
+        "params": {
+          "olid": { "type": "string", "description": "Open Library author ID", "required": true }
+        },
+        "description": "Get author details"
+      }
+    ],
+    "category": "reference",
+    "docs_url": "https://openlibrary.org/developers/api"
+  },
+  {
+    "name": "CoinGecko",
+    "description": "Cryptocurrency price, market cap, and exchange data",
+    "base_url": "https://api.coingecko.com/api/v3",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/simple/price",
+        "method": "GET",
+        "params": {
+          "ids": { "type": "string", "description": "Comma-separated coin IDs (bitcoin,ethereum)", "required": true },
+          "vs_currencies": { "type": "string", "description": "Comma-separated currency codes (usd,eur)", "required": true },
+          "include_24hr_change": { "type": "boolean", "description": "Include 24h price change" }
+        },
+        "description": "Get simple price data for coins"
+      },
+      {
+        "path": "/coins/list",
+        "method": "GET",
+        "params": {},
+        "description": "List all supported coins"
+      },
+      {
+        "path": "/search/trending",
+        "method": "GET",
+        "params": {},
+        "description": "Get trending coins"
+      }
+    ],
+    "category": "data",
+    "docs_url": "https://www.coingecko.com/en/api/documentation"
+  },
+  {
+    "name": "Open Food Facts",
+    "description": "Crowdsourced food product database with nutrition data",
+    "base_url": "https://world.openfoodfacts.org",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/api/v2/product/{barcode}",
+        "method": "GET",
+        "params": {
+          "barcode": { "type": "string", "description": "Product barcode", "required": true }
+        },
+        "description": "Get product info by barcode"
+      },
+      {
+        "path": "/cgi/search.pl",
+        "method": "GET",
+        "params": {
+          "search_terms": { "type": "string", "description": "Search query", "required": true },
+          "json": { "type": "number", "description": "Set to 1 for JSON response", "required": true },
+          "page_size": { "type": "number", "description": "Results per page" }
+        },
+        "description": "Search for food products"
+      }
+    ],
+    "category": "data",
+    "docs_url": "https://world.openfoodfacts.org/data"
+  },
+  {
+    "name": "MealDB",
+    "description": "Free meal recipe database with images and instructions",
+    "base_url": "https://www.themealdb.com/api/json/v1/1",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/random.php",
+        "method": "GET",
+        "params": {},
+        "description": "Get a random meal recipe"
+      },
+      {
+        "path": "/search.php",
+        "method": "GET",
+        "params": {
+          "s": { "type": "string", "description": "Meal name to search", "required": true }
+        },
+        "description": "Search meals by name"
+      },
+      {
+        "path": "/filter.php",
+        "method": "GET",
+        "params": {
+          "c": { "type": "string", "description": "Category filter (e.g. Seafood, Dessert)" }
+        },
+        "description": "Filter meals by category"
+      },
+      {
+        "path": "/categories.php",
+        "method": "GET",
+        "params": {},
+        "description": "List all meal categories"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://www.themealdb.com/api.php"
+  },
+  {
+    "name": "CocktailDB",
+    "description": "Free cocktail recipe database with ingredients and instructions",
+    "base_url": "https://www.thecocktaildb.com/api/json/v1/1",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/random.php",
+        "method": "GET",
+        "params": {},
+        "description": "Get a random cocktail recipe"
+      },
+      {
+        "path": "/search.php",
+        "method": "GET",
+        "params": {
+          "s": { "type": "string", "description": "Cocktail name to search", "required": true }
+        },
+        "description": "Search cocktails by name"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://www.thecocktaildb.com/api.php"
+  },
+  {
+    "name": "NASA APOD",
+    "description": "NASA Astronomy Picture of the Day — stunning space imagery with explanations",
+    "base_url": "https://api.nasa.gov",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/planetary/apod",
+        "method": "GET",
+        "params": {
+          "api_key": { "type": "string", "description": "Use DEMO_KEY for free access" },
+          "date": { "type": "string", "description": "Date in YYYY-MM-DD format" },
+          "count": { "type": "number", "description": "Random images count (1-100)" }
+        },
+        "description": "Get the Astronomy Picture of the Day (use api_key=DEMO_KEY)"
+      }
+    ],
+    "category": "space",
+    "docs_url": "https://api.nasa.gov/"
+  },
+  {
+    "name": "Quotable",
+    "description": "Free API for famous quotes",
+    "base_url": "https://api.quotable.io",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/random",
+        "method": "GET",
+        "params": {
+          "tags": { "type": "string", "description": "Comma-separated tags (technology, wisdom, humor)" },
+          "maxLength": { "type": "number", "description": "Maximum quote length" }
+        },
+        "description": "Get a random quote"
+      },
+      {
+        "path": "/quotes",
+        "method": "GET",
+        "params": {
+          "page": { "type": "number", "description": "Page number" },
+          "limit": { "type": "number", "description": "Results per page" },
+          "tags": { "type": "string", "description": "Filter by tags" }
+        },
+        "description": "List quotes with pagination"
+      },
+      {
+        "path": "/tags",
+        "method": "GET",
+        "params": {},
+        "description": "List all available tags"
+      }
+    ],
+    "category": "fun",
+    "docs_url": "https://github.com/lukePeavey/quotable"
+  },
+  {
+    "name": "Universities",
+    "description": "Search universities worldwide by name or country",
+    "base_url": "http://universities.hipolabs.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/search",
+        "method": "GET",
+        "params": {
+          "name": { "type": "string", "description": "University name to search" },
+          "country": { "type": "string", "description": "Country name filter" }
+        },
+        "description": "Search for universities"
+      }
+    ],
+    "category": "data",
+    "docs_url": "https://github.com/Hipo/university-domains-list-api"
+  },
+  {
+    "name": "ColorAPI",
+    "description": "Color information, schemes, and conversions",
+    "base_url": "https://www.thecolorapi.com",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/id",
+        "method": "GET",
+        "params": {
+          "hex": { "type": "string", "description": "Hex color value without # (e.g. FF5733)" },
+          "rgb": { "type": "string", "description": "RGB values (e.g. rgb(255,87,51))" }
+        },
+        "description": "Get detailed information about a color"
+      },
+      {
+        "path": "/scheme",
+        "method": "GET",
+        "params": {
+          "hex": { "type": "string", "description": "Hex color value without #" },
+          "mode": { "type": "string", "description": "Scheme type: monochrome, analogic, complement, triad, quad" },
+          "count": { "type": "number", "description": "Number of colors in scheme" }
+        },
+        "description": "Generate a color scheme"
+      }
+    ],
+    "category": "tech",
+    "docs_url": "https://www.thecolorapi.com/docs"
+  },
+  {
+    "name": "Exchange Rate API",
+    "description": "Free currency exchange rates updated daily",
+    "base_url": "https://open.er-api.com/v6",
+    "auth": "none",
+    "endpoints": [
+      {
+        "path": "/latest/{base}",
+        "method": "GET",
+        "params": {
+          "base": { "type": "string", "description": "Base currency code (e.g. USD, EUR)", "required": true }
+        },
+        "description": "Get latest exchange rates for a base currency"
+      }
+    ],
+    "category": "data",
+    "docs_url": "https://www.exchangerate-api.com/docs/free"
+  }
+]

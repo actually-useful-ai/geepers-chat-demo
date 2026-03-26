@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+  </defs>
+  <!-- Background circle -->
+  <circle cx="32" cy="32" r="30" fill="url(#g)"/>
+  <!-- Eye white -->
+  <ellipse cx="32" cy="32" rx="18" ry="12" fill="#fff" opacity="0.95"/>
+  <!-- Iris -->
+  <circle cx="32" cy="32" r="9" fill="#1e293b"/>
+  <!-- Pupil -->
+  <circle cx="32" cy="32" r="4.5" fill="#0f172a"/>
+  <!-- Highlight -->
+  <circle cx="28" cy="29" r="2.5" fill="#fff" opacity="0.8"/>
+  <circle cx="35" cy="28" r="1" fill="#fff" opacity="0.5"/>
+</svg>
