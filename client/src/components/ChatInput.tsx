@@ -190,7 +190,7 @@ export default function ChatInput() {
               onKeyDown={handleKeyDown}
               placeholder={
                 state.isConnected
-                  ? 'Type your message... (/ to focus)'
+                  ? 'Ask Geepers anything...'
                   : 'Waiting for connection to Ollama...'
               }
               disabled={!state.isConnected && !isGenerating}
