@@ -78,7 +78,7 @@ export class OllamaClient {
       const data = await res
         .json()
         .catch(() => ({ error: `HTTP ${res.status}` }));
-      throw new Error(data.error || data.details || `HTTP ${res.status}`);
+      throw new Error(data.error || `HTTP ${res.status}`);
     }
     const data = await res.json();
     return data.models || [];
@@ -114,7 +114,7 @@ export class OllamaClient {
         .json()
         .catch(() => ({ error: `HTTP ${res.status}` }));
       throw new Error(
-        data.error || data.details || `Ollama error (${res.status})`
+        data.error || `Ollama error (${res.status})`
       );
     }
 
@@ -174,7 +174,7 @@ export class OllamaClient {
         .json()
         .catch(() => ({ error: `HTTP ${res.status}` }));
       throw new Error(
-        data.error || data.details || `Ollama error (${res.status})`
+        data.error || `Ollama error (${res.status})`
       );
     }
 

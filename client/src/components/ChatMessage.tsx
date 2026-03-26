@@ -154,8 +154,8 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             return null;
           })()}
 
-          {/* Expandable raw JSON */}
-          <div className="px-4 pb-2">
+          {/* Expandable raw data (hide for errors — nothing useful to show) */}
+          {!isError && <div className="px-4 pb-2">
             <button
               onClick={() => setExpanded(!expanded)}
               className={`flex items-center gap-1 text-[11px] ${colors.text} opacity-50 hover:opacity-80 transition-opacity`}
@@ -182,7 +182,7 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>
+          </div>}
         </div>
       </div>
     </motion.div>
