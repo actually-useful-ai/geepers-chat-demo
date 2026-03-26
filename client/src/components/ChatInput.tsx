@@ -61,8 +61,9 @@ export default function ChatInput() {
       if (!file.type.startsWith('image/')) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const base64 = (reader.result as string).split(',')[1];
-        setImages(prev => [...prev, base64]);
+        // Store full data URL (e.g. "data:image/jpeg;base64,/9j/...")
+        // Ollama API needs raw base64, but we split at send time in ChatContext
+        setImages(prev => [...prev, reader.result as string]);
       };
       reader.readAsDataURL(file);
     });
@@ -137,7 +138,7 @@ export default function ChatInput() {
               {images.map((img, i) => (
                 <div key={i} className="relative group">
                   <img
-                    src={`data:image/png;base64,${img}`}
+                    src={img.startsWith('data:') ? img : `data:image/png;base64,${img}`}
                     alt="Upload preview"
                     className="w-16 h-16 rounded-lg object-cover border border-border"
                   />

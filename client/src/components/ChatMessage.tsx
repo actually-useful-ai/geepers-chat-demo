@@ -455,7 +455,7 @@ export default function ChatMessage({ message, isLast, onSuggestionClick }: Prop
               {message.images.map((img, i) => (
                 <img
                   key={i}
-                  src={`data:image/png;base64,${img}`}
+                  src={img.startsWith('data:') ? img : `data:image/png;base64,${img}`}
                   alt="Uploaded"
                   className="max-w-48 max-h-48 rounded-lg object-cover"
                 />

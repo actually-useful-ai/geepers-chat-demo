@@ -402,7 +402,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     for (const m of allMessages) {
       if (m.role === 'system') continue;
       const apiMsg: Record<string, unknown> = { role: m.role, content: m.content };
-      if (m.images?.length) apiMsg.images = m.images;
+      if (m.images?.length) apiMsg.images = m.images.map(img => img.includes(',') ? img.split(',')[1] : img);
       if (m.toolCalls?.length) apiMsg.tool_calls = m.toolCalls;
       if (m.toolName) apiMsg.tool_name = m.toolName;
       apiMessages.push(apiMsg as { role: string; content: string; images?: string[]; tool_calls?: ToolCall[]; tool_name?: string });
