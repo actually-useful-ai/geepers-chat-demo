@@ -451,7 +451,8 @@ function StockRenderer({ data }: { data: Record<string, unknown> }) {
 
 function GenericDataRenderer({ content, colors }: { content: string; colors: ReturnType<typeof refColorClasses> }) {
   const [expanded, setExpanded] = useState(false);
-  const summary = content.slice(0, 150) + (content.length > 150 ? '...' : '');
+  const safeContent = content || '';
+  const summary = safeContent.slice(0, 150) + (safeContent.length > 150 ? '...' : '');
 
   return (
     <div className="px-3 py-2">
