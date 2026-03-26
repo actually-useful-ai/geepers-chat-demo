@@ -33,11 +33,24 @@ const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 function ToolResultCard({ message }: { message: ChatMessageType }) {
   const [expanded, setExpanded] = useState(false);
   const meta = getToolMeta(message.toolName || "");
-  const colors = toolColorClasses(meta.color);
-  const Icon = meta.icon;
+  const isError =
+    message.toolResults?.[0]?.status === "error" ||
+    message.content.startsWith("Error executing ");
+  const colors = isError
+    ? toolColorClasses("red")
+    : toolColorClasses(meta.color);
+  const Icon = isError ? AlertCircle : meta.icon;
   const { summary, details } = useMemo(
-    () => formatToolResult(message.toolName || "", message.content),
-    [message.toolName, message.content]
+    () =>
+      isError
+        ? {
+            summary: message.content
+              .replace(/^Error executing \S+:\s*/, "")
+              .slice(0, 200),
+            details: [],
+          }
+        : formatToolResult(message.toolName || "", message.content),
+    [message.toolName, message.content, isError]
   );
 
   return (
@@ -64,9 +77,15 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
                 {meta.label}
               </span>
             </div>
-            <span className="text-[11px] text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
-              Done
-            </span>
+            {isError ? (
+              <span className="text-[11px] text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
+                Failed
+              </span>
+            ) : (
+              <span className="text-[11px] text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
+                Done
+              </span>
+            )}
           </div>
 
           {/* Summary */}
