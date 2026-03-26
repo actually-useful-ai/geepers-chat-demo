@@ -129,6 +129,7 @@ function refColorClasses(color: string) {
 // ---- Try to extract an image URL from tool result JSON ----
 
 function extractImageFromResult(content: string): string | null {
+  if (!content) return null;
   try {
     const data = JSON.parse(content);
     // NASA APOD
@@ -147,6 +148,7 @@ function extractImageFromResult(content: string): string | null {
 // ---- Try to extract a summary from tool result JSON ----
 
 function extractSummary(toolName: string, content: string): string {
+  if (!content) return '';
   try {
     const data = JSON.parse(content);
 
