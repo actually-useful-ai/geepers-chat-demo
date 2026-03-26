@@ -414,61 +414,40 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     // Get current tool schemas (builtins + remote)
     const currentTools = state.settings.enableTools ? state.toolSchemas : [];
 
-    try {
-      let fullContent = '';
-      let thinkingContent = '';
-      let isInThinking = false;
-      let collectedToolCalls: ToolCall[] = [];
+    // --- Recursive tool chain ---
+    const MAX_CHAIN_DEPTH = 5;
+    let activeMsgId = assistantMsgId; // tracks the current assistant message for error handling
+
+    /** Stream a model response, returning content, thinking, tool calls, and token stats. */
+    async function streamModelResponse(
+      request: ReturnType<typeof ollamaClient.buildRequest>,
+      msgId: string,
+      signal: AbortSignal,
+    ) {
+      let content = '';
+      let thinking = '';
+      let inThinking = false;
+      let toolCalls: ToolCall[] = [];
       let tokenStats: ChatMessage['tokenStats'] | undefined;
 
-      // Ollama path
-      const request = ollamaClient.buildRequest(apiMessages, state.settings);
-
-      // Add dynamic tools if enabled
-      if (state.settings.enableTools && currentTools.length > 0) {
-        request.tools = currentTools;
-      }
-
       if (state.settings.streamResponses) {
-        for await (const chunk of ollamaClient.streamChat(request, abortController.signal)) {
+        for await (const chunk of ollamaClient.streamChat(request, signal)) {
           const text = chunk.message?.content || '';
 
-          // Handle thinking tags
-          if (text.includes('<think>')) {
-            isInThinking = true;
-            continue;
-          }
-          if (text.includes('</think>')) {
-            isInThinking = false;
-            continue;
-          }
+          if (text.includes('<think>')) { inThinking = true; continue; }
+          if (text.includes('</think>')) { inThinking = false; continue; }
 
-          if (isInThinking) {
-            thinkingContent += text;
-            dispatch({
-              type: 'UPDATE_MESSAGE',
-              payload: {
-                conversationId: convId!,
-                messageId: assistantMsgId,
-                updates: { thinking: thinkingContent },
-              },
-            });
+          if (inThinking) {
+            thinking += text;
+            dispatch({ type: 'UPDATE_MESSAGE', payload: { conversationId: convId!, messageId: msgId, updates: { thinking } } });
           } else if (chunk.message?.tool_calls?.length) {
-            collectedToolCalls = [...collectedToolCalls, ...chunk.message.tool_calls];
+            toolCalls = [...toolCalls, ...chunk.message.tool_calls];
           } else {
-            fullContent += text;
-            dispatch({
-              type: 'UPDATE_MESSAGE',
-              payload: {
-                conversationId: convId!,
-                messageId: assistantMsgId,
-                updates: { content: fullContent },
-              },
-            });
+            content += text;
+            dispatch({ type: 'UPDATE_MESSAGE', payload: { conversationId: convId!, messageId: msgId, updates: { content } } });
           }
 
           if (chunk.done) {
-            // Capture token stats from final chunk
             if (chunk.eval_count) {
               tokenStats = {
                 evalCount: chunk.eval_count,
@@ -481,256 +460,140 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           }
         }
       } else {
-        const response = await ollamaClient.chat(request, abortController.signal);
-        fullContent = response.message?.content || '';
+        const response = await ollamaClient.chat(request, signal);
+        content = response.message?.content || '';
         if (response.message?.tool_calls?.length) {
-          collectedToolCalls = response.message.tool_calls;
+          toolCalls = response.message.tool_calls;
         }
       }
 
-      // Handle tool calls — execute via tool-service (builtin or remote)
-      if (collectedToolCalls.length > 0) {
+      return { content, thinking, toolCalls, tokenStats };
+    }
+
+    /** Execute tool calls and dispatch UI messages for each. */
+    async function executeToolCalls(toolCalls: ToolCall[]) {
+      const results: Array<{ name: string; result: string }> = [];
+      for (const tc of toolCalls) {
+        const toolMsg: ChatMessage = {
+          id: uuidv4(),
+          role: 'tool',
+          content: '',
+          toolName: tc.function.name,
+          timestamp: Date.now(),
+          toolResults: [{ toolName: tc.function.name, result: '', status: 'running' }],
+        };
+        dispatch({ type: 'ADD_MESSAGE', payload: { conversationId: convId!, message: toolMsg } });
+
+        const result = await executeTool(tc.function.name, tc.function.arguments);
+        results.push({ name: tc.function.name, result });
+
         dispatch({
           type: 'UPDATE_MESSAGE',
           payload: {
             conversationId: convId!,
-            messageId: assistantMsgId,
+            messageId: toolMsg.id,
             updates: {
-              content: fullContent,
-              toolCalls: collectedToolCalls,
-              isStreaming: false,
-              thinking: thinkingContent || undefined,
+              content: result,
+              toolResults: [{ toolName: tc.function.name, result, status: 'success' }],
             },
           },
         });
+      }
+      return results;
+    }
 
-        // Execute each tool call (async — may be remote)
-        const toolResults: Array<{ name: string; result: string }> = [];
-        for (const tc of collectedToolCalls) {
-          // Show pending tool execution in UI
-          const toolMsg: ChatMessage = {
-            id: uuidv4(),
-            role: 'tool',
-            content: '',
-            toolName: tc.function.name,
-            timestamp: Date.now(),
-            toolResults: [{
-              toolName: tc.function.name,
-              result: '',
-              status: 'running',
-            }],
-          };
-          dispatch({ type: 'ADD_MESSAGE', payload: { conversationId: convId!, message: toolMsg } });
+    /** Parse and strip suggestion chips from content. */
+    function extractSuggestions(text: string): { content: string; suggestions?: string[] } {
+      const match = text.match(/\[suggestions:\s*(\[[\s\S]*?\])\s*\]/);
+      if (!match) return { content: text };
+      try {
+        const suggestions = JSON.parse(match[1]);
+        return { content: text.replace(match[0], '').trim(), suggestions };
+      } catch {
+        return { content: text };
+      }
+    }
 
-          // Execute the tool (routes to builtin or remote via tool-service)
-          const result = await executeTool(tc.function.name, tc.function.arguments);
-          toolResults.push({ name: tc.function.name, result });
-
-          // Update tool message with result
-          dispatch({
-            type: 'UPDATE_MESSAGE',
-            payload: {
-              conversationId: convId!,
-              messageId: toolMsg.id,
-              updates: {
-                content: result,
-                toolResults: [{
-                  toolName: tc.function.name,
-                  result,
-                  status: 'success',
-                }],
-              },
-            },
-          });
-        }
-
-        // Send tool results back to model for final response
-        const followUpMessages = [
-          ...apiMessages,
-          {
-            role: 'assistant' as const,
-            content: fullContent,
-            tool_calls: collectedToolCalls,
+    /** Recursive tool chain: stream response, execute tools if needed, recurse. */
+    async function runToolChain(
+      messages: Array<{ role: string; content: string; images?: string[]; tool_calls?: ToolCall[]; tool_name?: string }>,
+      depth: number = 0,
+    ): Promise<void> {
+      // Create assistant message placeholder
+      const msgId = depth === 0 ? assistantMsgId : uuidv4();
+      if (depth > 0) {
+        dispatch({
+          type: 'ADD_MESSAGE',
+          payload: {
+            conversationId: convId!,
+            message: { id: msgId, role: 'assistant', content: '', timestamp: Date.now(), isStreaming: true, model: state.settings.defaultModel },
           },
-          ...toolResults.map(tr => ({
-            role: 'tool' as const,
-            content: tr.result,
-            tool_name: tr.name,
-          })),
+        });
+      }
+      activeMsgId = msgId;
+
+      // Build request — include tools unless we've hit max depth
+      const request = ollamaClient.buildRequest(messages, state.settings);
+      if (state.settings.enableTools && currentTools.length > 0 && depth < MAX_CHAIN_DEPTH - 1) {
+        request.tools = currentTools;
+      }
+
+      // Stream model response
+      const { content, thinking, toolCalls, tokenStats } = await streamModelResponse(
+        request, msgId, abortController.signal,
+      );
+
+      // If model produced tool calls and we haven't hit max depth, chain
+      if (toolCalls.length > 0 && depth < MAX_CHAIN_DEPTH - 1) {
+        dispatch({
+          type: 'UPDATE_MESSAGE',
+          payload: {
+            conversationId: convId!,
+            messageId: msgId,
+            updates: { content, toolCalls, isStreaming: false, thinking: thinking || undefined },
+          },
+        });
+
+        const toolResults = await executeToolCalls(toolCalls);
+
+        // Build follow-up messages and recurse
+        const nextMessages = [
+          ...messages,
+          { role: 'assistant' as const, content, tool_calls: toolCalls },
+          ...toolResults.map(tr => ({ role: 'tool' as const, content: tr.result, tool_name: tr.name })),
         ];
 
-        const followUpRequest = ollamaClient.buildRequest(followUpMessages, state.settings);
-        // Include tools so the model can chain (e.g., get_user_location -> weather_get_current)
-        if (state.settings.enableTools && currentTools.length > 0) {
-          followUpRequest.tools = currentTools;
-        }
-
-        const followUpMsgId = uuidv4();
-        const followUpMsg: ChatMessage = {
-          id: followUpMsgId,
-          role: 'assistant',
-          content: '',
-          timestamp: Date.now(),
-          isStreaming: true,
-          model: state.settings.defaultModel,
-        };
-        dispatch({ type: 'ADD_MESSAGE', payload: { conversationId: convId!, message: followUpMsg } });
-
-        let followUpContent = '';
-        let followUpTokenStats: ChatMessage['tokenStats'] | undefined;
-        let followUpToolCalls: ToolCall[] = [];
-        for await (const chunk of ollamaClient.streamChat(followUpRequest, abortController.signal)) {
-          const text = chunk.message?.content || '';
-          if (text.includes('<think>') || text.includes('</think>')) continue;
-          if (chunk.message?.tool_calls?.length) {
-            followUpToolCalls = [...followUpToolCalls, ...chunk.message.tool_calls];
-          } else if (!isInThinking) {
-            followUpContent += text;
-            dispatch({
-              type: 'UPDATE_MESSAGE',
-              payload: {
-                conversationId: convId!,
-                messageId: followUpMsgId,
-                updates: { content: followUpContent },
-              },
-            });
-          }
-          if (chunk.done) {
-            if (chunk.eval_count) {
-              followUpTokenStats = {
-                evalCount: chunk.eval_count,
-                evalDuration: chunk.eval_duration || 0,
-                promptEvalCount: chunk.prompt_eval_count || 0,
-                totalDuration: chunk.total_duration || 0,
-              };
-            }
-            break;
-          }
-        }
-
-        // If the follow-up itself produced tool calls, execute them (one more level of chaining)
-        if (followUpToolCalls.length > 0) {
-          dispatch({
-            type: 'UPDATE_MESSAGE',
-            payload: {
-              conversationId: convId!,
-              messageId: followUpMsgId,
-              updates: { content: followUpContent, toolCalls: followUpToolCalls, isStreaming: false },
-            },
-          });
-
-          const followUpToolResults: Array<{ name: string; result: string }> = [];
-          for (const tc of followUpToolCalls) {
-            const toolMsg2: ChatMessage = {
-              id: uuidv4(),
-              role: 'tool',
-              content: '',
-              toolName: tc.function.name,
-              timestamp: Date.now(),
-              toolResults: [{ toolName: tc.function.name, result: '', status: 'running' }],
-            };
-            dispatch({ type: 'ADD_MESSAGE', payload: { conversationId: convId!, message: toolMsg2 } });
-
-            const result2 = await executeTool(tc.function.name, tc.function.arguments);
-            followUpToolResults.push({ name: tc.function.name, result: result2 });
-
-            dispatch({
-              type: 'UPDATE_MESSAGE',
-              payload: {
-                conversationId: convId!,
-                messageId: toolMsg2.id,
-                updates: { content: result2, toolResults: [{ toolName: tc.function.name, result: result2, status: 'success' }] },
-              },
-            });
-          }
-
-          // Final round — no tools this time to prevent infinite loops
-          const finalMessages = [
-            ...followUpMessages,
-            { role: 'assistant' as const, content: followUpContent, tool_calls: followUpToolCalls },
-            ...followUpToolResults.map(tr => ({ role: 'tool' as const, content: tr.result, tool_name: tr.name })),
-          ];
-          const finalRequest = ollamaClient.buildRequest(finalMessages, state.settings);
-
-          const finalMsgId = uuidv4();
-          dispatch({ type: 'ADD_MESSAGE', payload: { conversationId: convId!, message: { id: finalMsgId, role: 'assistant', content: '', timestamp: Date.now(), isStreaming: true, model: state.settings.defaultModel } } });
-
-          let finalContent = '';
-          let finalTokenStats: ChatMessage['tokenStats'] | undefined;
-          for await (const chunk of ollamaClient.streamChat(finalRequest, abortController.signal)) {
-            const text = chunk.message?.content || '';
-            if (text.includes('<think>') || text.includes('</think>')) continue;
-            finalContent += text;
-            dispatch({ type: 'UPDATE_MESSAGE', payload: { conversationId: convId!, messageId: finalMsgId, updates: { content: finalContent } } });
-            if (chunk.done) {
-              if (chunk.eval_count) {
-                finalTokenStats = { evalCount: chunk.eval_count, evalDuration: chunk.eval_duration || 0, promptEvalCount: chunk.prompt_eval_count || 0, totalDuration: chunk.total_duration || 0 };
-              }
-              break;
-            }
-          }
-
-          dispatch({ type: 'UPDATE_MESSAGE', payload: { conversationId: convId!, messageId: finalMsgId, updates: { content: finalContent, isStreaming: false, tokenStats: finalTokenStats } } });
-        } else {
-        // Parse suggestion chips from model output
-        let followUpSuggestions: string[] | undefined;
-        const followUpSuggestionsMatch = followUpContent.match(/\[suggestions:\s*(\[[\s\S]*?\])\s*\]/);
-        if (followUpSuggestionsMatch) {
-          try {
-            followUpSuggestions = JSON.parse(followUpSuggestionsMatch[1]);
-            followUpContent = followUpContent.replace(followUpSuggestionsMatch[0], '').trim();
-          } catch { /* ignore parse failures */ }
-        }
-
-        dispatch({
-          type: 'UPDATE_MESSAGE',
-          payload: {
-            conversationId: convId!,
-            messageId: followUpMsgId,
-            updates: {
-              content: followUpContent,
-              isStreaming: false,
-              suggestions: followUpSuggestions,
-              tokenStats: followUpTokenStats,
-            },
-          },
-        });
-        }
-      } else {
-        // Parse suggestion chips from model output
-        let suggestions: string[] | undefined;
-        const suggestionsMatch = fullContent.match(/\[suggestions:\s*(\[[\s\S]*?\])\s*\]/);
-        if (suggestionsMatch) {
-          try {
-            suggestions = JSON.parse(suggestionsMatch[1]);
-            fullContent = fullContent.replace(suggestionsMatch[0], '').trim();
-          } catch { /* ignore parse failures */ }
-        }
-
-        // Finalize message
-        dispatch({
-          type: 'UPDATE_MESSAGE',
-          payload: {
-            conversationId: convId!,
-            messageId: assistantMsgId,
-            updates: {
-              content: fullContent,
-              isStreaming: false,
-              thinking: thinkingContent || undefined,
-              suggestions,
-              tokenStats,
-            },
-          },
-        });
+        return runToolChain(nextMessages, depth + 1);
       }
+
+      // No tool calls (or max depth reached) — finalize
+      const { content: finalContent, suggestions } = extractSuggestions(content);
+      dispatch({
+        type: 'UPDATE_MESSAGE',
+        payload: {
+          conversationId: convId!,
+          messageId: msgId,
+          updates: {
+            content: finalContent,
+            isStreaming: false,
+            thinking: thinking || undefined,
+            suggestions,
+            tokenStats,
+          },
+        },
+      });
+    }
+
+    try {
+      await runToolChain(apiMessages);
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') {
         dispatch({
           type: 'UPDATE_MESSAGE',
           payload: {
             conversationId: convId!,
-            messageId: assistantMsgId,
-            updates: { isStreaming: false, content: assistantMsg.content || '[Stopped]' },
+            messageId: activeMsgId,
+            updates: { isStreaming: false, content: '[Stopped]' },
           },
         });
       } else {
@@ -740,11 +603,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           type: 'UPDATE_MESSAGE',
           payload: {
             conversationId: convId!,
-            messageId: assistantMsgId,
-            updates: {
-              isStreaming: false,
-              content: `Sorry, I couldn't respond. ${errorMessage}`,
-            },
+            messageId: activeMsgId,
+            updates: { isStreaming: false, content: `Sorry, I couldn't respond. ${errorMessage}` },
           },
         });
       }
