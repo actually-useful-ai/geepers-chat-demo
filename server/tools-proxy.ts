@@ -148,7 +148,7 @@ const CURATED_GATEWAY_TOOLS = [
           description:
             "Category: business, entertainment, health, science, sports, technology",
         },
-        q: { type: "string", description: "Search keyword in headlines" },
+        query: { type: "string", description: "Search keyword in headlines" },
       },
     },
   },
@@ -164,9 +164,9 @@ const CURATED_GATEWAY_TOOLS = [
           type: "string",
           description: "Language code (default: en)",
         },
-        sort_by: {
-          type: "string",
-          description: "Sort: relevancy, popularity, publishedAt",
+        page_size: {
+          type: "number",
+          description: "Number of results (default 20)",
         },
       },
       required: ["query"],
@@ -703,14 +703,18 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           return;
         }
         const searchData = (await searchRes.json()) as Record<string, unknown>;
+        const stripHtml = (s: unknown) =>
+          typeof s === "string"
+            ? s.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/gi, " ").trim()
+            : "";
         const webResults = (
           (searchData.web as Record<string, unknown>)?.results as Array<
             Record<string, unknown>
           >
         )?.map(r => ({
-          title: r.title,
+          title: stripHtml(r.title),
           url: r.url,
-          description: r.description,
+          description: stripHtml(r.description),
         }));
         console.log(
           `[tools] web_search -> ${webResults?.length ?? 0} results ${Date.now() - start}ms`
