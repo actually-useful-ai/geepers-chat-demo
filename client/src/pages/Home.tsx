@@ -6,10 +6,10 @@
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
-  Menu,
   Settings,
   Plus,
   ChevronDown,
+  PanelLeft,
   PanelRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -283,19 +283,21 @@ export default function Home() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="flex items-center justify-between px-3 py-2 border-b border-border bg-background shrink-0 z-20">
-          <div className="flex items-center gap-2">
-            {/* Sidebar toggle button (always visible) */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 p-0 rounded-full"
-              onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
-            >
-              <Menu className="w-5 h-5" />
-            </Button>
+        <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
+          {/* Left: Sidebar panel toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`h-9 w-9 p-0 rounded-full ${state.sidebarOpen ? "bg-accent" : ""}`}
+            onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
+            title="Chat history"
+          >
+            <PanelLeft className="w-5 h-5" />
+          </Button>
 
-            {/* App icon + title */}
+          {/* Center: Logo + controls */}
+          <div className="flex items-center gap-2">
+            <ConnectionStatus />
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
               <img
                 src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
@@ -303,42 +305,39 @@ export default function Home() {
                 className="w-5 h-5"
               />
             </div>
-
             <span className="text-sm font-semibold text-foreground">
               Geepers
             </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <ConnectionStatus />
             <Button
               variant="ghost"
               size="sm"
-              className="h-9 w-9 p-0 rounded-full"
+              className="h-8 w-8 p-0 rounded-full"
               onClick={createConversation}
               title="New chat (Ctrl+N)"
             >
-              <Plus className="w-4.5 h-4.5" />
+              <Plus className="w-4 h-4" />
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              className={`h-9 w-9 p-0 rounded-full ${state.referencePanelOpen ? "bg-accent" : ""}`}
-              onClick={() => dispatch({ type: "TOGGLE_REFERENCE_PANEL" })}
-              title="References panel"
-            >
-              <PanelRight className="w-4.5 h-4.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 w-9 p-0 rounded-full"
+              className="h-8 w-8 p-0 rounded-full"
               onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
               title="Settings (Ctrl+,)"
             >
-              <Settings className="w-4.5 h-4.5" />
+              <Settings className="w-4 h-4" />
             </Button>
           </div>
+
+          {/* Right: Reference panel toggle */}
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`h-9 w-9 p-0 rounded-full ${state.referencePanelOpen ? "bg-accent" : ""}`}
+            onClick={() => dispatch({ type: "TOGGLE_REFERENCE_PANEL" })}
+            title="References panel"
+          >
+            <PanelRight className="w-5 h-5" />
+          </Button>
         </header>
 
         {/* Chat + Settings split */}

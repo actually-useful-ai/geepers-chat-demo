@@ -234,8 +234,8 @@ export default function ChatInput() {
           )}
         </div>
 
-        {/* Helper text */}
-        <div className="flex items-center justify-center gap-3 mt-2">
+        {/* Helper text — desktop only */}
+        <div className="hidden sm:flex items-center justify-center gap-3 mt-1.5">
           <p className="text-[11px] text-muted-foreground/40">
             Enter to send · Shift+Enter for new line · Drag & drop images
           </p>
