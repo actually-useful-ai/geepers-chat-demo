@@ -371,6 +371,10 @@ const ORCHESTRATOR_TOOLS = [
           enum: ["quick", "standard", "deep"],
           description: "Research depth",
         },
+        num_agents: {
+          type: "number",
+          description: "Number of research agents to dispatch (1-10, default 5)",
+        },
       },
       required: ["query"],
     },
@@ -387,6 +391,10 @@ const ORCHESTRATOR_TOOLS = [
           type: "array",
           items: { type: "string" },
           description: "Source types: text, news, academic, social, technical",
+        },
+        num_agents: {
+          type: "number",
+          description: "Number of search agents to dispatch (1-10, default 5)",
         },
       },
       required: ["query"],
@@ -892,7 +900,11 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           {
             method: "POST",
             headers,
-            body: JSON.stringify({ query: args?.query, depth: args?.depth }),
+            body: JSON.stringify({
+              query: args?.query,
+              depth: args?.depth,
+              num_agents: args?.num_agents || 5,
+            }),
             signal: AbortSignal.timeout(STANDARD_TIMEOUT),
           }
         );
@@ -926,7 +938,11 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         const response = await fetch(`${gatewayUrl}/v1/data/multi-search`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ topic: args?.query, sources: args?.sources }),
+          body: JSON.stringify({
+            topic: args?.query,
+            sources: args?.sources,
+            num_agents: args?.num_agents || 5,
+          }),
           signal: AbortSignal.timeout(ORCHESTRATOR_TIMEOUT),
         });
 

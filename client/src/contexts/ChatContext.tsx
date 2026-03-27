@@ -21,8 +21,9 @@ import type {
   OllamaTool,
   OllamaModel,
   ToolCall,
+  DispatchConfig,
 } from "@/lib/types";
-import { DEFAULT_SETTINGS } from "@/lib/types";
+import { DEFAULT_SETTINGS, DEFAULT_DISPATCH } from "@/lib/types";
 import { ollamaClient } from "@/lib/ollama-client";
 import {
   getToolSchemas,
@@ -46,6 +47,7 @@ interface ChatState {
   referencePanelOpen: boolean;
   toolRegistry: ToolRegistry | null;
   toolSchemas: OllamaTool[];
+  dispatchConfig: DispatchConfig;
 }
 
 const initialState: ChatState = {
@@ -61,6 +63,7 @@ const initialState: ChatState = {
   referencePanelOpen: false,
   toolRegistry: null,
   toolSchemas: [],
+  dispatchConfig: DEFAULT_DISPATCH,
 };
 
 // Actions
@@ -97,7 +100,8 @@ type ChatAction =
   | { type: "TOGGLE_REFERENCE_PANEL" }
   | { type: "SET_REFERENCE_PANEL"; payload: boolean }
   | { type: "SET_TOOL_REGISTRY"; payload: ToolRegistry }
-  | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] };
+  | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] }
+  | { type: "SET_DISPATCH"; payload: Partial<DispatchConfig> };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -183,6 +187,11 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, toolRegistry: action.payload };
     case "SET_TOOL_SCHEMAS":
       return { ...state, toolSchemas: action.payload };
+    case "SET_DISPATCH":
+      return {
+        ...state,
+        dispatchConfig: { ...state.dispatchConfig, ...action.payload },
+      };
     default:
       return state;
   }
@@ -413,6 +422,108 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           type: "UPDATE_CONVERSATION",
           payload: { id: convId!, updates: { title } },
         });
+      }
+
+      // ----- Forced dispatch: Research or Search mode -----
+      // Executes the orchestrator tool directly, then feeds the result
+      // to the LLM for synthesis via the normal tool chain path.
+      const dc = state.dispatchConfig;
+      if (dc.mode === "research" || dc.mode === "search") {
+        const toolName =
+          dc.mode === "research" ? "deep_research" : "multi_search";
+        const toolArgs: Record<string, unknown> = {
+          query: content,
+          num_agents: dc.agentCount,
+        };
+        if (dc.mode === "research") {
+          toolArgs.depth = dc.researchDepth;
+        } else if (dc.searchSources.length > 0) {
+          toolArgs.sources = dc.searchSources;
+        }
+
+        dispatch({ type: "SET_GENERATING", payload: true });
+        dispatch({ type: "SET_ERROR", payload: null });
+
+        // Show tool execution card
+        const toolMsgId = uuidv4();
+        dispatch({
+          type: "ADD_MESSAGE",
+          payload: {
+            conversationId: convId!,
+            message: {
+              id: toolMsgId,
+              role: "tool",
+              content: "",
+              toolName,
+              timestamp: Date.now(),
+              toolResults: [
+                { toolName, result: "", status: "running" },
+              ],
+            },
+          },
+        });
+
+        try {
+          const result = await executeTool(toolName, toolArgs);
+          const isError = result.startsWith("Error executing ");
+          dispatch({
+            type: "UPDATE_MESSAGE",
+            payload: {
+              conversationId: convId!,
+              messageId: toolMsgId,
+              updates: {
+                content: result,
+                toolResults: [
+                  { toolName, result, status: isError ? "error" : "success" },
+                ],
+              },
+            },
+          });
+
+          if (!isError) {
+            // Feed result to LLM for synthesis (non-streaming)
+            const synthMsgs: Array<{ role: string; content: string; tool_name?: string }> = [];
+            const sysPrompt =
+              currentConv?.systemPrompt || state.settings.systemPrompt;
+            if (sysPrompt) synthMsgs.push({ role: "system", content: sysPrompt });
+            for (const m of currentConv?.messages || []) {
+              if (m.role !== "system") synthMsgs.push({ role: m.role, content: m.content });
+            }
+            synthMsgs.push({ role: "user", content });
+            synthMsgs.push({ role: "tool", content: result, tool_name: toolName });
+
+            const request = ollamaClient.buildRequest(synthMsgs, state.settings);
+            // No tools — just synthesize the orchestrator output
+            const synthRes = await ollamaClient.chat(request);
+            const synthContent = synthRes?.message?.content || "";
+
+            const assistantId = uuidv4();
+            dispatch({
+              type: "ADD_MESSAGE",
+              payload: {
+                conversationId: convId!,
+                message: {
+                  id: assistantId,
+                  role: "assistant",
+                  content: synthContent,
+                  timestamp: Date.now(),
+                  isStreaming: false,
+                  model: state.settings.defaultModel,
+                },
+              },
+            });
+          }
+        } catch (err) {
+          if (!(err instanceof Error && err.name === "AbortError")) {
+            const msg =
+              err instanceof Error ? err.message : "Something went wrong";
+            dispatch({ type: "SET_ERROR", payload: msg });
+          }
+        } finally {
+          dispatch({ type: "SET_GENERATING", payload: false });
+          abortRef.current = null;
+        }
+        return;
       }
 
       // Create assistant message placeholder
@@ -801,6 +912,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       state.conversations,
       state.settings,
       state.toolSchemas,
+      state.dispatchConfig,
       createConversation,
     ]
   );
