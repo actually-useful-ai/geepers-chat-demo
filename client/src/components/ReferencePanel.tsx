@@ -407,6 +407,169 @@ function StockRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
+function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
+  const price = Number(data.price_usd);
+  const change = data.change_24h_pct as number | undefined;
+  const isUp = change != null && change > 0;
+  const fmt = (n: unknown) => {
+    const v = Number(n);
+    if (!v) return "—";
+    return v >= 1e9
+      ? `$${(v / 1e9).toFixed(1)}B`
+      : v >= 1e6
+        ? `$${(v / 1e6).toFixed(1)}M`
+        : `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  };
+
+  return (
+    <div className="px-3 py-3">
+      <p className="text-xs font-semibold text-foreground">
+        {data.name as string}{" "}
+        <span className="text-muted-foreground font-normal">
+          {data.symbol as string}
+        </span>
+      </p>
+      <div className="flex items-baseline gap-2 mt-1">
+        <span className="text-2xl font-bold text-foreground">
+          ${price >= 1 ? price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : price}
+        </span>
+        {change != null && (
+          <span
+            className={`text-xs font-medium ${isUp ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+          >
+            {isUp ? "+" : ""}
+            {change.toFixed(1)}%
+          </span>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-[10px] text-muted-foreground">
+        <span>Market Cap: {fmt(data.market_cap_usd)}</span>
+        <span>Volume: {fmt(data.total_volume_usd)}</span>
+        <span>24h High: {fmt(data.high_24h_usd)}</span>
+        <span>24h Low: {fmt(data.low_24h_usd)}</span>
+      </div>
+    </div>
+  );
+}
+
+function DictionaryRenderer({ data }: { data: Record<string, unknown> }) {
+  const word = data.word as string;
+  const phonetic =
+    (data.phonetic as string) ||
+    ((data.phonetics as Array<{ text?: string }>)?.[0]?.text ?? "");
+  const meanings = (data.meanings || []) as Array<{
+    partOfSpeech: string;
+    definitions: Array<{ definition: string; example?: string }>;
+    synonyms?: string[];
+  }>;
+
+  return (
+    <div className="px-3 py-3">
+      <div className="flex items-baseline gap-2">
+        <p className="text-base font-bold text-foreground">{word}</p>
+        {phonetic && (
+          <span className="text-xs text-muted-foreground">{phonetic}</span>
+        )}
+      </div>
+      {meanings.slice(0, 2).map((m, mi) => (
+        <div key={mi} className="mt-2">
+          <span className="text-[10px] font-medium text-primary/70 uppercase tracking-wider">
+            {m.partOfSpeech}
+          </span>
+          <ol className="mt-0.5 space-y-1">
+            {m.definitions.slice(0, 3).map((d, di) => (
+              <li key={di} className="text-[11px] text-foreground/80">
+                <span>{di + 1}. {d.definition}</span>
+                {d.example && (
+                  <p className="text-[10px] text-muted-foreground italic mt-0.5 ml-3">
+                    "{d.example}"
+                  </p>
+                )}
+              </li>
+            ))}
+          </ol>
+          {m.synonyms && m.synonyms.length > 0 && (
+            <p className="text-[10px] text-muted-foreground mt-1">
+              Synonyms: {m.synonyms.slice(0, 5).join(", ")}
+            </p>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }) {
+  const rate = Number(data.rate);
+  const from = data.from as string;
+  const to = data.to as string;
+
+  return (
+    <div className="px-3 py-3 text-center">
+      <p className="text-xs text-muted-foreground">1 {from}</p>
+      <p className="text-2xl font-bold text-foreground mt-0.5">
+        {rate.toFixed(4)} <span className="text-base font-normal text-muted-foreground">{to}</span>
+      </p>
+      {typeof data.time_last_update_utc === "string" && (
+        <p className="text-[10px] text-muted-foreground/50 mt-1">
+          Updated {data.time_last_update_utc.slice(0, 16)}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function BooksRenderer({ data }: { data: Record<string, unknown> }) {
+  const books = (data.books || []) as Array<{
+    title: string;
+    author?: string | string[];
+    first_publish_year?: number;
+    cover_id?: number;
+    key?: string;
+  }>;
+
+  return (
+    <div className="px-3 py-2 space-y-2">
+      {books.slice(0, 5).map((b, i) => {
+        const authors = Array.isArray(b.author) ? b.author.join(", ") : b.author || "";
+        const coverUrl = b.cover_id
+          ? `https://covers.openlibrary.org/b/id/${b.cover_id}-S.jpg`
+          : null;
+        const url = b.key ? `https://openlibrary.org${b.key}` : undefined;
+        return (
+          <div key={i} className="flex gap-2">
+            {coverUrl && (
+              <img
+                src={coverUrl}
+                alt=""
+                className="w-8 h-12 rounded object-cover shrink-0"
+                onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
+              />
+            )}
+            <div className="min-w-0">
+              {url ? (
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-medium text-primary hover:underline line-clamp-1"
+                >
+                  {b.title}
+                </a>
+              ) : (
+                <p className="text-[11px] font-medium text-foreground line-clamp-1">{b.title}</p>
+              )}
+              <p className="text-[10px] text-muted-foreground">
+                {authors}{b.first_publish_year ? ` (${b.first_publish_year})` : ""}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function GenericDataRenderer({
   content,
   colors,
@@ -458,7 +621,7 @@ function detectResultLayout(
   toolName: string,
   content: string
 ): {
-  renderer: "nasa" | "news" | "weather" | "search" | "stock" | "generic";
+  renderer: "nasa" | "news" | "weather" | "search" | "stock" | "crypto" | "dictionary" | "exchange" | "books" | "generic";
   hasForecast: boolean;
   data: Record<string, unknown> | null;
 } {
@@ -485,9 +648,25 @@ function detectResultLayout(
     )
       return { renderer: "weather", hasForecast, data };
 
+    // Crypto — has price_usd + symbol (check before stock)
+    if (data.price_usd != null && data.symbol)
+      return { renderer: "crypto", hasForecast: false, data };
+
     // Stock — has symbol + price
     if (data.symbol && (data.price != null || data.current_price != null))
       return { renderer: "stock", hasForecast: false, data };
+
+    // Dictionary — has word + meanings array
+    if (data.word && Array.isArray(data.meanings))
+      return { renderer: "dictionary", hasForecast: false, data };
+
+    // Exchange rate — has from + to + rate
+    if (data.from && data.to && data.rate != null)
+      return { renderer: "exchange", hasForecast: false, data };
+
+    // Books — has books array (gateway-wrapped)
+    if (data.books && Array.isArray(data.books))
+      return { renderer: "books", hasForecast: false, data };
 
     // Search results — has results array
     if (data.results && Array.isArray(data.results))
@@ -548,6 +727,18 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
       )}
       {!isError && data && renderer === "stock" && (
         <StockRenderer data={data} />
+      )}
+      {!isError && data && renderer === "crypto" && (
+        <CryptoRenderer data={data} />
+      )}
+      {!isError && data && renderer === "dictionary" && (
+        <DictionaryRenderer data={data} />
+      )}
+      {!isError && data && renderer === "exchange" && (
+        <ExchangeRateRenderer data={data} />
+      )}
+      {!isError && data && renderer === "books" && (
+        <BooksRenderer data={data} />
       )}
       {!isError && data && renderer === "search" && (
         <SearchResultsRenderer data={data} />

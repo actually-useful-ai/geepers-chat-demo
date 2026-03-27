@@ -15,6 +15,7 @@ import {
   GraduationCap,
   Youtube,
   Archive,
+  ArrowRightLeft,
   BarChart3,
   Wrench,
   type LucideIcon,
@@ -86,6 +87,38 @@ export const TOOL_META: Record<string, ToolMeta> = {
     description: "Checking crypto price",
     icon: TrendingUp,
     color: "emerald",
+  },
+  // Server-side finance tools
+  stock_quote: {
+    label: "Stock Quote",
+    description: "Looking up stock price",
+    icon: TrendingUp,
+    color: "emerald",
+  },
+  crypto_price: {
+    label: "Crypto Price",
+    description: "Checking crypto price",
+    icon: TrendingUp,
+    color: "emerald",
+  },
+  exchange_rate: {
+    label: "Exchange Rate",
+    description: "Checking exchange rate",
+    icon: ArrowRightLeft,
+    color: "emerald",
+  },
+  // Server-side reference tools
+  web_search: {
+    label: "Web Search",
+    description: "Searching the web",
+    icon: Search,
+    color: "blue",
+  },
+  dictionary_lookup: {
+    label: "Dictionary",
+    description: "Looking up definition",
+    icon: BookOpen,
+    color: "violet",
   },
   // GitHub
   github_search_repositories: {

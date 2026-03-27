@@ -141,7 +141,7 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
     };
   }
 
-  // Books
+  // Books (raw Open Library format)
   if (data.docs && Array.isArray(data.docs)) {
     for (const b of data.docs.slice(0, 3)) {
       details.push({
@@ -151,6 +151,70 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
     }
     return {
       summary: `Found ${data.numFound ?? data.docs.length} book${(data.numFound ?? data.docs.length) !== 1 ? "s" : ""}`,
+      details,
+    };
+  }
+
+  // Books (gateway-wrapped format)
+  if (data.books && Array.isArray(data.books)) {
+    for (const b of data.books.slice(0, 3)) {
+      const authors = Array.isArray(b.author) ? b.author.join(", ") : b.author || "Unknown author";
+      details.push({
+        label: b.title || "Book",
+        value: `${authors}${b.first_publish_year ? ` (${b.first_publish_year})` : ""}`,
+      });
+    }
+    return {
+      summary: `Found ${data.books.length} book${data.books.length !== 1 ? "s" : ""}`,
+      details,
+    };
+  }
+
+  // Crypto price
+  if (data.price_usd != null && data.symbol) {
+    const price = Number(data.price_usd);
+    const change = data.change_24h_pct;
+    const fmt = price >= 1 ? price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : price.toString();
+    details.push({ label: "Price", value: `$${fmt}` });
+    if (change != null)
+      details.push({ label: "24h Change", value: `${change > 0 ? "+" : ""}${Number(change).toFixed(1)}%` });
+    if (data.market_cap_usd)
+      details.push({ label: "Market Cap", value: `$${(Number(data.market_cap_usd) / 1e9).toFixed(1)}B` });
+    if (data.total_volume_usd)
+      details.push({ label: "Volume", value: `$${(Number(data.total_volume_usd) / 1e9).toFixed(1)}B` });
+    return {
+      summary: `${data.name || data.symbol}: $${fmt}${change != null ? ` (${change > 0 ? "+" : ""}${Number(change).toFixed(1)}%)` : ""}`,
+      details,
+    };
+  }
+
+  // Dictionary
+  if (data.word && Array.isArray(data.meanings)) {
+    const firstMeaning = data.meanings[0];
+    const firstDef = firstMeaning?.definitions?.[0]?.definition || "";
+    const phonetic = data.phonetic || data.phonetics?.[0]?.text || "";
+    details.push({ label: "Part of speech", value: firstMeaning?.partOfSpeech || "unknown" });
+    for (const def of firstMeaning?.definitions?.slice(0, 2) || []) {
+      details.push({ label: "Definition", value: def.definition?.slice(0, 120) || "" });
+      if (def.example) details.push({ label: "Example", value: `"${def.example.slice(0, 100)}"` });
+    }
+    if (firstMeaning?.synonyms?.length) {
+      details.push({ label: "Synonyms", value: firstMeaning.synonyms.slice(0, 5).join(", ") });
+    }
+    return {
+      summary: `${data.word}${phonetic ? ` ${phonetic}` : ""} — ${firstDef.slice(0, 80)}`,
+      details,
+    };
+  }
+
+  // Exchange rate
+  if (data.from && data.to && data.rate != null) {
+    details.push({ label: "Rate", value: `1 ${data.from} = ${Number(data.rate).toFixed(4)} ${data.to}` });
+    if (data.time_last_update_utc) {
+      details.push({ label: "Updated", value: String(data.time_last_update_utc).slice(0, 25) });
+    }
+    return {
+      summary: `1 ${data.from} = ${Number(data.rate).toFixed(4)} ${data.to}`,
       details,
     };
   }
