@@ -83,7 +83,7 @@ function validateConfig(config: GeepersConfig) {
 // ---------------------------------------------------------------------------
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 
 // Health check
 app.get("/health", (_req, res) => {
