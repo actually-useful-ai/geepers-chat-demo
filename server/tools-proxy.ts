@@ -318,6 +318,40 @@ const SERVER_SIDE_TOOLS = [
       required: ["from", "to"],
     },
   },
+  {
+    name: "stock_quote",
+    module: "finance",
+    description:
+      "Get current stock price, day range, 52-week range, and volume for a ticker symbol",
+    parameters: {
+      type: "object",
+      properties: {
+        symbol: {
+          type: "string",
+          description:
+            'Stock ticker symbol (e.g. AAPL, MSFT, TSLA, GOOGL, BRK-B)',
+        },
+      },
+      required: ["symbol"],
+    },
+  },
+  {
+    name: "crypto_price",
+    module: "finance",
+    description:
+      "Get current cryptocurrency price, 24h change, market cap, and trading volume",
+    parameters: {
+      type: "object",
+      properties: {
+        coin: {
+          type: "string",
+          description:
+            'Coin ID (e.g. bitcoin, ethereum, solana, dogecoin) or symbol (e.g. BTC, ETH)',
+        },
+      },
+      required: ["coin"],
+    },
+  },
 ];
 
 /**
@@ -738,6 +772,98 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
             rate: rate ?? null,
             time_last_update: fxData.time_last_update_utc,
             error: rate === undefined ? `Unknown currency: ${to}` : undefined,
+          },
+        });
+        return;
+      }
+
+      // ----- stock_quote (Yahoo Finance, no key) -----
+      if (name === "stock_quote") {
+        const symbol = String(args?.symbol || "").toUpperCase();
+        const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`;
+        const yRes = await fetch(yUrl, {
+          headers: { "User-Agent": "Geepers/1.0" },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!yRes.ok) {
+          console.log(
+            `[tools] stock_quote failed: Yahoo ${yRes.status} ${Date.now() - start}ms`
+          );
+          res.json({ result: `Could not find stock data for "${symbol}".` });
+          return;
+        }
+        const yData = (await yRes.json()) as Record<string, unknown>;
+        const chart = yData.chart as Record<string, unknown> | undefined;
+        const results = (chart?.result as Array<Record<string, unknown>>) || [];
+        const meta = (results[0]?.meta as Record<string, unknown>) || {};
+        console.log(
+          `[tools] stock_quote -> ${symbol} $${meta.regularMarketPrice} ${Date.now() - start}ms`
+        );
+        res.json({
+          result: {
+            symbol: meta.symbol,
+            price: meta.regularMarketPrice,
+            currency: meta.currency,
+            day_high: meta.regularMarketDayHigh,
+            day_low: meta.regularMarketDayLow,
+            volume: meta.regularMarketVolume,
+            fifty_two_week_high: meta.fiftyTwoWeekHigh,
+            fifty_two_week_low: meta.fiftyTwoWeekLow,
+            exchange: meta.exchangeName,
+          },
+        });
+        return;
+      }
+
+      // ----- crypto_price (CoinGecko, no key) -----
+      if (name === "crypto_price") {
+        // Map common symbols to CoinGecko IDs
+        const symbolMap: Record<string, string> = {
+          btc: "bitcoin",
+          eth: "ethereum",
+          sol: "solana",
+          doge: "dogecoin",
+          ada: "cardano",
+          xrp: "ripple",
+          dot: "polkadot",
+          bnb: "binancecoin",
+          avax: "avalanche-2",
+          matic: "matic-network",
+          link: "chainlink",
+          ltc: "litecoin",
+          atom: "cosmos",
+        };
+        const raw = String(args?.coin || "").toLowerCase();
+        const coinId = symbolMap[raw] || raw;
+        const cgRes = await fetch(
+          `https://api.coingecko.com/api/v3/coins/${encodeURIComponent(coinId)}?localization=false&tickers=false&community_data=false&developer_data=false`,
+          { signal: AbortSignal.timeout(10_000) }
+        );
+        if (!cgRes.ok) {
+          console.log(
+            `[tools] crypto_price failed: CoinGecko ${cgRes.status} ${Date.now() - start}ms`
+          );
+          res.json({
+            result: `Could not find crypto data for "${args?.coin}". Try the full name (e.g. "bitcoin" not "BTC").`,
+          });
+          return;
+        }
+        const cgData = (await cgRes.json()) as Record<string, unknown>;
+        const md = cgData.market_data as Record<string, unknown> | undefined;
+        const price = (md?.current_price as Record<string, number>)?.usd;
+        console.log(
+          `[tools] crypto_price -> ${cgData.name} $${price} ${Date.now() - start}ms`
+        );
+        res.json({
+          result: {
+            name: cgData.name,
+            symbol: (cgData.symbol as string)?.toUpperCase(),
+            price_usd: price,
+            change_24h_pct: md?.price_change_percentage_24h,
+            market_cap_usd: (md?.market_cap as Record<string, number>)?.usd,
+            high_24h_usd: (md?.high_24h as Record<string, number>)?.usd,
+            low_24h_usd: (md?.low_24h as Record<string, number>)?.usd,
+            total_volume_usd: (md?.total_volume as Record<string, number>)?.usd,
           },
         });
         return;
