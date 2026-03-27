@@ -123,34 +123,35 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             </div>
           )}
 
-          {/* Inline image for NASA APOD only */}
+          {/* Inline image — render when tool result has explicit image fields */}
           {(() => {
-            if (message.toolName !== "nasa_get_apod") return null;
             try {
               const d = JSON.parse(message.content);
-              if (
+              // Look for explicit image fields (hdurl, image_url, media_type)
+              const imageUrl =
                 d.hdurl ||
-                (d.url && /\.(jpg|jpeg|png|gif|webp)$/i.test(d.url))
-              ) {
-                return (
-                  <div className="px-4 pb-3">
-                    <a
-                      href={d.hdurl || d.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <img
-                        src={d.url || d.hdurl}
-                        alt={d.title || ""}
-                        className="w-full rounded-lg max-h-64 object-cover"
-                        onError={e => {
-                          (e.target as HTMLImageElement).style.display = "none";
-                        }}
-                      />
-                    </a>
-                  </div>
-                );
-              }
+                d.image_url ||
+                (d.media_type === "image" && d.url) ||
+                (d.url && /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(d.url) && d.url);
+              if (!imageUrl) return null;
+              return (
+                <div className="px-4 pb-3">
+                  <a
+                    href={d.hdurl || imageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <img
+                      src={imageUrl}
+                      alt={d.title || ""}
+                      className="w-full rounded-lg max-h-64 object-cover"
+                      onError={e => {
+                        (e.target as HTMLImageElement).style.display = "none";
+                      }}
+                    />
+                  </a>
+                </div>
+              );
             } catch {}
             return null;
           })()}
