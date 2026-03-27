@@ -189,6 +189,135 @@ const CURATED_GATEWAY_TOOLS = [
       required: ["query"],
     },
   },
+  // --- Books ---
+  {
+    name: "openlibrary_search_books",
+    module: "openlibrary_data",
+    description: "Search books by title, author, or subject",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Search query" },
+        limit: { type: "number", description: "Max results (default 5)" },
+      },
+      required: ["query"],
+    },
+  },
+  // --- GitHub ---
+  {
+    name: "github_search_repositories",
+    module: "github_data",
+    description: "Search GitHub repositories by keyword",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Search query (supports GitHub search syntax)",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "github_search_code",
+    module: "github_data",
+    description: "Search code across GitHub repositories",
+    parameters: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Code search query (supports GitHub code search syntax)",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  // --- Wikipedia full content ---
+  {
+    name: "wikipedia_get_full_content",
+    module: "wikipedia_data",
+    description:
+      "Get the full text content of a Wikipedia article (use when summary is not enough)",
+    parameters: {
+      type: "object",
+      properties: {
+        title: { type: "string", description: "Wikipedia article title" },
+      },
+      required: ["title"],
+    },
+  },
+  // --- Weather alerts (US only) ---
+  {
+    name: "weather_get_alerts",
+    module: "weather_data",
+    description: "Get active weather alerts for a US location",
+    parameters: {
+      type: "object",
+      properties: {
+        latitude: { type: "number", description: "Latitude" },
+        longitude: { type: "number", description: "Longitude" },
+      },
+      required: ["latitude", "longitude"],
+    },
+  },
+];
+
+/**
+ * Server-side tools — executed directly, not via gateway.
+ * These use third-party APIs with keys stored on the server.
+ */
+const SERVER_SIDE_TOOLS = [
+  {
+    name: "web_search",
+    module: "search",
+    description:
+      "Search the web for current information, news, documentation, or any topic. Use this for general questions not covered by specific tools.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Search query" },
+        count: {
+          type: "number",
+          description: "Number of results (default 5, max 10)",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "dictionary_lookup",
+    module: "reference",
+    description:
+      "Look up word definitions, pronunciations, and etymology from Free Dictionary API",
+    parameters: {
+      type: "object",
+      properties: {
+        word: { type: "string", description: "Word to look up" },
+      },
+      required: ["word"],
+    },
+  },
+  {
+    name: "exchange_rate",
+    module: "finance",
+    description: "Get current exchange rate between two currencies",
+    parameters: {
+      type: "object",
+      properties: {
+        from: {
+          type: "string",
+          description: "Source currency code (e.g. USD, EUR, GBP)",
+        },
+        to: {
+          type: "string",
+          description: "Target currency code (e.g. EUR, JPY, GBP)",
+        },
+      },
+      required: ["from", "to"],
+    },
+  },
 ];
 
 /**
@@ -233,6 +362,7 @@ const ORCHESTRATOR_TOOLS = [
 
 /** Set of curated tool names for quick lookup */
 const CURATED_TOOL_NAMES = new Set(CURATED_GATEWAY_TOOLS.map(t => t.name));
+const SERVER_SIDE_TOOL_NAMES = new Set(SERVER_SIDE_TOOLS.map(t => t.name));
 
 /**
  * Poll a gateway orchestration task until it completes or times out.
@@ -340,6 +470,7 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
       // Use curated tools with hand-written schemas instead of gateway's empty schemas
       const allTools = [
         ...CURATED_GATEWAY_TOOLS,
+        ...SERVER_SIDE_TOOLS,
         ...ORCHESTRATOR_TOOLS,
         ...CATALOG_TOOLS,
       ];
@@ -507,6 +638,108 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
             res.status(500).json({ error: msg });
           }
         }
+        return;
+      }
+
+      // ----- web_search (Brave Search API, server-side) -----
+      if (name === "web_search") {
+        const braveKey = process.env.BRAVE_API_KEY;
+        if (!braveKey) {
+          res.status(503).json({ error: "Web search API key not configured" });
+          return;
+        }
+        const count = Math.min(Number(args?.count) || 5, 10);
+        const searchUrl = new URL("https://api.search.brave.com/res/v1/web/search");
+        searchUrl.searchParams.set("q", String(args?.query || ""));
+        searchUrl.searchParams.set("count", String(count));
+        const searchRes = await fetch(searchUrl.toString(), {
+          headers: {
+            Accept: "application/json",
+            "X-Subscription-Token": braveKey,
+          },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!searchRes.ok) {
+          console.log(
+            `[tools] web_search failed: Brave ${searchRes.status} ${Date.now() - start}ms`
+          );
+          res.status(searchRes.status).json({
+            error: `Search API returned ${searchRes.status}`,
+          });
+          return;
+        }
+        const searchData = (await searchRes.json()) as Record<string, unknown>;
+        const webResults = (
+          (searchData.web as Record<string, unknown>)?.results as Array<
+            Record<string, unknown>
+          >
+        )?.map(r => ({
+          title: r.title,
+          url: r.url,
+          description: r.description,
+        }));
+        console.log(
+          `[tools] web_search -> ${webResults?.length ?? 0} results ${Date.now() - start}ms`
+        );
+        res.json({ result: { query: args?.query, results: webResults || [] } });
+        return;
+      }
+
+      // ----- dictionary_lookup (Free Dictionary API, no key) -----
+      if (name === "dictionary_lookup") {
+        const word = encodeURIComponent(String(args?.word || ""));
+        const dictRes = await fetch(
+          `https://api.dictionaryapi.dev/api/v2/entries/en/${word}`,
+          { signal: AbortSignal.timeout(10_000) }
+        );
+        if (!dictRes.ok) {
+          console.log(
+            `[tools] dictionary_lookup failed: ${dictRes.status} ${Date.now() - start}ms`
+          );
+          res.json({
+            result: `No dictionary entry found for "${args?.word}".`,
+          });
+          return;
+        }
+        const entries = (await dictRes.json()) as Array<Record<string, unknown>>;
+        const entry = entries[0];
+        console.log(
+          `[tools] dictionary_lookup -> found ${Date.now() - start}ms`
+        );
+        res.json({ result: entry });
+        return;
+      }
+
+      // ----- exchange_rate (Exchange Rate API, no key) -----
+      if (name === "exchange_rate") {
+        const from = String(args?.from || "USD").toUpperCase();
+        const to = String(args?.to || "EUR").toUpperCase();
+        const fxRes = await fetch(
+          `https://open.er-api.com/v6/latest/${from}`,
+          { signal: AbortSignal.timeout(10_000) }
+        );
+        if (!fxRes.ok) {
+          console.log(
+            `[tools] exchange_rate failed: ${fxRes.status} ${Date.now() - start}ms`
+          );
+          res.json({ result: `Could not fetch exchange rate for ${from}.` });
+          return;
+        }
+        const fxData = (await fxRes.json()) as Record<string, unknown>;
+        const rates = fxData.rates as Record<string, number> | undefined;
+        const rate = rates?.[to];
+        console.log(
+          `[tools] exchange_rate -> ${from}/${to}=${rate} ${Date.now() - start}ms`
+        );
+        res.json({
+          result: {
+            from,
+            to,
+            rate: rate ?? null,
+            time_last_update: fxData.time_last_update_utc,
+            error: rate === undefined ? `Unknown currency: ${to}` : undefined,
+          },
+        });
         return;
       }
 
