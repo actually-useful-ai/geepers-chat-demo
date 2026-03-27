@@ -39,7 +39,7 @@ interface CatalogEntry {
 /**
  * Load the API catalog from the JSON file.
  */
-function loadCatalog(): CatalogEntry[] {
+export function loadCatalog(): CatalogEntry[] {
   const catalogPath = resolve(__dirname, "..", "server", "api-catalog.json");
   const raw = readFileSync(catalogPath, "utf-8");
   return JSON.parse(raw) as CatalogEntry[];
@@ -49,7 +49,7 @@ function loadCatalog(): CatalogEntry[] {
  * Build the set of allowed domains from the catalog base_urls
  * plus any additional domains from the config.
  */
-function buildAllowedDomains(
+export function buildAllowedDomains(
   catalog: CatalogEntry[],
   config: GeepersConfig
 ): Set<string> {
@@ -72,6 +72,86 @@ function buildAllowedDomains(
   }
 
   return domains;
+}
+
+/**
+ * Search the API catalog by keyword.
+ */
+export function searchCatalog(
+  query: string,
+  category?: string
+): { query: string; category: string | null; results: CatalogEntry[]; count: number } {
+  const catalog = loadCatalog();
+  const q = query.toLowerCase();
+
+  const matches = catalog.filter(entry => {
+    if (category && entry.category.toLowerCase() !== category.toLowerCase()) {
+      return false;
+    }
+    const searchable = [
+      entry.name,
+      entry.description,
+      entry.category,
+      ...entry.endpoints.map(e => e.description),
+    ]
+      .join(" ")
+      .toLowerCase();
+    return q.split(/\s+/).every(term => searchable.includes(term));
+  });
+
+  return { query, category: category || null, results: matches, count: matches.length };
+}
+
+/**
+ * Call an external API with domain allowlist enforcement.
+ */
+export async function callExternalApi(
+  url: string,
+  method: string,
+  allowedDomains: Set<string>,
+  reqHeaders?: Record<string, string>,
+  params?: Record<string, string>,
+  body?: Record<string, unknown>
+): Promise<{ status: number; data: unknown; truncated: boolean }> {
+  const parsedUrl = new URL(url); // throws on invalid URL
+
+  if (!allowedDomains.has(parsedUrl.hostname)) {
+    throw new Error(`Domain not allowed: ${parsedUrl.hostname}`);
+  }
+
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      parsedUrl.searchParams.set(key, String(value));
+    }
+  }
+
+  const fetchOptions: RequestInit = {
+    method: method.toUpperCase(),
+    signal: AbortSignal.timeout(PROXY_TIMEOUT),
+    headers: { Accept: "application/json", ...reqHeaders },
+  };
+
+  if (body && method.toUpperCase() === "POST") {
+    fetchOptions.body = JSON.stringify(body);
+    (fetchOptions.headers as Record<string, string>)["Content-Type"] =
+      "application/json";
+  }
+
+  const response = await fetch(parsedUrl.toString(), fetchOptions);
+  const responseText = await response.text();
+  const truncated = responseText.length > MAX_RESPONSE_SIZE;
+  const resultText = truncated
+    ? responseText.slice(0, MAX_RESPONSE_SIZE)
+    : responseText;
+
+  let result: unknown;
+  try {
+    result = JSON.parse(resultText);
+  } catch {
+    result = resultText;
+  }
+
+  return { status: response.status, data: result, truncated };
 }
 
 /**
@@ -150,37 +230,7 @@ export function registerCatalogRoutes(app: Express, config: GeepersConfig) {
         return;
       }
 
-      const catalog = loadCatalog();
-      const q = query.toLowerCase();
-
-      const matches = catalog.filter(entry => {
-        // Category filter
-        if (
-          category &&
-          entry.category.toLowerCase() !== category.toLowerCase()
-        ) {
-          return false;
-        }
-
-        // Keyword match against name, description, category, endpoint descriptions
-        const searchable = [
-          entry.name,
-          entry.description,
-          entry.category,
-          ...entry.endpoints.map(e => e.description),
-        ]
-          .join(" ")
-          .toLowerCase();
-
-        return q.split(/\s+/).every(term => searchable.includes(term));
-      });
-
-      res.json({
-        query,
-        category: category || null,
-        results: matches,
-        count: matches.length,
-      });
+      res.json(searchCatalog(query, category));
     } catch (err) {
       const message = err instanceof Error ? err.message : "Search failed";
       res.status(500).json({ error: sanitizeErrorDetail(message) });
@@ -211,72 +261,35 @@ export function registerCatalogRoutes(app: Express, config: GeepersConfig) {
         return;
       }
 
-      // Validate domain against allowlist
-      const catalog = loadCatalog();
-      const allowedDomains = buildAllowedDomains(catalog, config);
-
-      let parsedUrl: URL;
+      // Validate URL format
       try {
-        parsedUrl = new URL(url);
+        new URL(url);
       } catch {
         res.status(400).json({ error: "Invalid URL" });
         return;
       }
 
-      if (!allowedDomains.has(parsedUrl.hostname)) {
-        res.status(403).json({ error: "Domain not allowed" });
-        return;
-      }
+      const catalog = loadCatalog();
+      const allowedDomains = buildAllowedDomains(catalog, config);
 
-      // Append query params if provided
-      if (params) {
-        for (const [key, value] of Object.entries(params)) {
-          parsedUrl.searchParams.set(key, String(value));
-        }
-      }
-
-      // Build fetch options
-      const fetchOptions: RequestInit = {
-        method: method.toUpperCase(),
-        signal: AbortSignal.timeout(PROXY_TIMEOUT),
-        headers: {
-          Accept: "application/json",
-          ...reqHeaders,
-        },
-      };
-
-      if (body && method.toUpperCase() === "POST") {
-        fetchOptions.body = JSON.stringify(body);
-        (fetchOptions.headers as Record<string, string>)["Content-Type"] =
-          "application/json";
-      }
-
-      const response = await fetch(parsedUrl.toString(), fetchOptions);
-
-      // Read response as text and truncate if needed
-      const responseText = await response.text();
-      const truncated = responseText.length > MAX_RESPONSE_SIZE;
-      const resultText = truncated
-        ? responseText.slice(0, MAX_RESPONSE_SIZE)
-        : responseText;
-
-      // Try to parse as JSON
-      let result: unknown;
-      try {
-        result = JSON.parse(resultText);
-      } catch {
-        result = resultText;
-      }
-
-      res.json({
-        status: response.status,
-        data: result,
-        truncated,
-      });
+      const result = await callExternalApi(
+        url,
+        method,
+        allowedDomains,
+        reqHeaders,
+        params,
+        body
+      );
+      res.json(result);
     } catch (err) {
       const message = err instanceof Error ? err.message : "API call failed";
 
-      if (message.includes("timeout") || message.includes("TimeoutError")) {
+      if (message.includes("Domain not allowed")) {
+        res.status(403).json({ error: "Domain not allowed" });
+      } else if (
+        message.includes("timeout") ||
+        message.includes("TimeoutError")
+      ) {
         res.status(504).json({ error: "API call timed out (15s limit)" });
       } else if (
         message.includes("ECONNREFUSED") ||
