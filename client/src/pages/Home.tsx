@@ -47,6 +47,10 @@ export default function Home() {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
+  const [panelHint, setPanelHint] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return !localStorage.getItem("geepers-panels-seen");
+  });
 
   // Pull-to-refresh
   const touchStartY = useRef(0);
@@ -288,11 +292,20 @@ export default function Home() {
           <Button
             variant="ghost"
             size="sm"
-            className={`h-9 w-9 p-0 rounded-full ${state.sidebarOpen ? "bg-accent" : ""}`}
-            onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
+            className={`h-9 w-9 p-0 rounded-full relative ${state.sidebarOpen ? "bg-accent" : ""}`}
+            onClick={() => {
+              dispatch({ type: "TOGGLE_SIDEBAR" });
+              if (panelHint) {
+                setPanelHint(false);
+                localStorage.setItem("geepers-panels-seen", "1");
+              }
+            }}
             title="Chat history"
           >
             <PanelLeft className="w-5 h-5" />
+            {panelHint && isMobile && (
+              <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+            )}
           </Button>
 
           {/* Center: Logo + controls */}
@@ -332,11 +345,20 @@ export default function Home() {
           <Button
             variant="ghost"
             size="sm"
-            className={`h-9 w-9 p-0 rounded-full ${state.referencePanelOpen ? "bg-accent" : ""}`}
-            onClick={() => dispatch({ type: "TOGGLE_REFERENCE_PANEL" })}
+            className={`h-9 w-9 p-0 rounded-full relative ${state.referencePanelOpen ? "bg-accent" : ""}`}
+            onClick={() => {
+              dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
+              if (panelHint) {
+                setPanelHint(false);
+                localStorage.setItem("geepers-panels-seen", "1");
+              }
+            }}
             title="References panel"
           >
             <PanelRight className="w-5 h-5" />
+            {panelHint && isMobile && (
+              <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+            )}
           </Button>
         </header>
 
