@@ -10,7 +10,6 @@ import {
   X,
   HelpCircle,
   ExternalLink,
-  Sparkles,
   Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -120,8 +119,12 @@ export default function Sidebar({ onClose }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center">
-            <Sparkles className="w-3.5 h-3.5 text-white" />
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center overflow-hidden">
+            <img
+              src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
+              alt="Geepers"
+              className="w-5 h-5"
+            />
           </div>
           <h2 className="font-semibold text-base">Chats</h2>
         </div>
