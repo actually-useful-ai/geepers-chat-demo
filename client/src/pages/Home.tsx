@@ -238,7 +238,7 @@ export default function Home() {
   }, [referenceItems.length > 0, isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="h-screen flex overflow-hidden bg-background">
+    <div className="flex overflow-hidden bg-background" style={{ height: "100dvh" }}>
       {/* Desktop Sidebar — collapsible via sidebarOpen */}
       <AnimatePresence>
         {state.sidebarOpen && !isMobile && (
@@ -283,7 +283,7 @@ export default function Home() {
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Bar */}
-        <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-background/80 backdrop-blur-sm shrink-0 z-10">
+        <header className="flex items-center justify-between px-3 py-2 border-b border-border bg-background shrink-0 z-20">
           <div className="flex items-center gap-2">
             {/* Sidebar toggle button (always visible) */}
             <Button
