@@ -414,7 +414,7 @@ export default function ChatMessage({
             className={`rounded-2xl px-4 py-3 ${
               isUser
                 ? "bg-blue-500 text-white rounded-br-md max-w-lg"
-                : "bg-card border border-border shadow-sm rounded-bl-md w-full max-w-none"
+                : "bg-card border border-border shadow-sm rounded-bl-md w-full max-w-none overflow-x-hidden"
             }`}
           >
             {/* User images */}

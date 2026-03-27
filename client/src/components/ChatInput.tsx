@@ -97,7 +97,7 @@ export default function ChatInput() {
 
   return (
     <div
-      className={`border-t border-border bg-background/80 backdrop-blur-sm px-4 py-3 transition-colors ${
+      className={`border-t border-border bg-background/80 backdrop-blur-sm px-3 py-2 transition-colors ${
         dragOver ? "bg-primary/5 border-primary/30" : ""
       }`}
       style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
@@ -203,7 +203,7 @@ export default function ChatInput() {
               }
               disabled={!state.isConnected && !isGenerating}
               rows={1}
-              className="w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-[15px] placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ maxHeight: "200px" }}
             />
           </div>

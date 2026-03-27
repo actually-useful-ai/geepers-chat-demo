@@ -197,6 +197,8 @@
 .prose-chat {
   font-size: 1rem;
   line-height: 1.6;
+  overflow-wrap: break-word;
+  word-break: break-word;
 }
 .prose-chat p {
   margin-bottom: 0.5em;
@@ -256,6 +258,7 @@
   padding: 1em;
   border-radius: 0.75em;
   overflow-x: auto;
+  max-width: 100%;
   margin: 0.75em 0;
   font-size: 0.875em;
   line-height: 1.6;
@@ -396,10 +399,14 @@ html {
   padding-right: env(safe-area-inset-right);
 }
 
-/* Prevent iOS overscroll bounce */
+/* Prevent iOS overscroll bounce and horizontal scroll */
 body {
   overscroll-behavior: none;
   -webkit-overflow-scrolling: touch;
+  overflow-x: hidden;
+}
+html {
+  overflow-x: hidden;
 }
 
 /* Prevent text selection on long press for interactive elements */
