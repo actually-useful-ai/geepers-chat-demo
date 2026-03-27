@@ -20,6 +20,14 @@ export function sanitizeErrorDetail(raw: string, maxLen = 200): string {
   return text;
 }
 
+export interface GeepersAppConfig {
+  temperature: number;
+  topP: number;
+  maxTokens: number;
+  systemPrompt: string;
+  enableTools: boolean;
+}
+
 export interface GeepersConfig {
   ollama: {
     url: string;
@@ -27,10 +35,21 @@ export interface GeepersConfig {
     keyId: string;
     keySecret: string;
   };
-  app: Record<string, unknown>;
+  app: GeepersAppConfig;
   api?: {
     gatewayUrl: string;
     gatewayKey: string;
     allowedDomains: string[];
+  };
+}
+
+/** Coerce and validate app config values after parsing JSON. */
+export function coerceAppConfig(raw: Record<string, unknown>): GeepersAppConfig {
+  return {
+    temperature: Math.min(2, Math.max(0, Number(raw.temperature) || 0.85)),
+    topP: Math.min(1, Math.max(0, Number(raw.topP) || 0.9)),
+    maxTokens: Math.min(32768, Math.max(256, Number(raw.maxTokens) || 4096)),
+    systemPrompt: typeof raw.systemPrompt === "string" ? raw.systemPrompt : "",
+    enableTools: raw.enableTools !== false,
   };
 }

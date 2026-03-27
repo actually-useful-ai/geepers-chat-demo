@@ -4,13 +4,14 @@
 // ============================================================
 
 import express from "express";
+import rateLimit from "express-rate-limit";
 import { readFileSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
 import { registerOllamaProxy } from "./ollama-proxy.js";
 import { registerToolsProxy } from "./tools-proxy.js";
 import { registerCatalogRoutes } from "./catalog-routes.js";
-import type { GeepersConfig } from "./types.js";
+import { type GeepersConfig, coerceAppConfig } from "./types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -25,7 +26,11 @@ function loadConfig(): GeepersConfig {
 
   if (existsSync(configPath)) {
     const raw = readFileSync(configPath, "utf-8");
-    config = JSON.parse(raw) as GeepersConfig;
+    const parsed = JSON.parse(raw);
+    config = {
+      ...parsed,
+      app: coerceAppConfig(parsed.app || {}),
+    } as GeepersConfig;
   } else {
     // Fall back to env vars when no config file exists
     config = {
@@ -84,6 +89,13 @@ function validateConfig(config: GeepersConfig) {
 
 const app = express();
 app.use(express.json({ limit: "10mb" }));
+
+// Rate limiting — prevent abuse of proxy endpoints
+const toolLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
+const chatLimiter = rateLimit({ windowMs: 60_000, max: 10, standardHeaders: true, legacyHeaders: false });
+app.use("/api/tools/execute", toolLimiter);
+app.use("/api/call", toolLimiter);
+app.use("/api/ollama/chat", chatLimiter);
 
 // Health check
 app.get("/health", (_req, res) => {

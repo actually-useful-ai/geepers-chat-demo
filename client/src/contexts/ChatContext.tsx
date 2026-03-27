@@ -255,6 +255,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const abortRef = useRef<AbortController | null>(null);
 
+  // Refs for latest state — avoids stale closures in sendMessage
+  const conversationsRef = useRef(state.conversations);
+  useEffect(() => { conversationsRef.current = state.conversations; }, [state.conversations]);
+  const activeIdRef = useRef(state.activeConversationId);
+  useEffect(() => { activeIdRef.current = state.activeConversationId; }, [state.activeConversationId]);
+
   // Conversations now persist across page reloads via localStorage.
   // Use the "New Chat" button or sidebar to start fresh.
 
@@ -376,14 +382,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const sendMessage = useCallback(
     async (content: string, images?: string[]) => {
-      let convId = state.activeConversationId;
+      if (state.isGenerating) return; // Prevent concurrent sends
+
+      let convId = activeIdRef.current;
 
       // Create conversation if none active
       if (!convId) {
         convId = createConversation();
       }
 
-      const currentConv = state.conversations.find(c => c.id === convId);
+      const currentConv = conversationsRef.current.find(c => c.id === convId);
 
       // Add user message
       const userMsg: ChatMessage = {
