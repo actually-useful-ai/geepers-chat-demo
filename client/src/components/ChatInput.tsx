@@ -100,6 +100,7 @@ export default function ChatInput() {
       className={`border-t border-border bg-background/80 backdrop-blur-sm px-4 py-3 transition-colors ${
         dragOver ? "bg-primary/5 border-primary/30" : ""
       }`}
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}

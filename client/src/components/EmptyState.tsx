@@ -1,45 +1,67 @@
 // ============================================================
 // EmptyState — Welcome screen for new conversations
-// Design: Warm Companion — inviting, with suggested prompts
+// Rotating greetings + starter prompts
 // ============================================================
 
-import { Newspaper, Lightbulb, Globe, Star } from "lucide-react";
+import { useState } from "react";
+import {
+  Search,
+  TrendingUp,
+  CloudSun,
+  BookOpen,
+} from "lucide-react";
 import { useChat } from "@/contexts/ChatContext";
 import { motion } from "framer-motion";
 
+const greetings = [
+  "hallo!",
+  "oh hey",
+  "well well well",
+  "ask me things",
+  "fancy seeing you here",
+  "go ahead, I'm listening",
+  "what's on your mind?",
+  "hit me with a question",
+  "beep boop... just kidding",
+  "I brought receipts",
+];
+
 const suggestions = [
   {
-    icon: Newspaper,
-    label: "Latest news",
-    prompt: "What's been in the news this week?",
+    icon: Search,
+    label: "Fact-check something",
+    prompt: "Is it true that mass timber buildings can be taller than 18 stories?",
     iconColor: "text-rose-500",
     bgColor: "bg-rose-50 dark:bg-rose-950/30",
   },
   {
-    icon: Lightbulb,
-    label: "Explain a concept",
-    prompt: "Explain quantum entanglement in plain English",
-    iconColor: "text-amber-500",
-    bgColor: "bg-amber-50 dark:bg-amber-950/30",
+    icon: TrendingUp,
+    label: "Check a stock price",
+    prompt: "What's AAPL trading at right now?",
+    iconColor: "text-emerald-500",
+    bgColor: "bg-emerald-50 dark:bg-emerald-950/30",
   },
   {
-    icon: Globe,
-    label: "Live weather",
-    prompt: "What's the weather like in Tokyo right now?",
+    icon: CloudSun,
+    label: "Weather anywhere",
+    prompt: "What's the weather like where I am?",
     iconColor: "text-sky-500",
     bgColor: "bg-sky-50 dark:bg-sky-950/30",
   },
   {
-    icon: Star,
-    label: "NASA today",
-    prompt: "What did NASA photograph today?",
-    iconColor: "text-indigo-500",
-    bgColor: "bg-indigo-50 dark:bg-indigo-950/30",
+    icon: BookOpen,
+    label: "Look something up",
+    prompt: "What does the research say about screen time and sleep?",
+    iconColor: "text-amber-500",
+    bgColor: "bg-amber-50 dark:bg-amber-950/30",
   },
 ];
 
 export default function EmptyState() {
   const { sendMessage, state } = useChat();
+  const [greeting] = useState(
+    () => greetings[Math.floor(Math.random() * greetings.length)]
+  );
 
   const handleSuggestion = (prompt: string) => {
     if (!state.isConnected) return;
@@ -63,16 +85,12 @@ export default function EmptyState() {
           />
         </div>
 
-        {/* Welcome text */}
-        <h1
-          className="text-2xl font-bold text-foreground mb-2"
-          style={{ fontFamily: "'Inter', system-ui, sans-serif" }}
-        >
-          geepers
+        {/* Greeting */}
+        <h1 className="text-2xl font-bold text-foreground mb-2">
+          {greeting}
         </h1>
-        <p className="text-muted-foreground text-base mb-8">
-          I'm a research companion. Ask me about anything factual — I'll use
-          tools to find answers and cite my sources.
+        <p className="text-muted-foreground text-sm mb-8">
+          Research companion with tools. I look things up and cite sources — you decide what to believe.
         </p>
 
         {/* Suggestion cards */}

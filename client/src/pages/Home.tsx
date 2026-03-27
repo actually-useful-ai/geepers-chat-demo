@@ -8,7 +8,6 @@ import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
   Menu,
   Settings,
-  Sparkles,
   Plus,
   ChevronDown,
   PanelRight,
@@ -297,8 +296,12 @@ export default function Home() {
             </Button>
 
             {/* App icon + title */}
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-white" />
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+              <img
+                src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
+                alt="Geepers"
+                className="w-5 h-5"
+              />
             </div>
 
             <span className="text-sm font-semibold text-foreground">
