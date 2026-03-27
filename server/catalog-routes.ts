@@ -37,12 +37,15 @@ interface CatalogEntry {
 }
 
 /**
- * Load the API catalog from the JSON file.
+ * Load the API catalog from the JSON file (cached after first read).
  */
+let _catalogCache: CatalogEntry[] | null = null;
 export function loadCatalog(): CatalogEntry[] {
+  if (_catalogCache) return _catalogCache;
   const catalogPath = resolve(__dirname, "..", "server", "api-catalog.json");
   const raw = readFileSync(catalogPath, "utf-8");
-  return JSON.parse(raw) as CatalogEntry[];
+  _catalogCache = JSON.parse(raw) as CatalogEntry[];
+  return _catalogCache;
 }
 
 /**

@@ -131,10 +131,15 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       const { baseUrl, headers } = resolveTarget(config);
       const body = { ...req.body, stream: true };
 
+      // Abort upstream fetch when client disconnects
+      const controller = new AbortController();
+      req.on("close", () => controller.abort());
+
       const response = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: controller.signal,
       });
 
       if (!response.ok) {

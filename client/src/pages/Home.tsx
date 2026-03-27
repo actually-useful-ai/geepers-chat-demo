@@ -239,7 +239,7 @@ export default function Home() {
     } else if (referenceItems.length === 0 && state.referencePanelOpen) {
       dispatch({ type: "SET_REFERENCE_PANEL", payload: false });
     }
-  }, [referenceItems.length > 0, isMobile]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [referenceItems.length, isMobile, state.referencePanelOpen, dispatch]);
 
   return (
     <div className="flex overflow-hidden bg-background" style={{ height: "100dvh" }}>

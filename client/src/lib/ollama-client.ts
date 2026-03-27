@@ -48,25 +48,9 @@ export class OllamaClient {
     this.connectionMode = mode;
   }
 
-  /** Build proxy headers — tells the backend where to relay */
+  /** Build common request headers */
   private getProxyHeaders(): Record<string, string> {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-
-    // Tell the proxy which Ollama server to target
-    if (this.connectionMode === "cloud") {
-      headers["x-ollama-url"] = "cloud";
-    } else {
-      headers["x-ollama-url"] = this.baseUrl;
-    }
-
-    // Pass the API key to the proxy
-    if (this.apiKey) {
-      headers["x-ollama-key"] = this.apiKey;
-    }
-
-    return headers;
+    return { "Content-Type": "application/json" };
   }
 
   async listModels(): Promise<OllamaModel[]> {

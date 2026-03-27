@@ -123,8 +123,9 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             </div>
           )}
 
-          {/* Inline image for NASA APOD */}
+          {/* Inline image for NASA APOD only */}
           {(() => {
+            if (message.toolName !== "nasa_get_apod") return null;
             try {
               const d = JSON.parse(message.content);
               if (
