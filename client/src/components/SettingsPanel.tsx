@@ -89,15 +89,6 @@ export default function SettingsPanel() {
                 </div>
               </div>
 
-              {/* Server URL */}
-              <div className="bg-muted/50 rounded-lg px-3 py-2.5">
-                <Label className="text-xs text-muted-foreground/60 uppercase tracking-wider">
-                  Server
-                </Label>
-                <p className="text-sm font-mono text-foreground/70 mt-0.5 break-all">
-                  {settings.ollamaUrl}
-                </p>
-              </div>
             </div>
           </section>
 

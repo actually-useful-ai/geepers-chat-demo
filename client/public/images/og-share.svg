@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a1a2e"/>
+      <stop offset="100%" stop-color="#16213e"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#f43f5e"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <!-- Subtle grid texture -->
+  <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-width="0.3" opacity="0.05"/>
+  </pattern>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <!-- Logo circle — scaled up -->
+  <g transform="translate(380, 120)">
+    <circle cx="100" cy="100" r="95" fill="url(#face)"/>
+    <!-- Left eye white -->
+    <ellipse cx="68" cy="88" rx="32" ry="35" fill="#fff" opacity="0.95"/>
+    <!-- Right eye white -->
+    <ellipse cx="132" cy="88" rx="32" ry="35" fill="#fff" opacity="0.95"/>
+    <!-- Left iris (looking up-left — bonkers) -->
+    <circle cx="55" cy="75" r="17" fill="#1e293b"/>
+    <circle cx="55" cy="75" r="9" fill="#0f172a"/>
+    <circle cx="50" cy="69" r="5" fill="#fff" opacity="0.8"/>
+    <!-- Right iris (looking down-right — bonkers) -->
+    <circle cx="145" cy="100" r="17" fill="#1e293b"/>
+    <circle cx="145" cy="100" r="9" fill="#0f172a"/>
+    <circle cx="140" cy="94" r="5" fill="#fff" opacity="0.8"/>
+    <!-- Subtle smile -->
+    <path d="M68 140 Q100 162 132 140" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity="0.7"/>
+  </g>
+  <!-- Text: geepers -->
+  <text x="600" y="420" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="120" font-weight="800" fill="#ffffff" letter-spacing="-2">geepers</text>
+  <!-- Tagline -->
+  <text x="600" y="480" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" fill="#ffffff" opacity="0.5">research companion</text>
+</svg>
