@@ -138,6 +138,7 @@ export default function Sidebar({ onClose }: Props) {
             }
             className="h-8 w-8 p-0 rounded-full hover:bg-sidebar-accent disabled:opacity-30"
             title="Export chat"
+            aria-label="Export chat"
           >
             <Download className="w-4 h-4" />
           </Button>
@@ -147,6 +148,7 @@ export default function Sidebar({ onClose }: Props) {
             onClick={handleNewChat}
             className="h-8 w-8 p-0 rounded-full hover:bg-sidebar-accent"
             title="New chat"
+            aria-label="New chat"
           >
             <Plus className="w-4 h-4" />
           </Button>
@@ -213,6 +215,7 @@ export default function Sidebar({ onClose }: Props) {
                         deleteConversation(conv.id);
                       }}
                       title="Delete chat"
+                      aria-label="Delete chat"
                     >
                       <Trash2 className="w-3 h-3" />
                     </Button>

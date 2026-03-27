@@ -177,6 +177,7 @@ export default function ChatInput() {
             className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
             onClick={() => fileInputRef.current?.click()}
             title="Attach an image"
+            aria-label="Attach an image"
           >
             <ImageIcon className="w-5 h-5" />
           </Button>
@@ -216,6 +217,7 @@ export default function ChatInput() {
               variant="destructive"
               className="h-10 w-10 shrink-0 rounded-full p-0"
               title="Stop generating"
+              aria-label="Stop generating"
             >
               <Square className="w-4 h-4" />
             </Button>
@@ -228,6 +230,7 @@ export default function ChatInput() {
               }
               className="h-10 w-10 shrink-0 rounded-full p-0 bg-primary hover:bg-primary/90 disabled:opacity-40"
               title="Send message (Enter)"
+              aria-label="Send message"
             >
               <Send className="w-4 h-4" />
             </Button>

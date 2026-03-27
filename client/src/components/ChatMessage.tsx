@@ -539,7 +539,7 @@ export default function ChatMessage({
                 <button
                   key={i}
                   onClick={() => onSuggestionClick?.(suggestion)}
-                  className="text-xs px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary transition-colors"
+                  className="text-sm px-3.5 py-2 rounded-full bg-primary/15 hover:bg-primary/25 text-primary border border-primary/20 hover:border-primary/30 transition-colors font-medium"
                 >
                   {suggestion}
                 </button>

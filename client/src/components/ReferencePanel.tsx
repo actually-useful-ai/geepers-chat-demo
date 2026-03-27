@@ -1014,6 +1014,7 @@ export default function ReferencePanel({
             size="sm"
             className="h-7 w-7 p-0 rounded-full"
             onClick={onClose}
+            aria-label="Close references panel"
           >
             <X className="w-4 h-4" />
           </Button>

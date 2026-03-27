@@ -295,6 +295,7 @@ export default function Home() {
             className={`h-9 w-9 p-0 rounded-full ${state.sidebarOpen ? "bg-accent" : ""}`}
             onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
             title="Chat history"
+            aria-label="Chat history"
           >
             <PanelLeft className="w-5 h-5" />
           </Button>
@@ -318,6 +319,7 @@ export default function Home() {
               className="h-8 w-8 p-0 rounded-full"
               onClick={createConversation}
               title="New chat (Ctrl+N)"
+              aria-label="New chat"
             >
               <Plus className="w-4 h-4" />
             </Button>
@@ -327,6 +329,7 @@ export default function Home() {
               className="h-8 w-8 p-0 rounded-full"
               onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
               title="Settings (Ctrl+,)"
+              aria-label="Settings"
             >
               <Settings className="w-4 h-4" />
             </Button>
@@ -345,6 +348,7 @@ export default function Home() {
               }
             }}
             title="References panel"
+            aria-label="References panel"
           >
             <PanelRight className="w-5 h-5" />
             {panelHint && isMobile && (
