@@ -56,7 +56,7 @@ const initialState: ChatState = {
   isConnected: false,
   isGenerating: false,
   error: null,
-  sidebarOpen: false,
+  sidebarOpen: typeof window !== "undefined" && window.innerWidth >= 1024,
   settingsOpen: false,
   referencePanelOpen: false,
   toolRegistry: null,
