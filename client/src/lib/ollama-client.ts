@@ -11,6 +11,7 @@ import type {
   ToolCall,
   AppSettings,
   ConnectionMode,
+  BackendType,
 } from "./types";
 import { OLLAMA_CLOUD_URL } from "./types";
 import { apiUrl } from "./api-base";
@@ -19,21 +20,27 @@ export class OllamaClient {
   private baseUrl: string;
   private apiKey: string;
   private connectionMode: ConnectionMode;
+  private backend: BackendType = "mlx";
+  private backendUrl: string = "http://localhost:8080";
 
   constructor() {
-    this.baseUrl = OLLAMA_CLOUD_URL;
+    this.baseUrl = "http://localhost:8080";
     this.apiKey = "";
-    this.connectionMode = "cloud";
+    this.connectionMode = "local";
   }
 
   configure(settings: {
-    baseUrl: string;
+    baseUrl?: string;
     apiKey?: string;
-    connectionMode: ConnectionMode;
+    connectionMode?: ConnectionMode;
+    backend?: BackendType;
+    backendUrl?: string;
   }) {
-    this.baseUrl = settings.baseUrl.replace(/\/$/, "");
+    if (settings.baseUrl) this.baseUrl = settings.baseUrl.replace(/\/$/, "");
     if (settings.apiKey !== undefined) this.apiKey = settings.apiKey;
-    this.connectionMode = settings.connectionMode;
+    if (settings.connectionMode) this.connectionMode = settings.connectionMode;
+    if (settings.backend) this.backend = settings.backend;
+    if (settings.backendUrl) this.backendUrl = settings.backendUrl.replace(/\/$/, "");
   }
 
   setBaseUrl(url: string) {
@@ -48,9 +55,12 @@ export class OllamaClient {
     this.connectionMode = mode;
   }
 
-  /** Build common request headers */
+  /** Build common request headers including backend routing */
   private getProxyHeaders(): Record<string, string> {
-    return { "Content-Type": "application/json" };
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    if (this.backend) h["x-backend"] = this.backend;
+    if (this.backendUrl) h["x-backend-url"] = this.backendUrl;
+    return h;
   }
 
   async listModels(): Promise<OllamaModel[]> {

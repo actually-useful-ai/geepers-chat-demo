@@ -34,6 +34,7 @@ export interface GeepersConfig {
     model: string;
     keyId: string;
     keySecret: string;
+    backend?: "ollama" | "mlx" | "llamacpp";
   };
   app: GeepersAppConfig;
   api?: {

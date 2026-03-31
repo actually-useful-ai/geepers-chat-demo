@@ -6,6 +6,12 @@
 
 import type { Express, Request, Response } from "express";
 import { type GeepersConfig, sanitizeErrorDetail } from "./types.js";
+import {
+  ollamaRequestToOpenAI,
+  openAIResponseToOllama,
+  streamOpenAIToOllama,
+  openAIModelsToOllama,
+} from "./mlx-adapter.js";
 
 const OLLAMA_CLOUD_URL = "https://ollama.com";
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
@@ -35,6 +41,33 @@ function resolveTarget(config: GeepersConfig): {
   }
 
   return { baseUrl, headers };
+}
+
+type Backend = "ollama" | "mlx" | "llamacpp";
+
+/** Determine backend from request header or config. */
+function getBackend(req: Request, config: GeepersConfig): Backend {
+  const h = req.headers["x-backend"] as string;
+  if (h === "mlx" || h === "llamacpp" || h === "ollama") return h;
+  return config.ollama.backend || "ollama";
+}
+
+/** Determine upstream URL from request header or config. */
+function getUpstreamUrl(req: Request, config: GeepersConfig): string {
+  const h = req.headers["x-backend-url"] as string;
+  if (h) return h.replace(/\/$/, "");
+  return resolveTarget(config).baseUrl;
+}
+
+/** MLX-LM and llama.cpp both serve OpenAI-compatible APIs. */
+function isOpenAI(backend: Backend): boolean {
+  return backend === "mlx" || backend === "llamacpp";
+}
+
+function backendLabel(backend: Backend): string {
+  if (backend === "mlx") return "MLX-LM";
+  if (backend === "llamacpp") return "llama.cpp";
+  return "Ollama";
 }
 
 /**
@@ -72,25 +105,26 @@ function handleProxyError(err: unknown, res: Response) {
  */
 export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   // List models
-  app.get("/api/ollama/tags", async (_req: Request, res: Response) => {
+  app.get("/api/ollama/tags", async (req: Request, res: Response) => {
     try {
-      const { baseUrl, headers } = resolveTarget(config);
-      const response = await fetch(`${baseUrl}/api/tags`, {
-        headers,
-        signal: AbortSignal.timeout(15_000),
-      });
+      const backend = getBackend(req, config);
+      const baseUrl = getUpstreamUrl(req, config);
+      const { headers } = resolveTarget(config);
+      const oai = isOpenAI(backend);
+      const url = oai ? `${baseUrl}/v1/models` : `${baseUrl}/api/tags`;
 
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
       if (!response.ok) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
-          error: `Ollama returned ${response.status}`,
+          error: `${backendLabel(backend)} returned ${response.status}`,
           details: sanitizeErrorDetail(text),
         });
         return;
       }
 
       const data = await response.json();
-      res.json(data);
+      res.json(oai ? openAIModelsToOllama(data) : data);
     } catch (err) {
       handleProxyError(err, res);
     }
@@ -99,10 +133,17 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   // Chat endpoint (non-streaming)
   app.post("/api/ollama/chat", async (req: Request, res: Response) => {
     try {
-      const { baseUrl, headers } = resolveTarget(config);
-      const body = { ...req.body, stream: false };
+      const backend = getBackend(req, config);
+      const baseUrl = getUpstreamUrl(req, config);
+      const { headers } = resolveTarget(config);
+      const oai = isOpenAI(backend);
 
-      const response = await fetch(`${baseUrl}/api/chat`, {
+      const body = oai
+        ? ollamaRequestToOpenAI({ ...req.body, stream: false })
+        : { ...req.body, stream: false };
+      const url = oai ? `${baseUrl}/v1/chat/completions` : `${baseUrl}/api/chat`;
+
+      const response = await fetch(url, {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -112,14 +153,14 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       if (!response.ok) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
-          error: `Ollama returned ${response.status}`,
+          error: `${backendLabel(backend)} returned ${response.status}`,
           details: sanitizeErrorDetail(text),
         });
         return;
       }
 
       const data = await response.json();
-      res.json(data);
+      res.json(oai ? openAIResponseToOllama(data, (req.body.model as string) || "") : data);
     } catch (err) {
       handleProxyError(err, res);
     }
@@ -128,14 +169,20 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
   // Chat endpoint (streaming via SSE)
   app.post("/api/ollama/chat/stream", async (req: Request, res: Response) => {
     try {
-      const { baseUrl, headers } = resolveTarget(config);
-      const body = { ...req.body, stream: true };
+      const backend = getBackend(req, config);
+      const baseUrl = getUpstreamUrl(req, config);
+      const { headers } = resolveTarget(config);
+      const oai = isOpenAI(backend);
 
-      // Abort upstream fetch when client disconnects
+      const body = oai
+        ? ollamaRequestToOpenAI({ ...req.body, stream: true })
+        : { ...req.body, stream: true };
+      const url = oai ? `${baseUrl}/v1/chat/completions` : `${baseUrl}/api/chat`;
+
       const controller = new AbortController();
       req.on("close", () => controller.abort());
 
-      const response = await fetch(`${baseUrl}/api/chat`, {
+      const response = await fetch(url, {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -145,73 +192,64 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       if (!response.ok) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
-          error: `Ollama returned ${response.status}`,
+          error: `${backendLabel(backend)} returned ${response.status}`,
           details: sanitizeErrorDetail(text),
         });
         return;
       }
 
-      // Stream the response as newline-delimited JSON
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
       res.setHeader("X-Accel-Buffering", "no");
 
       if (!response.body) {
-        res.status(500).json({ error: "No response body from Ollama" });
+        res.status(500).json({ error: "No response body" });
         return;
       }
 
-      try {
-        // Use Web Streams API (Node 18+ supports this on fetch response bodies)
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          const chunk = decoder.decode(value, { stream: true });
-          res.write(chunk);
-        }
-        reader.releaseLock();
-      } catch (err) {
-        // Fallback: try async iteration (Node.js ReadableStream)
+      if (oai) {
         try {
-          for await (const chunk of response.body as any) {
-            res.write(typeof chunk === "string" ? chunk : Buffer.from(chunk));
+          await streamOpenAIToOllama(response.body, res, (req.body.model as string) || "");
+        } catch { /* client disconnected */ }
+        finally { res.end(); }
+      } else {
+        try {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            res.write(decoder.decode(value, { stream: true }));
           }
+          reader.releaseLock();
         } catch {
-          // Client disconnected or upstream error — just end
-        }
-      } finally {
-        res.end();
+          try {
+            for await (const chunk of response.body as any) {
+              res.write(typeof chunk === "string" ? chunk : Buffer.from(chunk));
+            }
+          } catch { /* disconnected */ }
+        } finally { res.end(); }
       }
     } catch (err) {
-      if (!res.headersSent) {
-        handleProxyError(err, res);
-      }
+      if (!res.headersSent) handleProxyError(err, res);
     }
   });
 
   // Connection test
-  app.get("/api/ollama/health", async (_req: Request, res: Response) => {
+  app.get("/api/ollama/health", async (req: Request, res: Response) => {
     try {
-      const { baseUrl, headers } = resolveTarget(config);
-      const response = await fetch(`${baseUrl}/api/tags`, {
-        headers,
-        signal: AbortSignal.timeout(8_000),
-      });
+      const backend = getBackend(req, config);
+      const baseUrl = getUpstreamUrl(req, config);
+      const { headers } = resolveTarget(config);
+      const oai = isOpenAI(backend);
+      const url = oai ? `${baseUrl}/v1/models` : `${baseUrl}/api/tags`;
 
-      res.json({
-        connected: response.ok,
-        status: response.status,
-        url: baseUrl,
-      });
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(8_000) });
+      res.json({ connected: response.ok, status: response.status, url: baseUrl, backend });
     } catch {
-      res.json({
-        connected: false,
-        status: 0,
-        url: resolveTarget(config).baseUrl,
-      });
+      const backend = getBackend(req, config);
+      res.json({ connected: false, status: 0, url: getUpstreamUrl(req, config), backend });
     }
   });
 }

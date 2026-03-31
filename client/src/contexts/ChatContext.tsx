@@ -270,22 +270,27 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     fetch(`${import.meta.env.BASE_URL}api/config`.replace("//", "/"))
       .then(r => r.json())
       .then((config: GeepersConfig) => {
-        dispatch({
-          type: "SET_SETTINGS",
-          payload: {
-            provider: "ollama",
-            connectionMode: config.ollama.url.includes("ollama.com")
-              ? "cloud"
-              : "local",
-            ollamaUrl: config.ollama.url,
-            defaultModel: config.ollama.model,
-            temperature: config.app.temperature,
-            topP: config.app.topP,
-            maxTokens: config.app.maxTokens,
-            systemPrompt: config.app.systemPrompt,
-            enableTools: config.app.enableTools,
-          },
-        });
+        // Only apply config-file defaults if no localStorage settings exist
+        const hasStored = !!localStorage.getItem(SETTINGS_KEY);
+        if (!hasStored) {
+          const backend = (config.ollama as Record<string, unknown>).backend as string || "ollama";
+          dispatch({
+            type: "SET_SETTINGS",
+            payload: {
+              provider: "ollama",
+              backend: backend as AppSettings["backend"],
+              backendUrl: config.ollama.url,
+              connectionMode: config.ollama.url.includes("ollama.com") ? "cloud" : "local",
+              ollamaUrl: config.ollama.url,
+              defaultModel: config.ollama.model,
+              temperature: config.app.temperature,
+              topP: config.app.topP,
+              maxTokens: config.app.maxTokens,
+              systemPrompt: config.app.systemPrompt,
+              enableTools: config.app.enableTools,
+            },
+          });
+        }
         setConfigLoaded(true);
       })
       .catch(() => setConfigLoaded(true)); // Use defaults on failure
@@ -302,6 +307,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     ollamaClient.configure({
       baseUrl: state.settings.ollamaUrl,
       connectionMode: state.settings.connectionMode,
+      backend: state.settings.backend,
+      backendUrl: state.settings.backendUrl,
     });
   }, [state.settings]);
 

@@ -52,6 +52,8 @@ function loadConfig(): GeepersConfig {
     config.ollama.keyId = process.env.OLLAMA_KEY_ID;
   if (process.env.OLLAMA_KEY_SECRET)
     config.ollama.keySecret = process.env.OLLAMA_KEY_SECRET;
+  if (process.env.OLLAMA_BACKEND)
+    config.ollama.backend = process.env.OLLAMA_BACKEND as "ollama" | "mlx";
 
   if (process.env.GATEWAY_URL || process.env.GATEWAY_KEY) {
     if (!config.api)
@@ -111,6 +113,7 @@ app.get("/api/config", (_req, res) => {
       ollama: {
         url: config.ollama.url,
         model: config.ollama.model,
+        backend: config.ollama.backend || "ollama",
       },
       api: config.api
         ? {

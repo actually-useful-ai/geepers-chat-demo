@@ -1,13 +1,14 @@
 // ============================================================
-// ConnectionStatus — Shows Ollama connection state
-// Design: Warm Companion — friendly status indicators
+// ConnectionStatus — Shows backend connection state
 // ============================================================
 
 import { useChat } from "@/contexts/ChatContext";
 import { cn } from "@/lib/utils";
+import { BACKEND_DEFAULTS } from "@/lib/types";
 
 export default function ConnectionStatus() {
   const { state } = useChat();
+  const label = BACKEND_DEFAULTS[state.settings.backend]?.label || state.settings.backend;
 
   return (
     <div
@@ -24,8 +25,8 @@ export default function ConnectionStatus() {
           state.isConnected ? "bg-green-500" : "bg-red-400 animate-pulse"
         )}
       />
-      <span className="font-medium hidden sm:inline">
-        {state.isConnected ? "Connected" : "Disconnected"}
+      <span className="font-medium">
+        {label} — {state.isConnected ? "Connected" : "Disconnected"}
       </span>
     </div>
   );
