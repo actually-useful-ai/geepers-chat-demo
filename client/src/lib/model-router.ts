@@ -55,7 +55,7 @@ export function isResearchQuery(content: string): boolean {
     /\banalyze\b.*\bin.depth\b/i,
     /\bcompare\b.*\band\b/i,
     /\bexplain\b.*\bin.detail\b/i,
-    /\bdeep.dive\b/i,
+    /\bdeep[\s-]dive\b/i,
   ];
   return patterns.some((p) => p.test(content));
 }
