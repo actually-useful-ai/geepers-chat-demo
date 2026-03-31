@@ -2,6 +2,7 @@
 // Sidebar — Conversation history, settings access, connection status
 // ============================================================
 
+import { useState, useRef } from "react";
 import {
   Plus,
   MessageSquare,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   Download,
   Settings,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -31,6 +33,26 @@ export default function Sidebar({ onClose }: Props) {
     deleteConversation,
     activeConversation,
   } = useChat();
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const editInputRef = useRef<HTMLInputElement>(null);
+
+  const handleStartRename = (convId: string, currentTitle: string) => {
+    setEditingId(convId);
+    setEditTitle(currentTitle);
+    setTimeout(() => editInputRef.current?.select(), 0);
+  };
+
+  const handleFinishRename = () => {
+    if (editingId && editTitle.trim()) {
+      dispatch({
+        type: "UPDATE_CONVERSATION",
+        payload: { id: editingId, updates: { title: editTitle.trim() } },
+      });
+    }
+    setEditingId(null);
+  };
 
   const handleNewChat = () => {
     createConversation();
@@ -149,20 +171,53 @@ export default function Sidebar({ onClose }: Props) {
                   >
                     <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{conv.title}</p>
+                      {editingId === conv.id ? (
+                        <input
+                          ref={editInputRef}
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          onBlur={handleFinishRename}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") handleFinishRename();
+                            if (e.key === "Escape") setEditingId(null);
+                          }}
+                          className="text-sm font-medium w-full bg-transparent border-b border-primary outline-none"
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      ) : (
+                        <p
+                          className="text-sm font-medium truncate"
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            handleStartRename(conv.id, conv.title);
+                          }}
+                        >
+                          {conv.title}
+                        </p>
+                      )}
                       <p className="text-xs text-muted-foreground/60 truncate">
                         {conv.messages.length} message{conv.messages.length !== 1 ? "s" : ""}
                         {conv.model ? ` · ${conv.model}` : ""}
                       </p>
                     </div>
-                    <Button
-                      variant="ghost" size="sm"
-                      className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 hover:bg-destructive/10 hover:text-destructive"
-                      onClick={e => { e.stopPropagation(); deleteConversation(conv.id); }}
-                      title="Delete chat" aria-label="Delete chat"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <Button
+                        variant="ghost" size="sm"
+                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent"
+                        onClick={e => { e.stopPropagation(); handleStartRename(conv.id, conv.title); }}
+                        title="Rename chat" aria-label="Rename chat"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </Button>
+                      <Button
+                        variant="ghost" size="sm"
+                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
+                        onClick={e => { e.stopPropagation(); deleteConversation(conv.id); }}
+                        title="Delete chat" aria-label="Delete chat"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
