@@ -6,20 +6,11 @@ import { type Express } from "express";
 import { readdirSync, statSync, existsSync, readFileSync } from "fs";
 import { resolve, join, basename } from "path";
 import { homedir } from "os";
-import { type GeepersConfig } from "./types.js";
+import { type GeepersConfig, type DiscoveredModel } from "./types.js";
 import { openAIModelsToOllama } from "./mlx-adapter.js";
 import { detectCapabilities, type ModelCapability } from "./model-registry.js";
 
-export interface DiscoveredModel {
-  id: string;
-  name: string;
-  source: "ollama" | "mlx-server" | "hf-cache" | "lmstudio";
-  format: "ollama" | "mlx" | "gguf";
-  sizeBytes: number;
-  capabilities: ModelCapability[];
-  servingBackend: "ollama" | "mlx" | "llamacpp" | "lmstudio";
-  isRunning: boolean;
-}
+export type { DiscoveredModel };
 
 // Cache for discovery results
 let cachedResult: { models: DiscoveredModel[]; timestamp: number } | null = null;

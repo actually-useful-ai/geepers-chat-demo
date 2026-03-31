@@ -131,10 +131,10 @@ export default function EmptyState() {
           >
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span className="font-medium">Connecting to Ollama...</span>
+              <span className="font-medium">Connecting to server...</span>
             </div>
             <p className="text-xs text-amber-500/70 dark:text-amber-400/60 text-center">
-              Make sure Ollama is running and accessible.
+              Check that your LLM server is running.
             </p>
           </motion.div>
         )}
