@@ -34,19 +34,54 @@ import { Separator } from "@/components/ui/separator";
 import { useChat } from "@/contexts/ChatContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { motion } from "framer-motion";
-import type { BackendType } from "@/lib/types";
+import type { BackendType, DiscoveredModel } from "@/lib/types";
 import { BACKEND_DEFAULTS } from "@/lib/types";
 
 const BACKENDS: { value: BackendType; icon: string }[] = [
   { value: "mlx", icon: "" },
   { value: "ollama", icon: "🦙" },
   { value: "llamacpp", icon: "🔧" },
+  { value: "lmstudio", icon: "🖥️" },
 ];
+
+function formatSize(bytes: number): string {
+  if (bytes === 0) return "";
+  const gb = bytes / (1024 * 1024 * 1024);
+  return gb >= 1 ? `${gb.toFixed(1)}GB` : `${(bytes / (1024 * 1024)).toFixed(0)}MB`;
+}
+
+function groupModelsBySource(models: DiscoveredModel[]): Record<string, DiscoveredModel[]> {
+  const groups: Record<string, DiscoveredModel[]> = {};
+  for (const m of models) {
+    (groups[m.source] ??= []).push(m);
+  }
+  return groups;
+}
+
+function sourceLabel(source: string): string {
+  switch (source) {
+    case "ollama": return "Ollama";
+    case "mlx-server": return "MLX-LM (running)";
+    case "hf-cache": return "Downloaded (HF Cache)";
+    case "lmstudio": return "LM Studio";
+    default: return source;
+  }
+}
+
+function capColor(cap: string): string {
+  switch (cap) {
+    case "vision": return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
+    case "tools": return "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300";
+    case "reasoning": return "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300";
+    case "fast": return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+    default: return "bg-gray-100 text-gray-600";
+  }
+}
 
 export default function SettingsPanel() {
   const { state, dispatch, refreshModels, checkConnection } = useChat();
   const { theme, toggleTheme } = useTheme();
-  const { settings, models, isConnected } = state;
+  const { settings, models, isConnected, discoveredModels } = state;
   const [testing, setTesting] = useState(false);
 
   const updateSetting = (key: string, value: unknown) => {
@@ -73,6 +108,22 @@ export default function SettingsPanel() {
     setTesting(false);
   };
 
+  const handleDiscoveredModelSelect = (m: DiscoveredModel) => {
+    const backend = m.isRunning ? m.servingBackend : settings.backend;
+    const backendUrl = m.isRunning
+      ? BACKEND_DEFAULTS[m.servingBackend]?.url || settings.backendUrl
+      : settings.backendUrl;
+    dispatch({
+      type: "SET_SETTINGS",
+      payload: {
+        defaultModel: m.name,
+        backend,
+        backendUrl,
+        ollamaUrl: backendUrl,
+      },
+    });
+  };
+
   // Refresh models when backend changes
   useEffect(() => {
     const t = setTimeout(() => {
@@ -83,6 +134,11 @@ export default function SettingsPanel() {
   }, [settings.backend, settings.backendUrl]);
 
   const modelNames = models.map((m) => m.name);
+
+  // Filter small/fast models for background tasks (< 10GB or tagged "fast")
+  const smallModels = discoveredModels.filter(
+    (m) => m.capabilities.includes("fast") || (m.sizeBytes > 0 && m.sizeBytes < 10 * 1024 * 1024 * 1024)
+  );
 
   return (
     <motion.div
@@ -178,19 +234,67 @@ export default function SettingsPanel() {
 
           <Separator />
 
-          {/* Model Selection */}
+          {/* Model Selection — Unified Discovery */}
           <section>
             <div className="flex items-center gap-2 mb-3">
               <Brain className="w-4 h-4 text-primary" />
               <h3 className="font-semibold text-sm">Model</h3>
-              {modelNames.length > 0 && (
+              {discoveredModels.length > 0 && (
                 <span className="text-xs text-muted-foreground/60 ml-auto">
-                  {modelNames.length} available
+                  {discoveredModels.length} discovered
                 </span>
               )}
             </div>
 
-            {modelNames.length > 0 ? (
+            {discoveredModels.length > 0 ? (
+              <div className="space-y-1.5 max-h-64 overflow-y-auto">
+                {Object.entries(groupModelsBySource(discoveredModels)).map(([source, models]) => (
+                  <div key={source}>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-semibold mb-1 mt-2">
+                      {sourceLabel(source)}
+                    </p>
+                    {models.map((m) => {
+                      const selected = settings.defaultModel === m.name;
+                      return (
+                        <button
+                          key={m.id}
+                          onClick={() => handleDiscoveredModelSelect(m)}
+                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left transition-all text-sm ${
+                            selected
+                              ? "bg-primary/10 border border-primary/30"
+                              : "hover:bg-accent/30 border border-transparent"
+                          }`}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <p className={`text-xs font-medium truncate ${selected ? "text-primary" : ""}`}>
+                              {m.name.replace(/^(mlx-community|unsloth)\//, "")}
+                            </p>
+                            <div className="flex items-center gap-1 mt-0.5">
+                              {m.sizeBytes > 0 && (
+                                <span className="text-[10px] text-muted-foreground/50">
+                                  {formatSize(m.sizeBytes)}
+                                </span>
+                              )}
+                              {m.capabilities.map((cap) => (
+                                <span
+                                  key={cap}
+                                  className={`text-[9px] px-1 py-0 rounded ${capColor(cap)}`}
+                                >
+                                  {cap}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                          {m.isRunning && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" title="Running" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            ) : modelNames.length > 0 ? (
               <Select
                 value={settings.defaultModel}
                 onValueChange={(v) => updateSetting("defaultModel", v)}
@@ -214,13 +318,6 @@ export default function SettingsPanel() {
                 className="text-sm"
               />
             )}
-            <p className="text-xs text-muted-foreground/50 mt-1">
-              {isConnected
-                ? modelNames.length > 0
-                  ? "Select from discovered models"
-                  : "No models found. Type a model name."
-                : "Connect to see available models"}
-            </p>
           </section>
 
           <Separator />
@@ -323,7 +420,65 @@ export default function SettingsPanel() {
                   onCheckedChange={(v) => updateSetting("streamResponses", v)}
                 />
               </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <Label className="text-sm font-medium">Smart Routing</Label>
+                  <p className="text-xs text-muted-foreground/60">
+                    Auto-pick best model per query
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.enableSmartRouting}
+                  onCheckedChange={(v) => updateSetting("enableSmartRouting", v)}
+                />
+              </div>
             </div>
+          </section>
+
+          <Separator />
+
+          {/* Background Model */}
+          <section>
+            <div className="flex items-center gap-2 mb-2">
+              <Brain className="w-4 h-4 text-muted-foreground" />
+              <h3 className="font-semibold text-sm">Background Model</h3>
+            </div>
+            <p className="text-xs text-muted-foreground/50 mb-2">
+              Small model for chat titles and summaries
+            </p>
+            {smallModels.length > 0 ? (
+              <Select
+                value={settings.backgroundModel}
+                onValueChange={(v) => {
+                  const m = discoveredModels.find((dm) => dm.name === v);
+                  updateSetting("backgroundModel", v);
+                  if (m) {
+                    updateSetting("backgroundBackend", m.servingBackend);
+                    updateSetting("backgroundBackendUrl", BACKEND_DEFAULTS[m.servingBackend]?.url || "http://localhost:8080");
+                  }
+                }}
+              >
+                <SelectTrigger className="text-sm">
+                  <SelectValue placeholder="None (use truncation)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {smallModels.map((m) => (
+                    <SelectItem key={m.id} value={m.name} className="text-sm">
+                      {m.name.replace(/^(mlx-community|unsloth)\//, "")}
+                      {m.sizeBytes > 0 ? ` (${formatSize(m.sizeBytes)})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                value={settings.backgroundModel}
+                onChange={(e) => updateSetting("backgroundModel", e.target.value)}
+                placeholder="Small model name (optional)"
+                className="text-sm"
+              />
+            )}
           </section>
 
           <Separator />

@@ -43,12 +43,12 @@ function resolveTarget(config: GeepersConfig): {
   return { baseUrl, headers };
 }
 
-type Backend = "ollama" | "mlx" | "llamacpp";
+type Backend = "ollama" | "mlx" | "llamacpp" | "lmstudio";
 
 /** Determine backend from request header or config. */
 function getBackend(req: Request, config: GeepersConfig): Backend {
   const h = req.headers["x-backend"] as string;
-  if (h === "mlx" || h === "llamacpp" || h === "ollama") return h;
+  if (h === "mlx" || h === "llamacpp" || h === "ollama" || h === "lmstudio") return h;
   return config.ollama.backend || "ollama";
 }
 
@@ -61,12 +61,13 @@ function getUpstreamUrl(req: Request, config: GeepersConfig): string {
 
 /** MLX-LM and llama.cpp both serve OpenAI-compatible APIs. */
 function isOpenAI(backend: Backend): boolean {
-  return backend === "mlx" || backend === "llamacpp";
+  return backend === "mlx" || backend === "llamacpp" || backend === "lmstudio";
 }
 
 function backendLabel(backend: Backend): string {
   if (backend === "mlx") return "MLX-LM";
   if (backend === "llamacpp") return "llama.cpp";
+  if (backend === "lmstudio") return "LM Studio";
   return "Ollama";
 }
 

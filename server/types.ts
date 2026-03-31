@@ -34,7 +34,7 @@ export interface GeepersConfig {
     model: string;
     keyId: string;
     keySecret: string;
-    backend?: "ollama" | "mlx" | "llamacpp";
+    backend?: "ollama" | "mlx" | "llamacpp" | "lmstudio";
   };
   app: GeepersAppConfig;
   api?: {
@@ -42,6 +42,20 @@ export interface GeepersConfig {
     gatewayKey: string;
     allowedDomains: string[];
   };
+}
+
+export type BackendType = "ollama" | "mlx" | "llamacpp" | "lmstudio";
+export type ModelCapability = "vision" | "tools" | "reasoning" | "fast";
+
+export interface DiscoveredModel {
+  id: string;
+  name: string;
+  source: "ollama" | "mlx-server" | "hf-cache" | "lmstudio";
+  format: "ollama" | "mlx" | "gguf";
+  sizeBytes: number;
+  capabilities: ModelCapability[];
+  servingBackend: BackendType;
+  isRunning: boolean;
 }
 
 /** Coerce and validate app config values after parsing JSON. */
