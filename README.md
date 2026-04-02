@@ -1,0 +1,188 @@
+# Geepers Chat Demo
+
+Research companion with tool calling. Ask a question, it looks things up and cites sources.
+
+This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with GLM-5, connects to 23 tools through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
+
+**Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
+
+## What it does
+
+You type a question. The model decides which tools to use (weather, Wikipedia, arXiv, GitHub, news, stocks, NASA, census data, YouTube, web search, and more), fetches the data, and synthesizes an answer with citations. Tool results show up in a reference panel alongside the chat.
+
+Supports recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
+
+## Quick start
+
+```bash
+git clone https://github.com/lukeslp/geepers-chat-demo.git
+cd geepers-chat-demo
+pnpm install
+```
+
+Copy the example config and fill in your credentials:
+
+```bash
+cp geepers.config.example.json geepers.config.json
+```
+
+Edit `geepers.config.json`:
+
+```json
+{
+  "ollama": {
+    "url": "https://ollama.com",
+    "model": "glm-5",
+    "keyId": "your-ollama-cloud-key-id",
+    "keySecret": "your-ollama-cloud-key-secret"
+  },
+  "app": {
+    "systemPrompt": "You are Geepers, a research companion.",
+    "enableTools": true
+  },
+  "api": {
+    "gatewayUrl": "https://api.dr.eamer.dev",
+    "gatewayKey": "your-gateway-key"
+  }
+}
+```
+
+For local Ollama instead of cloud, set `url` to `http://localhost:11434` and leave `keyId`/`keySecret` empty.
+
+### Development
+
+```bash
+pnpm dev          # Vite dev server (client, proxies /api to :3461)
+pnpm dev:server   # Express server with hot reload
+```
+
+### Production
+
+```bash
+pnpm build        # Build client (Vite) + server (esbuild) into dist/
+pnpm start        # Run from dist/
+```
+
+The server runs on port 3461 by default.
+
+## Environment variable overrides
+
+These override values in `geepers.config.json`:
+
+| Variable | Overrides |
+|----------|-----------|
+| `OLLAMA_URL` | `ollama.url` |
+| `OLLAMA_MODEL` | `ollama.model` |
+| `OLLAMA_KEY_ID` | `ollama.keyId` |
+| `OLLAMA_KEY_SECRET` | `ollama.keySecret` |
+| `GATEWAY_URL` | `api.gatewayUrl` |
+| `GATEWAY_KEY` | `api.gatewayKey` |
+
+## Architecture
+
+React 19 frontend talks to an Express backend. The backend proxies Ollama (handles CORS and auth) and relays tool execution to the gateway.
+
+```
+Browser → Express (port 3461) → Ollama Cloud (chat/stream)
+                               → Gateway API (tool execution)
+```
+
+### Server modules
+
+| Module | Route | Purpose |
+|--------|-------|---------|
+| `ollama-proxy.ts` | `/api/ollama/*` | Proxies chat, tags, models to Ollama |
+| `tools-proxy.ts` | `/api/tools/*` | Tool schemas + execution relay |
+| `catalog-routes.ts` | `/api/catalog/*` | API catalog search + generic HTTP proxy |
+
+### Client architecture
+
+| File | Purpose |
+|------|---------|
+| `contexts/ChatContext.tsx` | State management, recursive tool chain, streaming |
+| `lib/ollama-client.ts` | SSE streaming client for Ollama |
+| `lib/tool-service.ts` | Builtin tools + remote tool execution |
+| `lib/tool-meta.ts` | Tool icons, colors, labels |
+| `components/ChatMessage.tsx` | Message rendering with tool cards |
+| `components/ReferencePanel.tsx` | Side panel for tool results and links |
+
+## Available tools
+
+23 tools across these categories:
+
+- **Weather**: current conditions, forecasts, alerts
+- **Wikipedia**: search, summaries, full articles
+- **arXiv**: paper search
+- **Semantic Scholar**: academic paper search
+- **News**: top headlines, search
+- **Finance**: stock quotes, crypto prices, forex
+- **GitHub**: repo search, code search, issues
+- **NASA**: APOD, Mars rover photos, Earth imagery
+- **Census**: population estimates, ACS data
+- **YouTube**: video search, channel stats
+- **Web Archive**: Wayback Machine snapshots
+- **Orchestrators**: deep research (multi-agent), multi-search (parallel)
+- **Builtins**: time, calculator, geolocation
+
+## The @geepers ecosystem
+
+This demo is one piece of a larger toolkit:
+
+### npm: @geepers/chat
+
+Drop-in chat widget for any web page. Framework-agnostic, 9 providers, streaming.
+
+```bash
+npm install @geepers/chat
+```
+
+```javascript
+import { ChatUI } from '@geepers/chat';
+const chat = new ChatUI('#app', {
+  gateway: 'https://api.dr.eamer.dev/v1',
+  apiKey: 'sk_...',
+  provider: 'anthropic',
+});
+```
+
+Or use `ChatCore` for headless mode (no DOM, just state + events).
+
+[npm](https://www.npmjs.com/package/@geepers/chat) | [GitHub](https://github.com/lukeslp/geepers-chat)
+
+### PyPI: geepers-chat
+
+One command to run the full chat UI locally. Detects your API keys from environment variables, spins up a Flask server, opens the browser.
+
+```bash
+pip install geepers-chat
+export ANTHROPIC_API_KEY=sk-ant-...
+python -m geepers_chat
+```
+
+Supports 18 providers via [geepers-kernel](https://pypi.org/project/geepers-kernel/). Also works in gateway mode if you don't have provider keys.
+
+[PyPI](https://pypi.org/project/geepers-chat/) | [GitHub](https://github.com/lukeslp/geepers-chat)
+
+## Testing
+
+```bash
+pnpm check        # TypeScript type-checking
+pnpm lint         # Prettier format check
+pnpm lint:fix     # Auto-format
+pnpm run ci       # check + lint combined
+```
+
+Manual testing:
+1. Send a chat message, confirm streaming response
+2. Ask about weather in a city, confirm tool call + synthesis
+3. Switch to Research mode, ask a question, confirm streaming synthesis
+4. Check the reference panel shows tool results
+
+## License
+
+MIT
+
+## Author
+
+Luke Steuber
+[lukesteuber.com](https://lukesteuber.com) | [Bluesky](https://bsky.app/profile/lukesteuber.com)
