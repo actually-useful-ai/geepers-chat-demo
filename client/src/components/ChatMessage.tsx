@@ -26,6 +26,7 @@ import {
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
 import { formatToolResult } from "@/lib/tool-formatters";
+import { isToolError } from "@/lib/tool-service";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
@@ -35,7 +36,7 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
   const meta = getToolMeta(message.toolName || "");
   const isError =
     message.toolResults?.[0]?.status === "error" ||
-    message.content.startsWith("Error executing ");
+    isToolError(message.content);
   const colors = isError
     ? toolColorClasses("red")
     : toolColorClasses(meta.color);

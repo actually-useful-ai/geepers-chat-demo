@@ -578,6 +578,13 @@ export async function executeRemoteTool(
 }
 
 /**
+ * Check if a tool result is an error string.
+ */
+export function isToolError(result: string): boolean {
+  return result.startsWith("Error executing ");
+}
+
+/**
  * Execute a tool call — routes to builtin or remote execution.
  */
 export async function executeTool(
@@ -585,8 +592,7 @@ export async function executeTool(
   args: Record<string, unknown>
 ): Promise<string> {
   if (isBuiltinTool(name)) {
-    const result = executeBuiltinTool(name, args);
-    return result instanceof Promise ? result : result;
+    return await executeBuiltinTool(name, args);
   }
   return executeRemoteTool(name, args);
 }

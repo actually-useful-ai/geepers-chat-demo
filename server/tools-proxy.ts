@@ -905,7 +905,7 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
               depth: args?.depth,
               num_agents: args?.num_agents || 5,
             }),
-            signal: AbortSignal.timeout(STANDARD_TIMEOUT),
+            signal: AbortSignal.timeout(ORCHESTRATOR_TIMEOUT),
           }
         );
 
