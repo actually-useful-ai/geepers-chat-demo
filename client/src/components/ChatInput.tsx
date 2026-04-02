@@ -17,7 +17,12 @@ import {
 import { Button } from "@/components/ui/button";
 import { useChat } from "@/contexts/ChatContext";
 import { motion, AnimatePresence } from "framer-motion";
+import { toast } from "sonner";
 import type { DispatchMode } from "@/lib/types";
+
+const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024;
+const MAX_IMAGE_COUNT = 10;
 
 const MODE_CONFIG = {
   chat: {
@@ -110,11 +115,35 @@ export default function ChatInput() {
   };
 
   const processFiles = (files: FileList | File[]) => {
-    Array.from(files).forEach(file => {
-      if (!file.type.startsWith("image/")) return;
+    const imageFiles = Array.from(files).filter(file => {
+      if (!file.type.startsWith("image/")) {
+        toast.error(`"${file.name}" is not an image and was skipped.`);
+        return false;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        toast.error(
+          `"${file.name}" exceeds the ${MAX_FILE_SIZE_MB} MB size limit.`,
+        );
+        return false;
+      }
+      return true;
+    });
+
+    const remaining = MAX_IMAGE_COUNT - images.length;
+    if (imageFiles.length > remaining) {
+      toast.error(`Only ${MAX_IMAGE_COUNT} images can be attached at once.`);
+    }
+
+    imageFiles.slice(0, remaining).forEach(file => {
       const reader = new FileReader();
       reader.onload = () => {
-        setImages(prev => [...prev, reader.result as string]);
+        setImages(prev => {
+          if (prev.length >= MAX_IMAGE_COUNT) return prev;
+          return [...prev, reader.result as string];
+        });
+      };
+      reader.onerror = () => {
+        toast.error(`Failed to read "${file.name}".`);
       };
       reader.readAsDataURL(file);
     });
