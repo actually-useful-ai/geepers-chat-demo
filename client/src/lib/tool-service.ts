@@ -585,8 +585,7 @@ export async function executeTool(
   args: Record<string, unknown>
 ): Promise<string> {
   if (isBuiltinTool(name)) {
-    const result = executeBuiltinTool(name, args);
-    return result instanceof Promise ? result : result;
+    return await executeBuiltinTool(name, args);
   }
   return executeRemoteTool(name, args);
 }
