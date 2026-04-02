@@ -28,7 +28,6 @@ import { ollamaClient } from "@/lib/ollama-client";
 import {
   getToolSchemas,
   executeTool,
-  isToolError,
   fetchToolRegistry,
   type ToolRegistry,
   type ToolCategory,
@@ -445,9 +444,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: "SET_GENERATING", payload: true });
         dispatch({ type: "SET_ERROR", payload: null });
 
-        const abortController = new AbortController();
-        abortRef.current = abortController;
-
         // Show tool execution card
         const toolMsgId = uuidv4();
         dispatch({
@@ -469,7 +465,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
         try {
           const result = await executeTool(toolName, toolArgs);
-          const isError = isToolError(result);
+          const isError = result.startsWith("Error executing ");
           dispatch({
             type: "UPDATE_MESSAGE",
             payload: {
@@ -485,8 +481,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           });
 
           if (!isError) {
-            // Build proper message history with assistant tool_calls + tool result
-            const synthMsgs: Array<{ role: string; content: string; tool_calls?: ToolCall[]; tool_name?: string }> = [];
+            // Feed result to LLM for synthesis (non-streaming)
+            const synthMsgs: Array<{ role: string; content: string; tool_name?: string }> = [];
             const sysPrompt =
               currentConv?.systemPrompt || state.settings.systemPrompt;
             if (sysPrompt) synthMsgs.push({ role: "system", content: sysPrompt });
@@ -494,15 +490,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               if (m.role !== "system") synthMsgs.push({ role: m.role, content: m.content });
             }
             synthMsgs.push({ role: "user", content });
-            // Assistant message that "called" the tool (proper conversation flow)
-            synthMsgs.push({
-              role: "assistant",
-              content: "",
-              tool_calls: [{ function: { name: toolName, arguments: toolArgs } }] as ToolCall[],
-            });
             synthMsgs.push({ role: "tool", content: result, tool_name: toolName });
 
-            // Stream synthesis response
+            const request = ollamaClient.buildRequest(synthMsgs, state.settings);
+            // No tools — just synthesize the orchestrator output
+            const synthRes = await ollamaClient.chat(request);
+            const synthContent = synthRes?.message?.content || "";
+
             const assistantId = uuidv4();
             dispatch({
               type: "ADD_MESSAGE",
@@ -511,38 +505,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 message: {
                   id: assistantId,
                   role: "assistant",
-                  content: "",
+                  content: synthContent,
                   timestamp: Date.now(),
-                  isStreaming: true,
+                  isStreaming: false,
                   model: state.settings.defaultModel,
                 },
-              },
-            });
-
-            const request = ollamaClient.buildRequest(synthMsgs, state.settings);
-            let synthContent = "";
-            for await (const chunk of ollamaClient.streamChat(request, abortController.signal)) {
-              const text = chunk.message?.content || "";
-              if (text) {
-                synthContent += text;
-                dispatch({
-                  type: "UPDATE_MESSAGE",
-                  payload: {
-                    conversationId: convId!,
-                    messageId: assistantId,
-                    updates: { content: synthContent },
-                  },
-                });
-              }
-              if (chunk.done) break;
-            }
-
-            dispatch({
-              type: "UPDATE_MESSAGE",
-              payload: {
-                conversationId: convId!,
-                messageId: assistantId,
-                updates: { content: synthContent, isStreaming: false },
               },
             });
           }
@@ -643,12 +610,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               if (inThinking) {
                 const closeIdx = tagBuffer.indexOf("</think>");
                 if (closeIdx === -1) {
-                  // No closing tag yet — check for potential partial </think> at end
-                  const ltIdx = tagBuffer.lastIndexOf("<");
-                  if (ltIdx >= 0 && "</think>".startsWith(tagBuffer.slice(ltIdx))) {
-                    thinking += tagBuffer.slice(0, ltIdx);
-                    tagBuffer = tagBuffer.slice(ltIdx);
-                    return;
+                  // No closing tag yet — check for potential partial tag at end
+                  if (tagBuffer.length >= 8 && tagBuffer.endsWith("</think>".slice(0, tagBuffer.length - tagBuffer.lastIndexOf("<")))) {
+                    // Possible partial </think> at end — hold in buffer
+                    const ltIdx = tagBuffer.lastIndexOf("<");
+                    if (ltIdx >= 0 && "</think>".startsWith(tagBuffer.slice(ltIdx))) {
+                      thinking += tagBuffer.slice(0, ltIdx);
+                      tagBuffer = tagBuffer.slice(ltIdx);
+                      return;
+                    }
                   }
                   thinking += tagBuffer;
                   tagBuffer = "";
@@ -698,19 +668,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
             if (chunk.message?.tool_calls?.length) {
               toolCalls = [...toolCalls, ...chunk.message.tool_calls];
-              // Dispatch so UI reflects tool call collection (even without text)
-              dispatch({
-                type: "UPDATE_MESSAGE",
-                payload: {
-                  conversationId: convId!,
-                  messageId: msgId,
-                  updates: {
-                    content,
-                    toolCalls,
-                    ...(thinking ? { thinking } : {}),
-                  },
-                },
-              });
             }
 
             if (chunk.done) {
@@ -764,7 +721,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             tc.function.name,
             tc.function.arguments
           );
-          const isError = isToolError(result);
+          const isError = result.startsWith("Error executing ");
           results.push({ name: tc.function.name, result });
 
           dispatch({
