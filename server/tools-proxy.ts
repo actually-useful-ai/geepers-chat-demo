@@ -903,7 +903,8 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
             body: JSON.stringify({
               task: args?.query,
               num_agents: args?.num_agents || 5,
-              provider_name: "perplexity",
+              provider_name: "ollama",
+              model: "glm-5",
               async: true,
             }),
             signal: AbortSignal.timeout(ORCHESTRATOR_TIMEOUT),
