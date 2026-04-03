@@ -65,7 +65,7 @@ export default function SettingsPanel() {
                   Model
                 </Label>
                 <p className="text-sm font-mono font-medium text-foreground mt-0.5">
-                  Geepers
+                  {settings.defaultModel || "glm-5"}
                 </p>
               </div>
 
@@ -109,6 +109,9 @@ export default function SettingsPanel() {
                 </p>
               </div>
               <button
+                role="switch"
+                aria-checked={theme === "dark"}
+                aria-label="Dark mode"
                 onClick={toggleTheme}
                 className="relative w-14 h-8 rounded-full bg-muted border border-border transition-colors hover:bg-accent"
               >
