@@ -250,7 +250,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     ...initialState,
     conversations: stored.conversations,
     settings: stored.settings,
-    activeConversationId: stored.conversations[0]?.id || null,
+    activeConversationId: null, // Always start fresh — previous chats available in sidebar
   });
 
   const abortRef = useRef<AbortController | null>(null);
