@@ -8,9 +8,11 @@ import type {
   OllamaChatRequest,
   OllamaChatChunk,
   OllamaModel,
+  DiscoveredModel,
   ToolCall,
   AppSettings,
   ConnectionMode,
+  BackendType,
 } from "./types";
 import { OLLAMA_CLOUD_URL } from "./types";
 import { apiUrl } from "./api-base";
@@ -19,21 +21,27 @@ export class OllamaClient {
   private baseUrl: string;
   private apiKey: string;
   private connectionMode: ConnectionMode;
+  private backend: BackendType = "mlx";
+  private backendUrl: string = "http://localhost:8080";
 
   constructor() {
-    this.baseUrl = OLLAMA_CLOUD_URL;
+    this.baseUrl = "http://localhost:8080";
     this.apiKey = "";
-    this.connectionMode = "cloud";
+    this.connectionMode = "local";
   }
 
   configure(settings: {
-    baseUrl: string;
+    baseUrl?: string;
     apiKey?: string;
-    connectionMode: ConnectionMode;
+    connectionMode?: ConnectionMode;
+    backend?: BackendType;
+    backendUrl?: string;
   }) {
-    this.baseUrl = settings.baseUrl.replace(/\/$/, "");
+    if (settings.baseUrl) this.baseUrl = settings.baseUrl.replace(/\/$/, "");
     if (settings.apiKey !== undefined) this.apiKey = settings.apiKey;
-    this.connectionMode = settings.connectionMode;
+    if (settings.connectionMode) this.connectionMode = settings.connectionMode;
+    if (settings.backend) this.backend = settings.backend;
+    if (settings.backendUrl) this.backendUrl = settings.backendUrl.replace(/\/$/, "");
   }
 
   setBaseUrl(url: string) {
@@ -48,9 +56,12 @@ export class OllamaClient {
     this.connectionMode = mode;
   }
 
-  /** Build common request headers */
+  /** Build common request headers including backend routing */
   private getProxyHeaders(): Record<string, string> {
-    return { "Content-Type": "application/json" };
+    const h: Record<string, string> = { "Content-Type": "application/json" };
+    if (this.backend) h["x-backend"] = this.backend;
+    if (this.backendUrl) h["x-backend-url"] = this.backendUrl;
+    return h;
   }
 
   async listModels(): Promise<OllamaModel[]> {
@@ -66,6 +77,51 @@ export class OllamaClient {
     }
     const data = await res.json();
     return data.models || [];
+  }
+
+  async discoverModels(): Promise<DiscoveredModel[]> {
+    try {
+      const res = await fetch(apiUrl("/api/models/discover"), {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      return data.models || [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * One-shot non-streaming chat with a specific model/backend.
+   * Used for background tasks (title generation, summaries).
+   */
+  static async quickChat(
+    model: string,
+    backend: BackendType,
+    backendUrl: string,
+    messages: Array<{ role: string; content: string }>,
+    maxTokens = 100
+  ): Promise<string> {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "x-backend": backend,
+      "x-backend-url": backendUrl,
+    };
+    const res = await fetch(apiUrl("/api/ollama/chat"), {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        messages,
+        stream: false,
+        options: { num_predict: maxTokens },
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`quickChat failed: HTTP ${res.status}`);
+    const data = await res.json();
+    return data.message?.content?.trim() || "";
   }
 
   async checkConnection(): Promise<boolean> {

@@ -20,10 +20,12 @@ import type {
   GeepersConfig,
   OllamaTool,
   OllamaModel,
+  DiscoveredModel,
   ToolCall,
 } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/types";
-import { ollamaClient } from "@/lib/ollama-client";
+import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
+import { selectModel, isResearchQuery } from "@/lib/model-router";
 import {
   getToolSchemas,
   executeTool,
@@ -46,6 +48,7 @@ interface ChatState {
   referencePanelOpen: boolean;
   toolRegistry: ToolRegistry | null;
   toolSchemas: OllamaTool[];
+  discoveredModels: DiscoveredModel[];
 }
 
 const initialState: ChatState = {
@@ -61,6 +64,7 @@ const initialState: ChatState = {
   referencePanelOpen: false,
   toolRegistry: null,
   toolSchemas: [],
+  discoveredModels: [],
 };
 
 // Actions
@@ -97,7 +101,8 @@ type ChatAction =
   | { type: "TOGGLE_REFERENCE_PANEL" }
   | { type: "SET_REFERENCE_PANEL"; payload: boolean }
   | { type: "SET_TOOL_REGISTRY"; payload: ToolRegistry }
-  | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] };
+  | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] }
+  | { type: "SET_DISCOVERED_MODELS"; payload: DiscoveredModel[] };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -183,6 +188,8 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, toolRegistry: action.payload };
     case "SET_TOOL_SCHEMAS":
       return { ...state, toolSchemas: action.payload };
+    case "SET_DISCOVERED_MODELS":
+      return { ...state, discoveredModels: action.payload };
     default:
       return state;
   }
@@ -207,6 +214,7 @@ const ChatContext = createContext<ChatContextType | undefined>(undefined);
 // Storage helpers
 const STORAGE_KEY = "ollama-chat-data";
 const SETTINGS_KEY = "ollama-chat-settings";
+const SETTINGS_VERSION = 2; // Bump to invalidate stale localStorage
 
 function loadFromStorage(): {
   conversations: Conversation[];
@@ -215,9 +223,10 @@ function loadFromStorage(): {
   try {
     const convData = localStorage.getItem(STORAGE_KEY);
     const settingsData = localStorage.getItem(SETTINGS_KEY);
-    const storedSettings: Partial<AppSettings> = settingsData
-      ? JSON.parse(settingsData)
-      : {};
+    const parsed = settingsData ? JSON.parse(settingsData) : {};
+    // Invalidate stale settings that lack new fields
+    const storedSettings: Partial<AppSettings> =
+      parsed._v === SETTINGS_VERSION ? parsed : {};
     return {
       conversations: convData ? JSON.parse(convData) : [],
       settings: { ...DEFAULT_SETTINGS, ...storedSettings },
@@ -237,7 +246,7 @@ function saveConversations(conversations: Conversation[]) {
 
 function saveSettings(settings: AppSettings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, _v: SETTINGS_VERSION }));
   } catch {
     // Storage full or unavailable
   }
@@ -260,6 +269,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { conversationsRef.current = state.conversations; }, [state.conversations]);
   const activeIdRef = useRef(state.activeConversationId);
   useEffect(() => { activeIdRef.current = state.activeConversationId; }, [state.activeConversationId]);
+  const settingsRef = useRef(state.settings);
+  useEffect(() => { settingsRef.current = state.settings; }, [state.settings]);
 
   // Conversations now persist across page reloads via localStorage.
   // Use the "New Chat" button or sidebar to start fresh.
@@ -270,19 +281,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     fetch(`${import.meta.env.BASE_URL}api/config`.replace("//", "/"))
       .then(r => r.json())
       .then((config: GeepersConfig) => {
+        // Apply config-file values as defaults for fields not yet in localStorage
+        const backend = (config.ollama as Record<string, unknown>).backend as string || "mlx";
         dispatch({
           type: "SET_SETTINGS",
           payload: {
-            provider: "ollama",
-            connectionMode: config.ollama.url.includes("ollama.com")
-              ? "cloud"
-              : "local",
-            ollamaUrl: config.ollama.url,
-            defaultModel: config.ollama.model,
-            temperature: config.app.temperature,
-            topP: config.app.topP,
-            maxTokens: config.app.maxTokens,
-            systemPrompt: config.app.systemPrompt,
+            // Only set if not already configured by localStorage
+            ...(state.settings.defaultModel ? {} : { defaultModel: config.ollama.model }),
+            ...(state.settings.systemPrompt ? {} : { systemPrompt: config.app.systemPrompt }),
+            // Always sync these from config (they're the source of truth for server connection)
             enableTools: config.app.enableTools,
           },
         });
@@ -302,6 +309,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     ollamaClient.configure({
       baseUrl: state.settings.ollamaUrl,
       connectionMode: state.settings.connectionMode,
+      backend: state.settings.backend,
+      backendUrl: state.settings.backendUrl,
     });
   }, [state.settings]);
 
@@ -316,8 +325,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const refreshModels = useCallback(async () => {
     try {
-      const models = await ollamaClient.listModels();
+      // Discover models from all backends in parallel
+      const [models, discovered] = await Promise.all([
+        ollamaClient.listModels().catch(() => [] as OllamaModel[]),
+        ollamaClient.discoverModels(),
+      ]);
       dispatch({ type: "SET_MODELS", payload: models });
+      if (discovered.length > 0) {
+        dispatch({ type: "SET_DISCOVERED_MODELS", payload: discovered });
+      }
     } catch {
       dispatch({ type: "SET_MODELS", payload: [] });
     }
@@ -408,11 +424,40 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
       // Auto-title from first message
       if (!currentConv || currentConv.messages.length === 0) {
-        const title = content.slice(0, 50) + (content.length > 50 ? "..." : "");
+        // Immediate fallback title
+        const tempTitle = content.slice(0, 50) + (content.length > 50 ? "..." : "");
         dispatch({
           type: "UPDATE_CONVERSATION",
-          payload: { id: convId!, updates: { title } },
+          payload: { id: convId!, updates: { title: tempTitle } },
         });
+
+        // Smart title generation via background model (fire-and-forget)
+        const bgModel = settingsRef.current.backgroundModel;
+        if (bgModel) {
+          OllamaClient.quickChat(
+            bgModel,
+            settingsRef.current.backgroundBackend,
+            settingsRef.current.backgroundBackendUrl,
+            [
+              {
+                role: "user",
+                content: `Generate a short, descriptive title (max 6 words) for a conversation that starts with: "${content.slice(0, 200)}". Reply with ONLY the title, no quotes or punctuation.`,
+              },
+            ],
+            50
+          )
+            .then((smartTitle) => {
+              if (smartTitle && smartTitle.length < 80) {
+                dispatch({
+                  type: "UPDATE_CONVERSATION",
+                  payload: { id: convId!, updates: { title: smartTitle } },
+                });
+              }
+            })
+            .catch(() => {
+              // Keep the fallback title
+            });
+        }
       }
 
       // Create assistant message placeholder
@@ -423,7 +468,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         content: "",
         timestamp: Date.now(),
         isStreaming: true,
-        model: state.settings.defaultModel,
+        model: settingsRef.current.defaultModel,
       };
       dispatch({
         type: "ADD_MESSAGE",
@@ -505,11 +550,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 if (closeIdx === -1) {
                   // No closing tag yet — check for potential partial </think> at end
                   const ltIdx = tagBuffer.lastIndexOf("<");
-                  if (ltIdx >= 0 && "</think>".startsWith(tagBuffer.slice(ltIdx))) {
-                    thinking += tagBuffer.slice(0, ltIdx);
-                    tagBuffer = tagBuffer.slice(ltIdx);
-                    return;
+                  if (ltIdx >= 0) {
+                    const tail = tagBuffer.slice(ltIdx);
+                    if ("</think>".startsWith(tail)) {
+                      // Potential partial — hold in buffer
+                      thinking += tagBuffer.slice(0, ltIdx);
+                      tagBuffer = tail;
+                      return;
+                    }
                   }
+                  // Not a partial close tag — flush as thinking content
                   thinking += tagBuffer;
                   tagBuffer = "";
                   return;
@@ -522,11 +572,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 if (openIdx === -1) {
                   // No opening tag — check for potential partial tag at end
                   const ltIdx = tagBuffer.lastIndexOf("<");
-                  if (ltIdx >= 0 && "<think>".startsWith(tagBuffer.slice(ltIdx))) {
-                    content += tagBuffer.slice(0, ltIdx);
-                    tagBuffer = tagBuffer.slice(ltIdx);
-                    return;
+                  if (ltIdx >= 0) {
+                    const tail = tagBuffer.slice(ltIdx);
+                    if ("<think>".startsWith(tail)) {
+                      // Potential partial — hold in buffer
+                      content += tagBuffer.slice(0, ltIdx);
+                      tagBuffer = tail;
+                      return;
+                    }
                   }
+                  // Not a partial think tag — flush as content
                   content += tagBuffer;
                   tagBuffer = "";
                   return;
@@ -689,8 +744,20 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
         activeMsgId = msgId;
 
+        // Smart model routing — pick best model based on context
+        let routedModel: string | undefined;
+        if (settingsRef.current.enableSmartRouting && depth === 0) {
+          const hasImages = messages.some((m) => m.images?.length);
+          const route = selectModel(
+            { hasImages, isResearch: isResearchQuery(messages[messages.length - 1]?.content || "") },
+            state.discoveredModels,
+            settingsRef.current.defaultModel
+          );
+          if (route) routedModel = route.model;
+        }
+
         // Build request — include tools unless we've hit max depth
-        const request = ollamaClient.buildRequest(messages, state.settings);
+        const request = ollamaClient.buildRequest(messages, state.settings, routedModel);
         if (
           state.settings.enableTools &&
           currentTools.length > 0 &&

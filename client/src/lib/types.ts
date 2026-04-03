@@ -4,6 +4,7 @@
 // ============================================================
 
 export type ConnectionMode = "local" | "remote" | "cloud";
+export type BackendType = "mlx" | "ollama" | "llamacpp" | "lmstudio";
 
 export interface OllamaToolFunction {
   name: string;
@@ -87,6 +88,19 @@ export interface OllamaModel {
   };
 }
 
+export type ModelCapability = "vision" | "tools" | "reasoning" | "fast";
+
+export interface DiscoveredModel {
+  id: string;
+  name: string;
+  source: "ollama" | "mlx-server" | "hf-cache" | "lmstudio";
+  format: "ollama" | "mlx" | "gguf";
+  sizeBytes: number;
+  capabilities: ModelCapability[];
+  servingBackend: BackendType;
+  isRunning: boolean;
+}
+
 export interface OllamaChatRequest {
   model: string;
   messages: Array<{
@@ -149,6 +163,9 @@ export interface GeepersConfig {
 export interface AppSettings {
   // Provider — always 'ollama' in this fork
   provider: string;
+  // Backend — which LLM server to use
+  backend: BackendType;
+  backendUrl: string;
   // Connection (Ollama-specific)
   connectionMode: ConnectionMode;
   ollamaUrl: string;
@@ -166,15 +183,23 @@ export interface AppSettings {
   // Tool modules — which remote tool categories are enabled
   // Empty array = all enabled; populated = only those modules
   enabledToolModules: string[];
+  // Smart routing — auto-select model based on query context
+  enableSmartRouting: boolean;
+  // Background model — small model for titles, summaries, etc.
+  backgroundModel: string;
+  backgroundBackend: BackendType;
+  backgroundBackendUrl: string;
 }
 
 export const OLLAMA_CLOUD_URL = "https://ollama.com";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   provider: "ollama",
-  connectionMode: "cloud",
-  ollamaUrl: "https://ollama.com",
-  defaultModel: "glm-5",
+  backend: "mlx",
+  backendUrl: "http://localhost:8080",
+  connectionMode: "local",
+  ollamaUrl: "http://localhost:8080",
+  defaultModel: "",
   systemPrompt: "",
   temperature: 0.85,
   topP: 0.9,
@@ -182,7 +207,18 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enableTools: true,
   enableThinking: false,
   streamResponses: true,
-  enabledToolModules: [], // empty = all enabled
+  enabledToolModules: [],
+  enableSmartRouting: false,
+  backgroundModel: "",
+  backgroundBackend: "mlx",
+  backgroundBackendUrl: "http://localhost:8080",
+};
+
+export const BACKEND_DEFAULTS: Record<BackendType, { url: string; label: string; description: string }> = {
+  mlx: { url: "http://localhost:8080", label: "MLX-LM", description: "Apple Silicon native (fastest)" },
+  ollama: { url: "https://ollama.com", label: "Ollama Cloud", description: "Ollama cloud inference" },
+  llamacpp: { url: "http://localhost:8080", label: "llama.cpp", description: "Cross-platform LLM server" },
+  lmstudio: { url: "http://localhost:1234", label: "LM Studio", description: "Local model discovery & serving" },
 };
 
 // Built-in tools are now defined in tool-service.ts
