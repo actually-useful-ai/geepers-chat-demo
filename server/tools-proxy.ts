@@ -901,9 +901,9 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
             method: "POST",
             headers,
             body: JSON.stringify({
-              query: args?.query,
-              depth: args?.depth,
+              task: args?.query,
               num_agents: args?.num_agents || 5,
+              async: true,
             }),
             signal: AbortSignal.timeout(ORCHESTRATOR_TIMEOUT),
           }
