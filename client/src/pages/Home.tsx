@@ -6,8 +6,6 @@
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
-  Settings,
-  Plus,
   ChevronDown,
   PanelLeft,
   PanelRight,
@@ -311,26 +309,6 @@ export default function Home() {
             <span className="text-sm font-semibold text-foreground">
               Geepers
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 rounded-full"
-              onClick={createConversation}
-              title="New chat (Ctrl+N)"
-              aria-label="New chat"
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 rounded-full"
-              onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
-              title="Settings (Ctrl+,)"
-              aria-label="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </Button>
           </div>
 
           {/* Right: Reference panel toggle */}
@@ -345,8 +323,8 @@ export default function Home() {
                 localStorage.setItem("geepers-panels-seen", "1");
               }
             }}
-            title="References panel"
-            aria-label="References panel"
+            title="Magic Panel"
+            aria-label="Magic Panel"
           >
             <PanelRight className="w-5 h-5" />
             {panelHint && isMobile && (
