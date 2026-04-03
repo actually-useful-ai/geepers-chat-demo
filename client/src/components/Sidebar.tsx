@@ -17,6 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useChat } from "@/contexts/ChatContext";
 import { cn } from "@/lib/utils";
 import { formatToolResult } from "@/lib/tool-formatters";
+import ConnectionStatus from "@/components/ConnectionStatus";
 
 interface Props {
   onClose?: () => void;
@@ -229,6 +230,7 @@ export default function Sidebar({ onClose }: Props) {
 
       {/* Footer */}
       <div className="p-3 border-t border-sidebar-border space-y-2">
+        <ConnectionStatus />
         <Button
           variant="outline"
           className="w-full justify-start gap-2 h-10 rounded-xl text-sm font-medium"

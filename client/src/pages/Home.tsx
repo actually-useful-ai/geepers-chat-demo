@@ -27,7 +27,6 @@ import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
 import SettingsPanel from "@/components/SettingsPanel";
 import EmptyState from "@/components/EmptyState";
-import ConnectionStatus from "@/components/ConnectionStatus";
 import ReferencePanel, {
   type ReferenceItem,
 } from "@/components/ReferencePanel";
@@ -302,7 +301,6 @@ export default function Home() {
 
           {/* Center: Logo + controls */}
           <div className="flex items-center gap-2">
-            <ConnectionStatus />
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
               <img
                 src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
