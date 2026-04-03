@@ -239,52 +239,9 @@ export default function Home() {
   }, [referenceItems.length, isMobile, state.referencePanelOpen, dispatch]);
 
   return (
-    <div className="flex overflow-hidden bg-background" style={{ height: "100dvh" }}>
-      {/* Desktop Sidebar — collapsible via sidebarOpen */}
-      <AnimatePresence>
-        {state.sidebarOpen && !isMobile && (
-          <motion.div
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 288, opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
-          >
-            <div className="w-72 h-full">
-              <Sidebar
-                onClose={() =>
-                  dispatch({ type: "SET_SIDEBAR", payload: false })
-                }
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Mobile Sidebar Sheet */}
-      {isMobile && (
-        <Sheet
-          open={state.sidebarOpen}
-          onOpenChange={open =>
-            dispatch({ type: "SET_SIDEBAR", payload: open })
-          }
-        >
-          <SheetContent side="left" className="p-0 w-80">
-            <SheetTitle className="sr-only">Chat History</SheetTitle>
-            <SheetDescription className="sr-only">
-              Your conversation history
-            </SheetDescription>
-            <Sidebar
-              onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
-            />
-          </SheetContent>
-        </Sheet>
-      )}
-
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
+    <div className="flex flex-col overflow-hidden bg-background" style={{ height: "100dvh" }}>
+      {/* Top Bar — full width, always spans above all panels */}
+      <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
           {/* Left: Sidebar panel toggle */}
           <Button
             variant="ghost"
@@ -333,8 +290,52 @@ export default function Home() {
           </Button>
         </header>
 
-        {/* Chat + Settings split */}
-        <div className="flex-1 flex min-h-0">
+      {/* Content row — sidebar, chat, panels all below header */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Desktop Sidebar */}
+        <AnimatePresence>
+          {state.sidebarOpen && !isMobile && (
+            <motion.div
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 288, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
+            >
+              <div className="w-72 h-full">
+                <Sidebar
+                  onClose={() =>
+                    dispatch({ type: "SET_SIDEBAR", payload: false })
+                  }
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Mobile Sidebar Sheet */}
+        {isMobile && (
+          <Sheet
+            open={state.sidebarOpen}
+            onOpenChange={open =>
+              dispatch({ type: "SET_SIDEBAR", payload: open })
+            }
+          >
+            <SheetContent side="left" className="p-0 w-80">
+              <SheetTitle className="sr-only">Chat History</SheetTitle>
+              <SheetDescription className="sr-only">
+                Your conversation history
+              </SheetDescription>
+              <Sidebar
+                onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
+              />
+            </SheetContent>
+          </Sheet>
+        )}
+
+        {/* Main Chat Area */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="flex-1 flex min-h-0">
           {/* Messages area */}
           <div className="flex-1 flex flex-col min-w-0 relative">
             {hasMessages ? (
@@ -475,6 +476,7 @@ export default function Home() {
               </SheetContent>
             </Sheet>
           )}
+          </div>
         </div>
       </div>
     </div>
