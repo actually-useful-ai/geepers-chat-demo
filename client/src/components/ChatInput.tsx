@@ -15,8 +15,13 @@ import { Button } from "@/components/ui/button";
 import { useChat } from "@/contexts/ChatContext";
 import { motion, AnimatePresence } from "framer-motion";
 
-export default function ChatInput() {
+interface ChatInputProps {
+  onSend?: (content: string, images?: string[]) => void;
+}
+
+export default function ChatInput({ onSend }: ChatInputProps = {}) {
   const { sendMessage, stopGeneration, state, dispatch } = useChat();
+  const send = onSend || sendMessage;
   const [input, setInput] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
@@ -46,7 +51,7 @@ export default function ChatInput() {
     if (!trimmed && images.length === 0) return;
     if (isGenerating) return;
 
-    sendMessage(trimmed, images.length > 0 ? images : undefined);
+    send(trimmed, images.length > 0 ? images : undefined);
     setInput("");
     setImages([]);
     if (textareaRef.current) {

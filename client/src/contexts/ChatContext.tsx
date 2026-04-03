@@ -192,7 +192,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 interface ChatContextType {
   state: ChatState;
   dispatch: React.Dispatch<ChatAction>;
-  sendMessage: (content: string, images?: string[]) => Promise<void>;
+  sendMessage: (content: string, images?: string[], pinnedContext?: string) => Promise<void>;
   createConversation: () => string;
   deleteConversation: (id: string) => void;
   stopGeneration: () => void;
@@ -381,7 +381,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const sendMessage = useCallback(
-    async (content: string, images?: string[]) => {
+    async (content: string, images?: string[], pinnedContext?: string) => {
       if (state.isGenerating) return; // Prevent concurrent sends
 
       let convId = activeIdRef.current;
@@ -436,9 +436,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const allMessages = [...(currentConv?.messages || []), userMsg];
       const apiMessages = [];
 
-      // Add system prompt if set
-      const sysPrompt =
+      // Add system prompt (with pinned context appended if any)
+      let sysPrompt =
         currentConv?.systemPrompt || state.settings.systemPrompt;
+      if (pinnedContext) {
+        sysPrompt = (sysPrompt ? sysPrompt + "\n\n" : "") +
+          "Pinned references (the user marked these as important):\n" + pinnedContext;
+      }
       if (sysPrompt) {
         apiMessages.push({ role: "system", content: sysPrompt });
       }

@@ -108,6 +108,34 @@ export default function Home() {
   const messages = activeConversation?.messages || [];
   const hasMessages = messages.length > 0;
 
+  // Pin/dismiss state for magic panel items (resets per conversation)
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
+
+  // Reset pin/dismiss when conversation changes
+  useEffect(() => {
+    setPinnedIds(new Set());
+    setDismissedIds(new Set());
+  }, [activeConversation?.id]);
+
+  const togglePin = useCallback((id: string) => {
+    setPinnedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const dismissItem = useCallback((id: string) => {
+    setDismissedIds(prev => new Set(prev).add(id));
+    setPinnedIds(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
   // Derive reference items from conversation messages
 
   const referenceItems: ReferenceItem[] = useMemo(() => {
@@ -216,8 +244,32 @@ export default function Home() {
       }
     }
 
-    return items;
-  }, [messages]);
+    // Filter dismissed, sort pinned to top
+    return items
+      .filter(item => !dismissedIds.has(item.id))
+      .sort((a, b) => {
+        const aPinned = pinnedIds.has(a.id) ? 0 : 1;
+        const bPinned = pinnedIds.has(b.id) ? 0 : 1;
+        return aPinned - bPinned;
+      });
+  }, [messages, dismissedIds, pinnedIds]);
+
+  // Wrap sendMessage to inject pinned context into system prompt
+  const sendMessageWithPins = useCallback(
+    (content: string, images?: string[]) => {
+      let pinnedContext: string | undefined;
+      if (pinnedIds.size > 0) {
+        const pinnedItems = referenceItems.filter(item => pinnedIds.has(item.id));
+        if (pinnedItems.length > 0) {
+          pinnedContext = pinnedItems
+            .map(item => `[${item.title}]: ${item.content.slice(0, 500)}`)
+            .join("\n");
+        }
+      }
+      sendMessage(content, images, pinnedContext);
+    },
+    [sendMessage, pinnedIds, referenceItems]
+  );
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
   const hasAutoOpened = useRef(false);
@@ -351,7 +403,7 @@ export default function Home() {
                       <ChatMessage
                         message={msg}
                         isLast={i === messages.length - 1}
-                        onSuggestionClick={sendMessage}
+                        onSuggestionClick={sendMessageWithPins}
                       />
                     </div>
                   ))}
@@ -394,7 +446,7 @@ export default function Home() {
             )}
 
             {/* Input */}
-            <ChatInput />
+            <ChatInput onSend={sendMessageWithPins} />
           </div>
 
           {/* Reference Panel — Desktop */}
@@ -410,6 +462,9 @@ export default function Home() {
                 <div className="w-80 h-full">
                   <ReferencePanel
                     items={referenceItems}
+                    pinnedIds={pinnedIds}
+                    onPin={togglePin}
+                    onDismiss={dismissItem}
                     onClose={() =>
                       dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
                     }
