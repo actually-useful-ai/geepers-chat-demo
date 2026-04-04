@@ -179,7 +179,6 @@ export default function SettingsPanel() {
               )}
             </div>
 
-<<<<<<< HEAD
             <div className="space-y-3">
               {/* Model */}
               <div className="bg-muted/50 rounded-lg px-3 py-2.5">
@@ -190,34 +189,6 @@ export default function SettingsPanel() {
                   Geepers
                 </p>
               </div>
-=======
-            <div className="space-y-2">
-              {BACKENDS.map((b) => {
-                const info = BACKEND_DEFAULTS[b.value];
-                const selected = settings.backend === b.value;
-                return (
-                  <button
-                    key={b.value}
-                    onClick={() => handleBackendChange(b.value)}
-                    className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-left ${
-                      selected
-                        ? "border-primary/40 bg-primary/5"
-                        : "border-border/50 hover:border-primary/20 hover:bg-accent/20"
-                    }`}
-                  >
-                    <span className="text-lg w-6 text-center">{b.icon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-semibold ${selected ? "text-primary" : ""}`}>
-                        {info.label}
-                      </p>
-                      <p className="text-xs text-muted-foreground/60">{info.description}</p>
-                    </div>
-                    {selected && <div className="w-2 h-2 rounded-full bg-primary shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
->>>>>>> origin/master
 
             {/* Server URL */}
             <div className="mt-3">
