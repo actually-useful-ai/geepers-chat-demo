@@ -198,7 +198,7 @@ export function NasaApodRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function NewsRenderer({ data }: { data: Record<string, unknown> }) {
+export function NewsRenderer({ data }: { data: Record<string, unknown> }) {
   const articles = (data.articles || data.results || []) as Array<
     Record<string, unknown>
   >;
@@ -247,7 +247,7 @@ function NewsRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
+export function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
   // Weather data may be nested under 'current' key
   const current = (data.current ?? data) as Record<string, unknown>;
   const locData = data.location as Record<string, unknown> | string | undefined;
@@ -300,7 +300,7 @@ function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function ForecastRenderer({ data }: { data: Record<string, unknown> }) {
+export function ForecastRenderer({ data }: { data: Record<string, unknown> }) {
   // Check for forecast periods in the data
   const forecast = data.forecast ?? data.periods;
   if (!Array.isArray(forecast) || forecast.length === 0) return null;
@@ -332,7 +332,7 @@ function ForecastRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function SearchResultsRenderer({ data }: { data: Record<string, unknown> }) {
+export function SearchResultsRenderer({ data }: { data: Record<string, unknown> }) {
   const results = (data.results || data.search || []) as Array<
     Record<string, unknown>
   >;
@@ -383,7 +383,7 @@ function SearchResultsRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function StockRenderer({ data }: { data: Record<string, unknown> }) {
+export function StockRenderer({ data }: { data: Record<string, unknown> }) {
   const price = (data.price ?? data.current_price) as number;
   const change = data.change ?? data.change_percent;
   const isUp = change != null && Number(change) > 0;
@@ -408,7 +408,7 @@ function StockRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
+export function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
   const price = Number(data.price_usd);
   const change = data.change_24h_pct as number | undefined;
   const isUp = change != null && change > 0;
@@ -453,7 +453,7 @@ function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function DictionaryRenderer({ data }: { data: Record<string, unknown> }) {
+export function DictionaryRenderer({ data }: { data: Record<string, unknown> }) {
   const word = data.word as string;
   const phonetic =
     (data.phonetic as string) ||
@@ -500,7 +500,7 @@ function DictionaryRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }) {
+export function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }) {
   const rate = Number(data.rate);
   const from = data.from as string;
   const to = data.to as string;
@@ -520,7 +520,7 @@ function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function BooksRenderer({ data }: { data: Record<string, unknown> }) {
+export function BooksRenderer({ data }: { data: Record<string, unknown> }) {
   const books = (data.books || []) as Array<{
     title: string;
     author?: string | string[];
@@ -571,7 +571,7 @@ function BooksRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function GenericDataRenderer({
+export function GenericDataRenderer({
   content,
   colors,
 }: {
