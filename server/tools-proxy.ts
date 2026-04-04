@@ -357,49 +357,6 @@ const CURATED_TOOL_NAMES = new Set(CURATED_GATEWAY_TOOLS.map(t => t.name));
 const SERVER_SIDE_TOOL_NAMES = new Set(SERVER_SIDE_TOOLS.map(t => t.name));
 
 /**
- * Poll a gateway orchestration task until it completes or times out.
- */
-async function pollTaskStatus(
-  gatewayUrl: string,
-  taskId: string,
-  headers: Record<string, string>
-): Promise<unknown> {
-  const deadline = Date.now() + ORCHESTRATOR_TIMEOUT;
-
-  while (Date.now() < deadline) {
-    const statusRes = await fetch(
-      `${gatewayUrl}/v1/orchestrate/${taskId}/status`,
-      {
-        headers,
-        signal: AbortSignal.timeout(10_000),
-      }
-    );
-
-    if (!statusRes.ok) {
-      const text = await statusRes.text().catch(() => "");
-      throw new Error(`Status poll returned ${statusRes.status}: ${text}`);
-    }
-
-    const statusData = (await statusRes.json()) as Record<string, unknown>;
-
-    if (statusData.status === "complete" || statusData.status === "completed") {
-      return statusData.result ?? statusData;
-    }
-
-    if (statusData.status === "error" || statusData.status === "failed") {
-      throw new Error(
-        (statusData.error as string) || "Orchestration task failed"
-      );
-    }
-
-    // Wait before next poll
-    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL));
-  }
-
-  throw new Error("Orchestration timed out after 120s");
-}
-
-/**
  * Map WMO weather interpretation codes to descriptions.
  * https://open-meteo.com/en/docs#weathervariables
  */
@@ -463,7 +420,6 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
       const allTools = [
         ...CURATED_GATEWAY_TOOLS,
         ...SERVER_SIDE_TOOLS,
-        ...ORCHESTRATOR_TOOLS,
         ...CATALOG_TOOLS,
       ];
 
