@@ -9,6 +9,8 @@ import {
   ChevronDown,
   PanelLeft,
   PanelRight,
+  MessageSquare,
+  Hexagon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
