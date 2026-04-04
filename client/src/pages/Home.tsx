@@ -124,6 +124,18 @@ export default function Home() {
   // Brainstorm state
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
+  const { expandTile, isExpanding } = useBrainstormGeneration();
+
+  // Expand a tile via LLM and merge new nodes
+  const doExpand = useCallback(async (node: BrainstormNode, currentNodes: Record<string, BrainstormNode>) => {
+    const key = nodeKey(node.q, node.r);
+    setExpandingTileKey(key);
+    const newNodes = await expandTile(node, currentNodes);
+    setExpandingTileKey(null);
+    if (newNodes && Object.keys(newNodes).length > 0) {
+      dispatch({ type: "SET_HEX_NODES", payload: { ...currentNodes, ...newNodes } });
+    }
+  }, [expandTile, dispatch]);
 
   const handleTileTap = useCallback((node: BrainstormNode) => {
     const key = nodeKey(node.q, node.r);
@@ -131,7 +143,12 @@ export default function Home() {
     // Mark as interacted
     const updated = { ...hexNodes, [key]: { ...node, wasInteracted: true } };
     dispatch({ type: "SET_HEX_NODES", payload: updated });
-  }, [hexNodes, dispatch]);
+    // Expand on tap if not already expanded (has no children)
+    const hasChildren = Object.values(hexNodes).some(n => n.parentId === key);
+    if (!hasChildren && !isExpanding) {
+      doExpand(node, { ...hexNodes, [key]: { ...node, wasInteracted: true } });
+    }
+  }, [hexNodes, dispatch, doExpand, isExpanding]);
 
   const handleToggleTilePin = useCallback((node: BrainstormNode) => {
     const key = nodeKey(node.q, node.r);
