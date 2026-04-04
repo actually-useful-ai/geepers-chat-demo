@@ -26,6 +26,20 @@ import {
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
 import { formatToolResult } from "@/lib/tool-formatters";
+import {
+  detectResultLayout,
+  NasaApodRenderer,
+  NewsRenderer,
+  WeatherRenderer,
+  ForecastRenderer,
+  SearchResultsRenderer,
+  StockRenderer,
+  CryptoRenderer,
+  DictionaryRenderer,
+  ExchangeRateRenderer,
+  BooksRenderer,
+  GenericDataRenderer,
+} from "@/components/ReferencePanel";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
