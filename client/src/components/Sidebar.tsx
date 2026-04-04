@@ -198,21 +198,6 @@ export default function Sidebar({ onClose }: Props) {
                         {conv.model ? ` · ${conv.model}` : ""}
                       </p>
                     </div>
-<<<<<<< HEAD
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity shrink-0 hover:bg-destructive/10 hover:text-destructive"
-                      onClick={e => {
-                        e.stopPropagation();
-                        deleteConversation(conv.id);
-                      }}
-                      title="Delete chat"
-                      aria-label="Delete chat"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-=======
                     <div className="flex items-center gap-0.5 shrink-0">
                       <Button
                         variant="ghost" size="sm"
@@ -231,7 +216,6 @@ export default function Sidebar({ onClose }: Props) {
                         <Trash2 className="w-3 h-3" />
                       </Button>
                     </div>
->>>>>>> origin/master
                   </div>
                 ))}
               </div>
@@ -242,7 +226,6 @@ export default function Sidebar({ onClose }: Props) {
 
       {/* Footer — connection, new chat, settings */}
       <div className="p-3 border-t border-sidebar-border space-y-2">
-<<<<<<< HEAD
         <Button
           variant="outline"
           className="w-full justify-start gap-2 h-10 rounded-xl text-sm font-medium"
@@ -251,17 +234,6 @@ export default function Sidebar({ onClose }: Props) {
           <Plus className="w-4 h-4" />
           New Chat
         </Button>
-=======
-        <ConnectionStatus />
-        <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 justify-start gap-2 h-10 rounded-xl text-sm font-medium" onClick={handleNewChat}>
-            <Plus className="w-4 h-4" /> New Chat
-          </Button>
-          <Button variant="outline" className="h-10 w-10 p-0 rounded-xl shrink-0" onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })} title="Settings" aria-label="Settings">
-            <Settings className="w-4 h-4" />
-          </Button>
-        </div>
->>>>>>> origin/master
 
         <div className="flex items-center justify-center gap-3 pt-1">
           <a href="https://lukesteuber.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors">
