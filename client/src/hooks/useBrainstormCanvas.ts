@@ -76,23 +76,36 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
   /** Returns true if the last pointer up was a drag (not a tap). */
   const wasDrag = useCallback(() => isDragging.current, []);
 
-  const onWheel = useCallback((e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    setView(v => {
-      const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.zoom * delta));
-      // Zoom toward cursor position
-      const rect = (e.target as HTMLElement).closest?.("[data-canvas]")?.getBoundingClientRect();
-      if (!rect) return { ...v, zoom: newZoom };
-      const cx = e.clientX - rect.left - rect.width / 2;
-      const cy = e.clientY - rect.top - rect.height / 2;
-      const scale = newZoom / v.zoom;
-      return {
-        x: cx - scale * (cx - v.x),
-        y: cy - scale * (cy - v.y),
-        zoom: newZoom,
-      };
-    });
+  // Wheel zoom via ref — must be { passive: false } to allow preventDefault
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const setViewRef = useRef(setView);
+  setViewRef.current = setView;
+
+  const attachWheel = useCallback((el: HTMLDivElement | null) => {
+    canvasRef.current = el;
+  }, []);
+
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? 0.9 : 1.1;
+      setViewRef.current(v => {
+        const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.zoom * delta));
+        const rect = el.getBoundingClientRect();
+        const cx = e.clientX - rect.left - rect.width / 2;
+        const cy = e.clientY - rect.top - rect.height / 2;
+        const scale = newZoom / v.zoom;
+        return {
+          x: cx - scale * (cx - v.x),
+          y: cy - scale * (cy - v.y),
+          zoom: newZoom,
+        };
+      });
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
   }, []);
 
   const panTo = useCallback(
@@ -113,7 +126,7 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
     onPointerMove,
     onPointerUp,
     wasDrag,
-    onWheel,
+    attachWheel,
     panTo,
     resetView,
   };
