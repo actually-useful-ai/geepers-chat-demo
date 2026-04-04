@@ -7,7 +7,7 @@ import { useState, useCallback, useRef } from "react";
 import { hexDistance, nodeKey } from "@/lib/hexGrid";
 import { DIRECTIONS } from "@/lib/hexConstants";
 import type { BrainstormNode } from "@/lib/types";
-import { apiFetch } from "@/lib/api-base";
+import { apiUrl } from "@/lib/api-base";
 
 /**
  * Build weighted board context string for the LLM prompt.
@@ -87,7 +87,7 @@ export function useBrainstormGeneration() {
         const boardContext = buildBoardContext(node, allNodes);
         const parentKey = nodeKey(node.q, node.r);
 
-        const res = await apiFetch("brainstorm/expand", {
+        const res = await fetch(apiUrl("/api/brainstorm/expand"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
