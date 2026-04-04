@@ -41,22 +41,34 @@ function buildBoardContext(
     entries.push({ node, weight, distance });
   }
 
-  // Top items by weight, then distance
-  const sorted = entries
-    .filter(e => e.weight > 0 || e.distance <= 4)
+  // Always include immediate neighbors (distance 1) — these are visible and
+  // the expansion should build on them regardless of weight
+  const neighbors = entries.filter(e => e.distance <= 1);
+  const weighted = entries
+    .filter(e => e.distance > 1 && (e.weight > 0 || e.distance <= 4))
     .sort((a, b) => b.weight - a.weight || a.distance - b.distance)
-    .slice(0, maxItems);
+    .slice(0, maxItems - neighbors.length);
 
+  const sorted = [...neighbors, ...weighted];
   if (sorted.length === 0) return "";
 
-  return sorted
-    .map(({ node }) => {
+  const lines: string[] = [];
+  if (neighbors.length > 0) {
+    lines.push("Adjacent tiles (build on these):");
+    for (const { node } of neighbors) {
+      lines.push(`- [${node.type}] ${node.text}${node.description ? `: ${node.description.slice(0, 80)}` : ""}`);
+    }
+  }
+  if (weighted.length > 0) {
+    lines.push("Other important themes on the board:");
+    for (const { node } of weighted) {
       const tags: string[] = [];
       if (node.isKeyTheme) tags.push("starred");
       if (node.pinned) tags.push("pinned");
-      return `- [${node.type}] ${node.text}${tags.length ? ` (${tags.join(", ")})` : ""}`;
-    })
-    .join("\n");
+      lines.push(`- [${node.type}] ${node.text}${tags.length ? ` (${tags.join(", ")})` : ""}`);
+    }
+  }
+  return lines.join("\n");
 }
 
 interface Branch {
