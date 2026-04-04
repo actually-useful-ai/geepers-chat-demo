@@ -2,7 +2,7 @@
 // useBrainstormCanvas — Pan/zoom/touch interaction for hex grid
 // ============================================================
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect, type RefObject } from "react";
 import type { HexViewState } from "@/lib/types";
 
 const MIN_ZOOM = 0.3;
