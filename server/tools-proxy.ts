@@ -14,8 +14,6 @@ import {
 import { type GeepersConfig, sanitizeErrorDetail } from "./types.js";
 
 const STANDARD_TIMEOUT = 30_000; // 30s for regular tools
-const ORCHESTRATOR_TIMEOUT = 120_000; // 2 min for orchestrators
-const POLL_INTERVAL = 2_000; // 2s between status polls
 
 /**
  * Curated gateway tools with hand-written schemas.
