@@ -14,6 +14,8 @@ import {
 import { type GeepersConfig, sanitizeErrorDetail } from "./types.js";
 
 const STANDARD_TIMEOUT = 30_000; // 30s for regular tools
+const ORCHESTRATOR_TIMEOUT = 120_000; // 2 min for orchestrators
+const POLL_INTERVAL = 2_000; // 2s between status polls
 
 /**
  * Curated gateway tools with hand-written schemas.
@@ -352,10 +354,100 @@ const SERVER_SIDE_TOOLS = [
   },
 ];
 
+/**
+ * Orchestrator tool definitions.
+ */
+const ORCHESTRATOR_TOOLS = [
+  {
+    name: "deep_research",
+    module: "orchestration",
+    description: "Perform deep hierarchical research on a complex topic",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "The research question" },
+        depth: {
+          type: "string",
+          enum: ["quick", "standard", "deep"],
+          description: "Research depth",
+        },
+        num_agents: {
+          type: "number",
+          description: "Number of research agents to dispatch (1-10, default 5)",
+        },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "multi_search",
+    module: "orchestration",
+    description: "Search across multiple sources for diverse perspectives",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Search query" },
+        sources: {
+          type: "array",
+          items: { type: "string" },
+          description: "Source types: text, news, academic, social, technical",
+        },
+        num_agents: {
+          type: "number",
+          description: "Number of search agents to dispatch (1-10, default 5)",
+        },
+      },
+      required: ["query"],
+    },
+  },
+];
 
 /** Set of curated tool names for quick lookup */
 const CURATED_TOOL_NAMES = new Set(CURATED_GATEWAY_TOOLS.map(t => t.name));
 const SERVER_SIDE_TOOL_NAMES = new Set(SERVER_SIDE_TOOLS.map(t => t.name));
+
+/**
+ * Poll a gateway orchestration task until it completes or times out.
+ */
+async function pollTaskStatus(
+  gatewayUrl: string,
+  taskId: string,
+  headers: Record<string, string>
+): Promise<unknown> {
+  const deadline = Date.now() + ORCHESTRATOR_TIMEOUT;
+
+  while (Date.now() < deadline) {
+    const statusRes = await fetch(
+      `${gatewayUrl}/v1/orchestrate/${taskId}/status`,
+      {
+        headers,
+        signal: AbortSignal.timeout(10_000),
+      }
+    );
+
+    if (!statusRes.ok) {
+      const text = await statusRes.text().catch(() => "");
+      throw new Error(`Status poll returned ${statusRes.status}: ${text}`);
+    }
+
+    const statusData = (await statusRes.json()) as Record<string, unknown>;
+
+    if (statusData.status === "complete" || statusData.status === "completed") {
+      return statusData.result ?? statusData;
+    }
+
+    if (statusData.status === "error" || statusData.status === "failed") {
+      throw new Error(
+        (statusData.error as string) || "Orchestration task failed"
+      );
+    }
+
+    // Wait before next poll
+    await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL));
+  }
+
+  throw new Error("Orchestration timed out after 120s");
+}
 
 /**
  * Map WMO weather interpretation codes to descriptions.
@@ -421,6 +513,7 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
       const allTools = [
         ...CURATED_GATEWAY_TOOLS,
         ...SERVER_SIDE_TOOLS,
+        ...ORCHESTRATOR_TOOLS,
         ...CATALOG_TOOLS,
       ];
 
@@ -799,6 +892,77 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         "X-API-Key": gatewayKey,
         "Content-Type": "application/json",
       };
+
+      // ----- deep_research (orchestrator) -----
+      if (name === "deep_research") {
+        const startRes = await fetch(
+          `${gatewayUrl}/v1/orchestrate/dream-cascade`,
+          {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              query: args?.query,
+              depth: args?.depth,
+              num_agents: args?.num_agents || 5,
+            }),
+            signal: AbortSignal.timeout(ORCHESTRATOR_TIMEOUT),
+          }
+        );
+
+        if (!startRes.ok) {
+          const text = await startRes.text().catch(() => "");
+          console.log(
+            `[tools] ${name} failed: gateway ${startRes.status} ${Date.now() - start}ms`
+          );
+          res.status(startRes.status).json({
+            error: `Gateway returned ${startRes.status}`,
+            details: sanitizeErrorDetail(text),
+          });
+          return;
+        }
+
+        const startData = (await startRes.json()) as { task_id: string };
+        const result = await pollTaskStatus(gatewayUrl, startData.task_id, {
+          "X-API-Key": gatewayKey,
+        });
+
+        console.log(
+          `[tools] ${name} -> complete ${Date.now() - start}ms`
+        );
+        res.json(result);
+        return;
+      }
+
+      // ----- multi_search (orchestrator) -----
+      if (name === "multi_search") {
+        const response = await fetch(`${gatewayUrl}/v1/data/multi-search`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            topic: args?.query,
+            sources: args?.sources,
+            num_agents: args?.num_agents || 5,
+          }),
+          signal: AbortSignal.timeout(ORCHESTRATOR_TIMEOUT),
+        });
+
+        if (!response.ok) {
+          const text = await response.text().catch(() => "");
+          console.log(
+            `[tools] ${name} failed: gateway ${response.status} ${Date.now() - start}ms`
+          );
+          res.status(response.status).json({
+            error: `Gateway returned ${response.status}`,
+            details: sanitizeErrorDetail(text),
+          });
+          return;
+        }
+
+        const data = await response.json();
+        console.log(`[tools] ${name} -> 200 ${Date.now() - start}ms`);
+        res.json(data);
+        return;
+      }
 
       // ----- Standard tool execution -----
       const response = await fetch(`${gatewayUrl}/v1/tools/${name}`, {

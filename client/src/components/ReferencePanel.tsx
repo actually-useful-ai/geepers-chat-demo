@@ -20,7 +20,6 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
-  Pin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
@@ -974,17 +973,11 @@ function ReferenceCard({ item }: { item: ReferenceItem }) {
 
 interface ReferencePanelProps {
   items: ReferenceItem[];
-  pinnedIds?: Set<string>;
-  onPin?: (id: string) => void;
-  onDismiss?: (id: string) => void;
   onClose?: () => void;
 }
 
 export default function ReferencePanel({
   items,
-  pinnedIds,
-  onPin,
-  onDismiss,
   onClose,
 }: ReferencePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1008,13 +1001,24 @@ export default function ReferencePanel({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Magic Panel</h2>
+          <h2 className="text-sm font-semibold text-foreground">References</h2>
           {items.length > 0 && (
             <span className="text-[10px] font-medium bg-primary/10 text-primary px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
               {items.length}
             </span>
           )}
         </div>
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 rounded-full"
+            onClick={onClose}
+            aria-label="Close references panel"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        )}
       </div>
 
       {/* Scrollable card list */}
@@ -1035,39 +1039,7 @@ export default function ReferencePanel({
           <div className="space-y-2.5">
             <AnimatePresence mode="popLayout">
               {items.map(item => (
-                <div key={item.id} className="relative group">
-                  {/* Pin/dismiss controls */}
-                  <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                    {onPin && (
-                      <button
-                        onClick={() => onPin(item.id)}
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-                          pinnedIds?.has(item.id)
-                            ? "bg-primary/20 text-primary"
-                            : "bg-muted/80 text-muted-foreground hover:text-primary"
-                        }`}
-                        title={pinnedIds?.has(item.id) ? "Unpin from context" : "Pin to context"}
-                        aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
-                      >
-                        <Pin className="w-3 h-3" />
-                      </button>
-                    )}
-                    {onDismiss && (
-                      <button
-                        onClick={() => onDismiss(item.id)}
-                        className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
-                        title="Dismiss"
-                        aria-label="Dismiss from panel"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                  {pinnedIds?.has(item.id) && (
-                    <div className="absolute inset-0 rounded-xl ring-2 ring-primary/30 pointer-events-none" />
-                  )}
-                  <ReferenceCard item={item} />
-                </div>
+                <ReferenceCard key={item.id} item={item} />
               ))}
             </AnimatePresence>
           </div>

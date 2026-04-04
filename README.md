@@ -4,7 +4,7 @@ Research companion with tool calling. Ask a question, it looks things up and cit
 
 This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with GLM-5, connects to 23 tools through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
 
-**Live demo**: [dr.eamer.dev/geepers/](https://dr.eamer.dev/geepers/)
+**Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
 
 ## What it does
 

@@ -6,6 +6,8 @@
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
+  Settings,
+  Plus,
   ChevronDown,
   PanelLeft,
   PanelRight,
@@ -25,6 +27,7 @@ import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
 import SettingsPanel from "@/components/SettingsPanel";
 import EmptyState from "@/components/EmptyState";
+import ConnectionStatus from "@/components/ConnectionStatus";
 import ReferencePanel, {
   type ReferenceItem,
 } from "@/components/ReferencePanel";
@@ -107,34 +110,6 @@ export default function Home() {
 
   const messages = activeConversation?.messages || [];
   const hasMessages = messages.length > 0;
-
-  // Pin/dismiss state for magic panel items (resets per conversation)
-  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
-  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
-
-  // Reset pin/dismiss when conversation changes
-  useEffect(() => {
-    setPinnedIds(new Set());
-    setDismissedIds(new Set());
-  }, [activeConversation?.id]);
-
-  const togglePin = useCallback((id: string) => {
-    setPinnedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const dismissItem = useCallback((id: string) => {
-    setDismissedIds(prev => new Set(prev).add(id));
-    setPinnedIds(prev => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  }, []);
 
   // Derive reference items from conversation messages
 
@@ -244,32 +219,8 @@ export default function Home() {
       }
     }
 
-    // Filter dismissed, sort pinned to top
-    return items
-      .filter(item => !dismissedIds.has(item.id))
-      .sort((a, b) => {
-        const aPinned = pinnedIds.has(a.id) ? 0 : 1;
-        const bPinned = pinnedIds.has(b.id) ? 0 : 1;
-        return aPinned - bPinned;
-      });
-  }, [messages, dismissedIds, pinnedIds]);
-
-  // Wrap sendMessage to inject pinned context into system prompt
-  const sendMessageWithPins = useCallback(
-    (content: string, images?: string[]) => {
-      let pinnedContext: string | undefined;
-      if (pinnedIds.size > 0) {
-        const pinnedItems = referenceItems.filter(item => pinnedIds.has(item.id));
-        if (pinnedItems.length > 0) {
-          pinnedContext = pinnedItems
-            .map(item => `[${item.title}]: ${item.content.slice(0, 500)}`)
-            .join("\n");
-        }
-      }
-      sendMessage(content, images, pinnedContext);
-    },
-    [sendMessage, pinnedIds, referenceItems]
-  );
+    return items;
+  }, [messages]);
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
   const hasAutoOpened = useRef(false);
@@ -291,9 +242,52 @@ export default function Home() {
   }, [referenceItems.length, isMobile, state.referencePanelOpen, dispatch]);
 
   return (
-    <div className="flex flex-col overflow-hidden bg-background" style={{ height: "100dvh" }}>
-      {/* Top Bar — full width, always spans above all panels */}
-      <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
+    <div className="flex overflow-hidden bg-background" style={{ height: "100dvh" }}>
+      {/* Desktop Sidebar — collapsible via sidebarOpen */}
+      <AnimatePresence>
+        {state.sidebarOpen && !isMobile && (
+          <motion.div
+            initial={{ width: 0, opacity: 0 }}
+            animate={{ width: 288, opacity: 1 }}
+            exit={{ width: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
+          >
+            <div className="w-72 h-full">
+              <Sidebar
+                onClose={() =>
+                  dispatch({ type: "SET_SIDEBAR", payload: false })
+                }
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile Sidebar Sheet */}
+      {isMobile && (
+        <Sheet
+          open={state.sidebarOpen}
+          onOpenChange={open =>
+            dispatch({ type: "SET_SIDEBAR", payload: open })
+          }
+        >
+          <SheetContent side="left" className="p-0 w-80">
+            <SheetTitle className="sr-only">Chat History</SheetTitle>
+            <SheetDescription className="sr-only">
+              Your conversation history
+            </SheetDescription>
+            <Sidebar
+              onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
+            />
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {/* Main Chat Area */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Top Bar */}
+        <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
           {/* Left: Sidebar panel toggle */}
           <Button
             variant="ghost"
@@ -308,6 +302,7 @@ export default function Home() {
 
           {/* Center: Logo + controls */}
           <div className="flex items-center gap-2">
+            <ConnectionStatus />
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
               <img
                 src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
@@ -318,6 +313,26 @@ export default function Home() {
             <span className="text-sm font-semibold text-foreground">
               Geepers
             </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 rounded-full"
+              onClick={createConversation}
+              title="New chat (Ctrl+N)"
+              aria-label="New chat"
+            >
+              <Plus className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 rounded-full"
+              onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
+              title="Settings (Ctrl+,)"
+              aria-label="Settings"
+            >
+              <Settings className="w-4 h-4" />
+            </Button>
           </div>
 
           {/* Right: Reference panel toggle */}
@@ -332,8 +347,8 @@ export default function Home() {
                 localStorage.setItem("geepers-panels-seen", "1");
               }
             }}
-            title="Magic Panel"
-            aria-label="Magic Panel"
+            title="References panel"
+            aria-label="References panel"
           >
             <PanelRight className="w-5 h-5" />
             {panelHint && isMobile && (
@@ -342,52 +357,8 @@ export default function Home() {
           </Button>
         </header>
 
-      {/* Content row — sidebar, chat, panels all below header */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Desktop Sidebar */}
-        <AnimatePresence>
-          {state.sidebarOpen && !isMobile && (
-            <motion.div
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 288, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
-            >
-              <div className="w-72 h-full">
-                <Sidebar
-                  onClose={() =>
-                    dispatch({ type: "SET_SIDEBAR", payload: false })
-                  }
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Mobile Sidebar Sheet */}
-        {isMobile && (
-          <Sheet
-            open={state.sidebarOpen}
-            onOpenChange={open =>
-              dispatch({ type: "SET_SIDEBAR", payload: open })
-            }
-          >
-            <SheetContent side="left" className="p-0 w-80">
-              <SheetTitle className="sr-only">Chat History</SheetTitle>
-              <SheetDescription className="sr-only">
-                Your conversation history
-              </SheetDescription>
-              <Sidebar
-                onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
-              />
-            </SheetContent>
-          </Sheet>
-        )}
-
-        {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <div className="flex-1 flex min-h-0">
+        {/* Chat + Settings split */}
+        <div className="flex-1 flex min-h-0">
           {/* Messages area */}
           <div className="flex-1 flex flex-col min-w-0 relative">
             {hasMessages ? (
@@ -403,7 +374,7 @@ export default function Home() {
                       <ChatMessage
                         message={msg}
                         isLast={i === messages.length - 1}
-                        onSuggestionClick={sendMessageWithPins}
+                        onSuggestionClick={sendMessage}
                       />
                     </div>
                   ))}
@@ -446,7 +417,7 @@ export default function Home() {
             )}
 
             {/* Input */}
-            <ChatInput onSend={sendMessageWithPins} />
+            <ChatInput />
           </div>
 
           {/* Reference Panel — Desktop */}
@@ -462,9 +433,6 @@ export default function Home() {
                 <div className="w-80 h-full">
                   <ReferencePanel
                     items={referenceItems}
-                    pinnedIds={pinnedIds}
-                    onPin={togglePin}
-                    onDismiss={dismissItem}
                     onClose={() =>
                       dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
                     }
@@ -531,7 +499,6 @@ export default function Home() {
               </SheetContent>
             </Sheet>
           )}
-          </div>
         </div>
       </div>
     </div>
