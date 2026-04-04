@@ -6,8 +6,6 @@
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
-  Settings,
-  Plus,
   ChevronDown,
   PanelLeft,
   PanelRight,
@@ -27,7 +25,6 @@ import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
 import SettingsPanel from "@/components/SettingsPanel";
 import EmptyState from "@/components/EmptyState";
-import ConnectionStatus from "@/components/ConnectionStatus";
 import ReferencePanel, {
   type ReferenceItem,
 } from "@/components/ReferencePanel";
@@ -331,9 +328,8 @@ export default function Home() {
           <PanelLeft className="w-5 h-5" />
         </Button>
 
-        {/* Center: Logo + controls */}
+        {/* Center: Logo */}
         <div className="flex items-center gap-2">
-          <ConnectionStatus />
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
             <img
               src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
@@ -344,26 +340,6 @@ export default function Home() {
           <span className="text-sm font-semibold text-foreground">
             Geepers
           </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 rounded-full"
-            onClick={createConversation}
-            title="New chat (Ctrl+N)"
-            aria-label="New chat"
-          >
-            <Plus className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 w-8 p-0 rounded-full"
-            onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
-            title="Settings (Ctrl+,)"
-            aria-label="Settings"
-          >
-            <Settings className="w-4 h-4" />
-          </Button>
         </div>
 
         {/* Right: Magic panel toggle */}
