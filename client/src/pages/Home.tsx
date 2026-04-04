@@ -167,16 +167,16 @@ export default function Home() {
     if (!activeConversation) {
       createConversation();
     }
-    // Need a small delay for the conversation to be created before setting mode
+    // Defer so the new conversation exists in state before we set mode
     setTimeout(() => {
       dispatch({ type: "SET_VIEW_MODE", payload: mode });
-      if (prompt) {
-        if (mode === "grid") {
-          createRootTile(prompt);
-        } else {
-          sendMessage(prompt);
-        }
+      if (prompt && mode === "grid") {
+        createRootTile(prompt);
+      } else if (prompt && mode === "chat") {
+        sendMessage(prompt);
       }
+      // No prompt: just enter the mode — grid shows empty canvas with input,
+      // chat shows empty chat with input
     }, 0);
   }, [dispatch, sendMessage, activeConversation, createConversation, createRootTile]);
 
@@ -543,7 +543,7 @@ export default function Home() {
           <div className="flex-1 flex min-h-0">
             {/* Content area — chat messages, hex grid, or empty state */}
             <div className="flex-1 flex flex-col min-w-0 relative">
-              {!hasContent ? (
+              {!hasContent && viewMode === "chat" ? (
                 <EmptyState onModeSelect={handleModeSelect} />
               ) : viewMode === "grid" ? (
                 <>
@@ -616,7 +616,7 @@ export default function Home() {
               )}
 
               {/* Chat input — chat mode only (grid mode has its own) */}
-              {viewMode === "chat" && hasContent && (
+              {viewMode === "chat" && activeConversation && (
                 <ChatInput onSend={sendMessageWithPins} />
               )}
             </div>
