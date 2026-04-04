@@ -110,7 +110,28 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
           {!isError && data && renderer === "exchange" && <ExchangeRateRenderer data={data} />}
           {!isError && data && renderer === "books" && <BooksRenderer data={data} />}
           {!isError && data && renderer === "search" && <SearchResultsRenderer data={data} />}
-          {!isError && renderer === "generic" && <GenericDataRenderer content={message.content} colors={colors} />}
+          {!isError && renderer === "generic" && (() => {
+            const { summary, details } = formatToolResult(message.toolName || "", message.content);
+            return (
+              <>
+                {summary && (
+                  <div className="px-4 pb-2">
+                    <p className={`text-sm ${colors.text} opacity-80`}>{summary}</p>
+                  </div>
+                )}
+                {details.length > 0 && (
+                  <div className="px-4 pb-2 space-y-1">
+                    {details.slice(0, 4).map((d, i) => (
+                      <div key={i} className="flex items-start gap-2 text-xs">
+                        <span className={`font-medium ${colors.text} opacity-70 shrink-0`}>{d.label}</span>
+                        <span className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}>{d.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           {/* Error summary */}
           {isError && errorSummary && (
