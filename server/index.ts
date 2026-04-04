@@ -93,6 +93,9 @@ function validateConfig(config: GeepersConfig) {
 
 const app = express();
 
+// Trust proxy — behind Caddy reverse proxy
+app.set("trust proxy", 1);
+
 // Strip /geepers base path prefix so routes work in both dev and production.
 // In dev, Vite's proxy rewrites /geepers/api → /api before forwarding to Express.
 // In production (or behind a reverse proxy), the frontend sends /geepers/api/...

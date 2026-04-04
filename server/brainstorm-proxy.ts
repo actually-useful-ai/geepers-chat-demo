@@ -112,7 +112,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
           ],
           stream: false,
           format: "json",
-          options: { temperature: temp, num_predict: 1024 },
+          options: { temperature: temp, num_predict: 2048 },
         }),
         signal: AbortSignal.timeout(TIMEOUT),
       });
