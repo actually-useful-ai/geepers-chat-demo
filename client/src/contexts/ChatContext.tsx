@@ -105,7 +105,10 @@ type ChatAction =
   | { type: "SET_REFERENCE_PANEL"; payload: boolean }
   | { type: "SET_TOOL_REGISTRY"; payload: ToolRegistry }
   | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] }
-  | { type: "SET_DISCOVERED_MODELS"; payload: DiscoveredModel[] };
+  | { type: "SET_DISCOVERED_MODELS"; payload: DiscoveredModel[] }
+  | { type: "SET_VIEW_MODE"; payload: ViewMode }
+  | { type: "UPDATE_HEX_STATE"; payload: Partial<HexState> }
+  | { type: "SET_HEX_NODES"; payload: Record<string, BrainstormNode> };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -193,6 +196,57 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, toolSchemas: action.payload };
     case "SET_DISCOVERED_MODELS":
       return { ...state, discoveredModels: action.payload };
+    case "SET_VIEW_MODE": {
+      const activeConv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!activeConv) return state;
+      const updated = {
+        ...activeConv,
+        viewMode: action.payload,
+        hexState: activeConv.hexState || {
+          nodes: {},
+          viewState: { x: 0, y: 0, zoom: 1 },
+        },
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === updated.id ? updated : c
+        ),
+      };
+    }
+    case "UPDATE_HEX_STATE": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? { ...c, hexState: { ...c.hexState!, ...action.payload } }
+            : c
+        ),
+      };
+    }
+    case "SET_HEX_NODES": {
+      const conv2 = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv2?.hexState) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv2.id
+            ? {
+                ...c,
+                hexState: { ...c.hexState!, nodes: action.payload },
+              }
+            : c
+        ),
+      };
+    }
     default:
       return state;
   }
