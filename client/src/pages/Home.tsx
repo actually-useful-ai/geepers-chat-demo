@@ -409,6 +409,77 @@ export default function Home() {
     prevRefCountRef.current = referenceItems.length;
   }, [referenceItems.length, isMobile, state.referencePanelOpen, referenceItems]);
 
+  // Auto-generate hex grid from chat conversation (background)
+  const lastConvertedMsgCount = useRef(0);
+  useEffect(() => {
+    if (viewMode !== "chat" || !activeConversation) return;
+    const msgCount = messages.filter(m => m.role === "assistant").length;
+    // Convert after 2+ assistant messages, then re-convert every 4 more
+    if (
+      msgCount >= 2 &&
+      msgCount - lastConvertedMsgCount.current >= (lastConvertedMsgCount.current === 0 ? 2 : 4)
+    ) {
+      lastConvertedMsgCount.current = msgCount;
+      const chatMsgs = messages
+        .filter(m => m.role === "user" || m.role === "assistant")
+        .map(m => ({ role: m.role, content: m.content }));
+      convertChat(chatMsgs).then(nodes => {
+        if (nodes) {
+          dispatch({ type: "UPDATE_HEX_STATE", payload: { nodes } });
+        }
+      });
+    }
+  }, [messages, viewMode, activeConversation, convertChat, dispatch]);
+
+  // Reset convert counter on conversation change
+  useEffect(() => {
+    lastConvertedMsgCount.current = 0;
+  }, [activeConversation?.id]);
+
+  // Reflect: add thoughts to magic panel after tool results
+  const toolResultCount = useRef(0);
+  const [reflectItems, setReflectItems] = useState<ReferenceItem[]>([]);
+  useEffect(() => {
+    const currentToolResults = messages.filter(m => m.role === "tool").length;
+    if (
+      currentToolResults > toolResultCount.current &&
+      currentToolResults >= 2 &&
+      (currentToolResults - toolResultCount.current) >= 2
+    ) {
+      toolResultCount.current = currentToolResults;
+      // Build context from recent messages
+      const recentMsgs = messages.slice(-8)
+        .map(m => `${m.role}: ${m.content.slice(0, 300)}`)
+        .join("\n");
+      reflect(recentMsgs).then(thought => {
+        if (thought) {
+          setReflectItems(prev => [
+            ...prev,
+            {
+              id: `reflect-${Date.now()}`,
+              type: "thinking" as const,
+              title: "Observation",
+              content: thought,
+              timestamp: Date.now(),
+            },
+          ]);
+        }
+      });
+    }
+  }, [messages, reflect]);
+
+  // Reset reflect on conversation change
+  useEffect(() => {
+    toolResultCount.current = 0;
+    setReflectItems([]);
+  }, [activeConversation?.id]);
+
+  // Merge reflect items into referenceItems
+  const allReferenceItems = useMemo(
+    () => [...referenceItems, ...reflectItems],
+    [referenceItems, reflectItems]
+  );
+
   return (
     <div className="flex flex-col overflow-hidden bg-background" style={{ height: "100dvh" }}>
       {/* Top Bar — full width, always spans above all panels */}
@@ -599,7 +670,7 @@ export default function Home() {
                 >
                   <div className="w-80 h-full">
                     <ReferencePanel
-                      items={referenceItems}
+                      items={allReferenceItems}
                       pinnedIds={pinnedIds}
                       onPin={togglePin}
                       onDismiss={dismissItem}
