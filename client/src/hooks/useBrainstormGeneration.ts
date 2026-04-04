@@ -163,5 +163,88 @@ export function useBrainstormGeneration() {
     abortRef.current?.abort();
   }, []);
 
-  return { expandTile, isExpanding, error, cancelExpansion };
+  /** Convert chat messages to a hex grid seed (root + 6 branches). */
+  const convertChat = useCallback(
+    async (
+      messages: Array<{ role: string; content: string }>
+    ): Promise<Record<string, BrainstormNode> | null> => {
+      try {
+        const res = await fetch(apiUrl("/api/brainstorm/convert"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages }),
+        });
+        if (!res.ok) return null;
+
+        const data = (await res.json()) as {
+          root: { title: string; type?: string; description?: string };
+          branches: Array<{ title: string; type?: string; description?: string }>;
+        };
+
+        const nodes: Record<string, BrainstormNode> = {};
+
+        // Root at center
+        const rootKey = nodeKey(0, 0);
+        nodes[rootKey] = {
+          q: 0,
+          r: 0,
+          text: data.root.title,
+          description: data.root.description || "",
+          type: "root",
+          depth: 0,
+          parentId: null,
+          pinned: false,
+          isKeyTheme: true,
+          isClusterRoot: true,
+          clusterId: "main",
+        };
+
+        // Branches around root
+        for (let i = 0; i < Math.min(data.branches.length, 6); i++) {
+          const dir = DIRECTIONS[i];
+          const q = dir.q;
+          const r = dir.r;
+          const key = nodeKey(q, r);
+          const b = data.branches[i];
+          nodes[key] = {
+            q,
+            r,
+            text: b.title,
+            description: b.description || "",
+            type: (b.type as BrainstormNode["type"]) || "concept",
+            depth: 1,
+            parentId: rootKey,
+            pinned: false,
+            clusterId: "main",
+          };
+        }
+
+        return nodes;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  /** Generate a brief observation about the conversation. */
+  const reflect = useCallback(
+    async (context: string): Promise<string | null> => {
+      try {
+        const res = await fetch(apiUrl("/api/brainstorm/reflect"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ context }),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as { thought: string };
+        return data.thought || null;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  return { expandTile, isExpanding, error, cancelExpansion, convertChat, reflect };
 }
