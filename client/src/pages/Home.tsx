@@ -144,30 +144,77 @@ export default function Home() {
     dispatch({ type: "SET_HEX_NODES", payload: updated });
   }, [hexNodes, dispatch]);
 
+  // Create a root tile from a prompt string
+  const createRootTile = useCallback((prompt: string) => {
+    const root: BrainstormNode = {
+      q: 0, r: 0,
+      text: prompt.length > 30 ? prompt.slice(0, 30) + "..." : prompt,
+      description: prompt,
+      type: "root",
+      depth: 0,
+      parentId: null,
+      pinned: false,
+      isKeyTheme: true,
+      isClusterRoot: true,
+      clusterId: "main",
+    };
+    dispatch({ type: "SET_HEX_NODES", payload: { [nodeKey(0, 0)]: root } });
+    // TODO: Phase 3 — auto-expand via LLM
+  }, [dispatch]);
+
   const handleModeSelect = useCallback((mode: ViewMode, prompt?: string) => {
-    dispatch({ type: "SET_VIEW_MODE", payload: mode });
-    if (prompt) {
-      if (mode === "grid") {
-        // Create root tile from prompt
-        const root: BrainstormNode = {
-          q: 0, r: 0,
-          text: prompt.length > 30 ? prompt.slice(0, 30) + "..." : prompt,
-          description: prompt,
+    // Create conversation if none exists
+    if (!activeConversation) {
+      createConversation();
+    }
+    // Need a small delay for the conversation to be created before setting mode
+    setTimeout(() => {
+      dispatch({ type: "SET_VIEW_MODE", payload: mode });
+      if (prompt) {
+        if (mode === "grid") {
+          createRootTile(prompt);
+        } else {
+          sendMessage(prompt);
+        }
+      }
+    }, 0);
+  }, [dispatch, sendMessage, activeConversation, createConversation, createRootTile]);
+
+  // Handle input from ChatInput when in grid mode
+  const handleGridInput = useCallback((content: string, images?: string[]) => {
+    if (viewMode === "grid") {
+      const hasNodes = Object.keys(hexNodes).length > 0;
+      if (!hasNodes) {
+        // First input — create root tile
+        createRootTile(content);
+      } else {
+        // Subsequent inputs — create a new cluster root offset from existing
+        const existingKeys = Object.keys(hexNodes);
+        const maxR = Math.max(...existingKeys.map(k => {
+          const [, r] = k.split(",").map(Number);
+          return r;
+        }));
+        const newR = maxR + 3; // offset new cluster below
+        const key = nodeKey(0, newR);
+        const newRoot: BrainstormNode = {
+          q: 0, r: newR,
+          text: content.length > 30 ? content.slice(0, 30) + "..." : content,
+          description: content,
           type: "root",
           depth: 0,
           parentId: null,
           pinned: false,
           isKeyTheme: true,
           isClusterRoot: true,
-          clusterId: "main",
+          clusterId: `cluster-${Date.now()}`,
         };
-        dispatch({ type: "SET_HEX_NODES", payload: { [nodeKey(0, 0)]: root } });
+        dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodes, [key]: newRoot } });
         // TODO: Phase 3 — auto-expand via LLM
-      } else {
-        sendMessage(prompt);
       }
+    } else {
+      sendMessageWithPins(content, images);
     }
-  }, [dispatch, sendMessage]);
+  }, [viewMode, hexNodes, dispatch, sendMessageWithPins, createRootTile]);
 
   // Pin/dismiss state for magic panel items (resets per conversation)
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
@@ -512,7 +559,7 @@ export default function Home() {
                     onToggleStar={handleToggleTileStar}
                   />
                   {/* Input at bottom of grid */}
-                  <ChatInput onSend={sendMessageWithPins} />
+                  <ChatInput onSend={handleGridInput} />
                 </>
               ) : (
                 <>
