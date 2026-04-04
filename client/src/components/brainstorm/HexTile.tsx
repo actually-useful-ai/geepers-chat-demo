@@ -72,8 +72,9 @@ export default memo(function HexTile({
           ${isExpanding ? "animate-pulse" : ""}
         `}
         style={{
-          // Pointy-top hexagon clip path (matches SVG outlines)
+          // Pointy-top hexagon: top point, upper-right, lower-right, bottom point, lower-left, upper-left
           clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
+          // The aspect ratio (124:144 ≈ 0.86:1) matches pointy-top hex geometry (√3:2)
         }}
         aria-label={`${node.text} (${node.type})`}
       >
