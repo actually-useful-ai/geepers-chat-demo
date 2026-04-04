@@ -436,41 +436,45 @@ export default function Home() {
     lastConvertedMsgCount.current = 0;
   }, [activeConversation?.id]);
 
-  // Reflect: add thoughts to magic panel after tool results
+  // Reflect: add occasional observations to magic panel (max 1 per conversation)
   const toolResultCount = useRef(0);
+  const isReflecting = useRef(false);
   const [reflectItems, setReflectItems] = useState<ReferenceItem[]>([]);
   useEffect(() => {
+    if (isReflecting.current) return; // prevent concurrent calls
     const currentToolResults = messages.filter(m => m.role === "tool").length;
+    // Only fire once: after 4+ tool results, and only if we haven't reflected yet
     if (
-      currentToolResults > toolResultCount.current &&
-      currentToolResults >= 2 &&
-      (currentToolResults - toolResultCount.current) >= 2
+      currentToolResults >= 4 &&
+      toolResultCount.current < 4 &&
+      reflectItems.length === 0
     ) {
       toolResultCount.current = currentToolResults;
-      // Build context from recent messages
-      const recentMsgs = messages.slice(-8)
-        .map(m => `${m.role}: ${m.content.slice(0, 300)}`)
+      isReflecting.current = true;
+      const recentMsgs = messages.slice(-10)
+        .filter(m => m.role === "user" || m.role === "assistant")
+        .map(m => `${m.role}: ${m.content.slice(0, 400)}`)
         .join("\n");
       reflect(recentMsgs).then(thought => {
-        if (thought) {
-          setReflectItems(prev => [
-            ...prev,
-            {
-              id: `reflect-${Date.now()}`,
-              type: "thinking" as const,
-              title: "Observation",
-              content: thought,
-              timestamp: Date.now(),
-            },
-          ]);
+        isReflecting.current = false;
+        if (thought && thought.length > 20) {
+          setReflectItems([{
+            id: `reflect-${Date.now()}`,
+            type: "link" as const, // renders as a simple card, not "Thinking..."
+            title: "Observation",
+            content: thought,
+            timestamp: Date.now(),
+            metadata: { toolName: "reflect" },
+          }]);
         }
       });
     }
-  }, [messages, reflect]);
+  }, [messages, reflect, reflectItems.length]);
 
   // Reset reflect on conversation change
   useEffect(() => {
     toolResultCount.current = 0;
+    isReflecting.current = false;
     setReflectItems([]);
   }, [activeConversation?.id]);
 
