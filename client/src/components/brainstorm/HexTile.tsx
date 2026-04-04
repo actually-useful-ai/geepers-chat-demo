@@ -1,6 +1,6 @@
 // ============================================================
 // HexTile — Single hex tile on the brainstorm canvas
-// Memoized to prevent re-renders on pan/zoom
+// Pointy-top hex with clip-path, indicators + controls outside clip
 // ============================================================
 
 import { memo } from "react";
@@ -28,6 +28,9 @@ const TYPE_ICONS: Record<NodeType | "default", typeof Lightbulb> = {
   default: Lightbulb,
 };
 
+// Pointy-top hex clip path
+const HEX_CLIP = "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)";
+
 interface HexTileProps {
   node: BrainstormNode;
   x: number;
@@ -51,10 +54,11 @@ export default memo(function HexTile({
 }: HexTileProps) {
   const colors = NODE_TYPE_COLORS[node.type] || NODE_TYPE_COLORS.concept;
   const Icon = TYPE_ICONS[node.type] || TYPE_ICONS.default;
+  const hasChildren = node.wasInteracted;
 
   return (
     <div
-      className="absolute select-none"
+      className="absolute select-none group"
       style={{
         left: x,
         top: y,
@@ -62,92 +66,125 @@ export default memo(function HexTile({
         zIndex: isSelected ? 20 : 10,
       }}
     >
+      {/* Glow layer — behind the hex, gives depth */}
+      <div
+        className={`absolute inset-0 transition-all duration-300 ${
+          isSelected
+            ? "scale-[1.15] opacity-100"
+            : hasChildren
+              ? "scale-105 opacity-40"
+              : "scale-100 opacity-0 group-hover:opacity-30 group-hover:scale-105"
+        }`}
+        style={{
+          width: 124,
+          height: 144,
+          clipPath: HEX_CLIP,
+          background: isSelected
+            ? "radial-gradient(ellipse at center, rgba(251,146,60,0.4) 0%, transparent 70%)"
+            : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
+          filter: "blur(8px)",
+        }}
+      />
+
+      {/* Main hex shape */}
       <button
         onClick={() => onTap(node)}
         className={`
           relative w-[124px] h-[144px] flex flex-col items-center justify-center
-          backdrop-blur-sm transition-all duration-200 cursor-pointer group
-          ${colors.bg}
-          ${isSelected ? "scale-110 drop-shadow-lg" : "hover:scale-105 hover:drop-shadow-md"}
+          transition-all duration-200 cursor-pointer
+          ${isSelected ? "scale-110" : "hover:scale-[1.06]"}
           ${isExpanding ? "animate-pulse" : ""}
         `}
-        style={{
-          // Pointy-top hexagon: top point, upper-right, lower-right, bottom point, lower-left, upper-left
-          clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
-          // The aspect ratio (124:144 ≈ 0.86:1) matches pointy-top hex geometry (√3:2)
-        }}
+        style={{ clipPath: HEX_CLIP }}
         aria-label={`${node.text} (${node.type})`}
       >
-        {/* Type icon */}
-        <Icon className={`w-4 h-4 mb-1 ${colors.icon} opacity-60`} />
+        {/* Background fill */}
+        <div className={`absolute inset-0 ${colors.bg} backdrop-blur-sm`} />
 
-        {/* Title */}
-        <span
-          className={`text-[11px] font-semibold leading-tight text-center px-2 line-clamp-2 ${colors.text}`}
-        >
-          {node.text}
-        </span>
+        {/* Inner border highlight — gives the raised look */}
+        <div
+          className="absolute inset-[2px] opacity-20"
+          style={{
+            clipPath: HEX_CLIP,
+            background: "linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 50%, rgba(0,0,0,0.15) 100%)",
+          }}
+        />
+
+        {/* Content */}
+        <div className="relative z-10 flex flex-col items-center justify-center px-3">
+          <Icon className={`w-4 h-4 mb-1.5 ${colors.icon} opacity-70`} />
+          <span
+            className={`text-[11px] font-semibold leading-tight text-center line-clamp-3 ${colors.text}`}
+          >
+            {node.text}
+          </span>
+        </div>
 
         {/* Loading spinner overlay */}
         {isExpanding && (
-          <div className="absolute inset-0 flex items-center justify-center rounded-[1.75rem] bg-black/30">
-            <Loader2 className="w-5 h-5 text-white animate-spin" />
+          <div
+            className="absolute inset-0 flex items-center justify-center bg-black/40"
+            style={{ clipPath: HEX_CLIP }}
+          >
+            <Loader2 className="w-6 h-6 text-white animate-spin" />
           </div>
         )}
+      </button>
 
-        {/* Indicators — top right */}
-        <div className="absolute -top-1 -right-1 flex gap-0.5">
+      {/* Status indicators — OUTSIDE the clip, top-right of the hex */}
+      {(node.isKeyTheme || node.pinned) && (
+        <div className="absolute -top-1 right-1 flex gap-0.5 z-20">
           {node.isKeyTheme && (
-            <span className="w-5 h-5 rounded-full bg-amber-500/90 flex items-center justify-center">
+            <span className="w-5 h-5 rounded-full bg-amber-500 shadow-md shadow-amber-500/40 flex items-center justify-center">
               <Star className="w-3 h-3 text-white" />
             </span>
           )}
           {node.pinned && (
-            <span className="w-5 h-5 rounded-full bg-primary/90 flex items-center justify-center">
+            <span className="w-5 h-5 rounded-full bg-primary shadow-md shadow-primary/40 flex items-center justify-center">
               <Pin className="w-3 h-3 text-white" />
             </span>
           )}
         </div>
+      )}
 
-        {/* Hover controls */}
-        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={e => {
-              e.stopPropagation();
-              onToggleStar(node);
-            }}
-            className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-              node.isKeyTheme
-                ? "bg-amber-500/80 text-white"
-                : "bg-muted/90 text-muted-foreground hover:bg-amber-500/60 hover:text-white"
-            }`}
-            title={node.isKeyTheme ? "Unstar" : "Star as key theme"}
-            aria-label={node.isKeyTheme ? "Unstar" : "Star"}
-          >
-            <Star className="w-3 h-3" />
-          </button>
-          <button
-            onClick={e => {
-              e.stopPropagation();
-              onTogglePin(node);
-            }}
-            className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-              node.pinned
-                ? "bg-primary/80 text-white"
-                : "bg-muted/90 text-muted-foreground hover:bg-primary/60 hover:text-white"
-            }`}
-            title={node.pinned ? "Unpin" : "Pin to Magic Panel"}
-            aria-label={node.pinned ? "Unpin" : "Pin"}
-          >
-            <Pin className="w-3 h-3" />
-          </button>
-        </div>
-      </button>
+      {/* Hover action buttons — OUTSIDE the clip, below the hex */}
+      <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200 z-20">
+        <button
+          onClick={e => {
+            e.stopPropagation();
+            onToggleStar(node);
+          }}
+          className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
+            node.isKeyTheme
+              ? "bg-amber-500 text-white shadow-amber-500/30 scale-100"
+              : "bg-card/95 border border-border text-muted-foreground hover:bg-amber-500 hover:text-white hover:border-amber-500 hover:shadow-amber-500/30"
+          }`}
+          title={node.isKeyTheme ? "Unstar" : "Star as key theme"}
+          aria-label={node.isKeyTheme ? "Unstar" : "Star"}
+        >
+          <Star className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={e => {
+            e.stopPropagation();
+            onTogglePin(node);
+          }}
+          className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
+            node.pinned
+              ? "bg-primary text-white shadow-primary/30 scale-100"
+              : "bg-card/95 border border-border text-muted-foreground hover:bg-primary hover:text-white hover:border-primary hover:shadow-primary/30"
+          }`}
+          title={node.pinned ? "Unpin" : "Pin to Magic Panel"}
+          aria-label={node.pinned ? "Unpin" : "Pin"}
+        >
+          <Pin className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
-      {/* Description tooltip on hover */}
+      {/* Description tooltip — appears below on hover */}
       {node.description && (
-        <div className="absolute top-full mt-1 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-30">
-          <div className="bg-popover/95 backdrop-blur-sm border border-border rounded-lg px-3 py-2 text-xs text-popover-foreground max-w-48 shadow-lg">
+        <div className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-30">
+          <div className="bg-popover/95 backdrop-blur-md border border-border rounded-lg px-3 py-2 text-[11px] text-popover-foreground max-w-52 shadow-xl leading-relaxed">
             {node.description}
           </div>
         </div>
