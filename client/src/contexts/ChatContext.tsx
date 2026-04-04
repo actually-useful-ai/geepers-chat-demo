@@ -183,11 +183,6 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, toolRegistry: action.payload };
     case "SET_TOOL_SCHEMAS":
       return { ...state, toolSchemas: action.payload };
-    case "SET_DISPATCH":
-      return {
-        ...state,
-        dispatchConfig: { ...state.dispatchConfig, ...action.payload },
-      };
     default:
       return state;
   }
