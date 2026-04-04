@@ -497,30 +497,45 @@ export default function Home() {
         {/* Main Chat Area */}
         <div className="flex-1 flex flex-col min-w-0">
           <div className="flex-1 flex min-h-0">
-            {/* Messages area */}
+            {/* Content area — chat messages, hex grid, or empty state */}
             <div className="flex-1 flex flex-col min-w-0 relative">
-              {hasMessages ? (
-                <div
-                  ref={chatContainerRef}
-                  className="flex-1 overflow-y-auto chat-scroll"
-                  onTouchStart={handleTouchStart}
-                  onTouchEnd={handleTouchEnd}
-                >
-                  <div className="py-4">
-                    {messages.map((msg, i) => (
-                      <div key={msg.id} className="group">
-                        <ChatMessage
-                          message={msg}
-                          isLast={i === messages.length - 1}
-                          onSuggestionClick={sendMessageWithPins}
-                        />
-                      </div>
-                    ))}
-                    <div ref={messagesEndRef} />
-                  </div>
-                </div>
+              {!hasContent ? (
+                <EmptyState onModeSelect={handleModeSelect} />
+              ) : viewMode === "grid" ? (
+                <>
+                  <BrainstormCanvas
+                    nodes={hexNodes}
+                    selectedKey={selectedTileKey}
+                    expandingKey={expandingTileKey}
+                    onTileTap={handleTileTap}
+                    onTogglePin={handleToggleTilePin}
+                    onToggleStar={handleToggleTileStar}
+                  />
+                  {/* Input at bottom of grid */}
+                  <ChatInput onSend={sendMessageWithPins} />
+                </>
               ) : (
-                <EmptyState />
+                <>
+                  <div
+                    ref={chatContainerRef}
+                    className="flex-1 overflow-y-auto chat-scroll"
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
+                  >
+                    <div className="py-4">
+                      {messages.map((msg, i) => (
+                        <div key={msg.id} className="group">
+                          <ChatMessage
+                            message={msg}
+                            isLast={i === messages.length - 1}
+                            onSuggestionClick={sendMessageWithPins}
+                          />
+                        </div>
+                      ))}
+                      <div ref={messagesEndRef} />
+                    </div>
+                  </div>
+                </>
               )}
 
               {/* Scroll to bottom button */}
