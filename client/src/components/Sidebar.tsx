@@ -12,10 +12,12 @@ import {
   ExternalLink,
   Download,
   Pencil,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useChat } from "@/contexts/ChatContext";
+import ConnectionStatus from "@/components/ConnectionStatus";
 import { cn } from "@/lib/utils";
 import { formatToolResult } from "@/lib/tool-formatters";
 
@@ -226,14 +228,26 @@ export default function Sidebar({ onClose }: Props) {
 
       {/* Footer — connection, new chat, settings */}
       <div className="p-3 border-t border-sidebar-border space-y-2">
-        <Button
-          variant="outline"
-          className="w-full justify-start gap-2 h-10 rounded-xl text-sm font-medium"
-          onClick={handleNewChat}
-        >
-          <Plus className="w-4 h-4" />
-          New Chat
-        </Button>
+        <ConnectionStatus />
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            className="flex-1 justify-start gap-2 h-10 rounded-xl text-sm font-medium"
+            onClick={handleNewChat}
+          >
+            <Plus className="w-4 h-4" />
+            New Chat
+          </Button>
+          <Button
+            variant="outline"
+            className="h-10 w-10 p-0 rounded-xl shrink-0"
+            onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
+            title="Settings"
+            aria-label="Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </Button>
+        </div>
 
         <div className="flex items-center justify-center gap-3 pt-1">
           <a href="https://lukesteuber.com" target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors">
