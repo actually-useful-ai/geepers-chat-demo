@@ -341,6 +341,39 @@ export default function Home() {
     [sendMessage, pinnedIds, referenceItems]
   );
 
+  // Handle input from ChatInput — routes to grid tile creation or chat
+  const handleGridInput = useCallback((content: string, images?: string[]) => {
+    if (viewMode === "grid") {
+      const hasNodes = Object.keys(hexNodes).length > 0;
+      if (!hasNodes) {
+        createRootTile(content);
+      } else {
+        // New cluster root offset below existing nodes
+        const maxR = Math.max(...Object.keys(hexNodes).map(k => {
+          const [, r] = k.split(",").map(Number);
+          return r;
+        }));
+        const newR = maxR + 3;
+        const key = nodeKey(0, newR);
+        const newRoot: BrainstormNode = {
+          q: 0, r: newR,
+          text: content.length > 30 ? content.slice(0, 30) + "..." : content,
+          description: content,
+          type: "root",
+          depth: 0,
+          parentId: null,
+          pinned: false,
+          isKeyTheme: true,
+          isClusterRoot: true,
+          clusterId: `cluster-${Date.now()}`,
+        };
+        dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodes, [key]: newRoot } });
+      }
+    } else {
+      sendMessageWithPins(content, images);
+    }
+  }, [viewMode, hexNodes, dispatch, sendMessageWithPins, createRootTile]);
+
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
   const hasAutoOpened = useRef(false);
   useEffect(() => {
