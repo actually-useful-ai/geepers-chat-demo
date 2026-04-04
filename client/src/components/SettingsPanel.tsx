@@ -189,6 +189,7 @@ export default function SettingsPanel() {
                   Geepers
                 </p>
               </div>
+            </div>
 
             {/* Server URL */}
             <div className="mt-3">
