@@ -116,6 +116,58 @@ export default function Home() {
 
   const messages = activeConversation?.messages || [];
   const hasMessages = messages.length > 0;
+  const viewMode: ViewMode = activeConversation?.viewMode || "chat";
+  const hexNodes = activeConversation?.hexState?.nodes || {};
+  const hasContent = hasMessages || Object.keys(hexNodes).length > 0;
+
+  // Brainstorm state
+  const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
+  const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
+
+  const handleTileTap = useCallback((node: BrainstormNode) => {
+    const key = nodeKey(node.q, node.r);
+    setSelectedTileKey(prev => (prev === key ? null : key));
+    // Mark as interacted
+    const updated = { ...hexNodes, [key]: { ...node, wasInteracted: true } };
+    dispatch({ type: "SET_HEX_NODES", payload: updated });
+  }, [hexNodes, dispatch]);
+
+  const handleToggleTilePin = useCallback((node: BrainstormNode) => {
+    const key = nodeKey(node.q, node.r);
+    const updated = { ...hexNodes, [key]: { ...node, pinned: !node.pinned } };
+    dispatch({ type: "SET_HEX_NODES", payload: updated });
+  }, [hexNodes, dispatch]);
+
+  const handleToggleTileStar = useCallback((node: BrainstormNode) => {
+    const key = nodeKey(node.q, node.r);
+    const updated = { ...hexNodes, [key]: { ...node, isKeyTheme: !node.isKeyTheme } };
+    dispatch({ type: "SET_HEX_NODES", payload: updated });
+  }, [hexNodes, dispatch]);
+
+  const handleModeSelect = useCallback((mode: ViewMode, prompt?: string) => {
+    dispatch({ type: "SET_VIEW_MODE", payload: mode });
+    if (prompt) {
+      if (mode === "grid") {
+        // Create root tile from prompt
+        const root: BrainstormNode = {
+          q: 0, r: 0,
+          text: prompt.length > 30 ? prompt.slice(0, 30) + "..." : prompt,
+          description: prompt,
+          type: "root",
+          depth: 0,
+          parentId: null,
+          pinned: false,
+          isKeyTheme: true,
+          isClusterRoot: true,
+          clusterId: "main",
+        };
+        dispatch({ type: "SET_HEX_NODES", payload: { [nodeKey(0, 0)]: root } });
+        // TODO: Phase 3 — auto-expand via LLM
+      } else {
+        sendMessage(prompt);
+      }
+    }
+  }, [dispatch, sendMessage]);
 
   // Pin/dismiss state for magic panel items (resets per conversation)
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
