@@ -12,6 +12,7 @@ import { registerOllamaProxy } from "./ollama-proxy.js";
 import { registerToolsProxy } from "./tools-proxy.js";
 import { registerCatalogRoutes } from "./catalog-routes.js";
 import { registerDiscoveryRoutes } from "./model-discovery.js";
+import { registerBrainstormProxy } from "./brainstorm-proxy.js";
 import { type GeepersConfig, coerceAppConfig } from "./types.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -158,6 +159,10 @@ registerToolsProxy(app, config);
 
 // API catalog routes (search, proxy)
 registerCatalogRoutes(app, config);
+
+// Brainstorm routes (hex tile expansion, chat-to-grid conversion)
+registerBrainstormProxy(app, config);
+app.use("/api/brainstorm", chatLimiter);
 
 // Static files — SPA fallback
 const publicDir = resolve(__dirname, "..", "dist", "public");
