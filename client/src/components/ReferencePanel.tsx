@@ -27,6 +27,7 @@ import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 import {
   extractSummary,
   extractImageFromResult,
+  formatToolResult,
 } from "@/lib/tool-formatters";
 
 // ---- Reference Item Types ----
