@@ -21,9 +21,8 @@ import type {
   OllamaTool,
   OllamaModel,
   ToolCall,
-  DispatchConfig,
 } from "@/lib/types";
-import { DEFAULT_SETTINGS, DEFAULT_DISPATCH } from "@/lib/types";
+import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient } from "@/lib/ollama-client";
 import {
   getToolSchemas,
