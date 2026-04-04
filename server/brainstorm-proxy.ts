@@ -7,6 +7,8 @@ import type { Express, Request, Response } from "express";
 import type { GeepersConfig } from "./types.js";
 
 const TIMEOUT = 30_000;
+// Fast model for brainstorm — lighter than the main chat model
+const BRAINSTORM_MODEL = "gemini-3-flash-preview";
 
 const OLLAMA_CLOUD_URL = "https://ollama.com";
 
@@ -31,7 +33,7 @@ function resolveOllama(config: GeepersConfig): {
   if (apiKey) {
     headers["Authorization"] = `Bearer ${apiKey}`;
   }
-  return { baseUrl, headers, model: config.ollama.model || "glm-5" };
+  return { baseUrl, headers, model: BRAINSTORM_MODEL };
 }
 
 /** Strip markdown fences and extract JSON from LLM response. */
