@@ -177,7 +177,7 @@ export default function Home() {
     dispatch({ type: "SET_HEX_NODES", payload: updated });
   }, [hexNodes, dispatch]);
 
-  // Create a root tile from a prompt string and auto-expand it
+  // Create a root tile from a prompt string and queue auto-expansion
   const createRootTile = useCallback((prompt: string, atQ = 0, atR = 0, clusterId = "main") => {
     const key = nodeKey(atQ, atR);
     const root: BrainstormNode = {
@@ -192,11 +192,10 @@ export default function Home() {
       isClusterRoot: true,
       clusterId,
     };
-    const updated = { ...hexNodes, [key]: root };
-    dispatch({ type: "SET_HEX_NODES", payload: updated });
-    // Auto-expand the root tile
-    doExpand(root, updated);
-  }, [dispatch, hexNodes, doExpand]);
+    dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodes, [key]: root } });
+    // Queue expansion — effect will pick it up after state updates
+    setPendingExpandKey(key);
+  }, [dispatch, hexNodes]);
 
   const handleModeSelect = useCallback((mode: ViewMode, prompt?: string) => {
     // Create conversation if none exists
@@ -260,31 +259,8 @@ export default function Home() {
         });
       }
 
-      // Tool calls from assistant messages (skip utility tools)
-      if (msg.role === "assistant" && msg.toolCalls?.length) {
-        for (const tc of msg.toolCalls) {
-          if (HIDDEN_UTILITY_TOOLS.has(tc.function.name)) continue;
-          const toolLabel = tc.function.name
-            .replace(/_/g, " ")
-            .replace(/^(get|search|fetch)\s/, "");
-          items.push({
-            id: `toolcall-${msg.id}-${tc.function.name}`,
-            type: "tool_call",
-            title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
-            content: Object.entries(tc.function.arguments)
-              .filter(([, v]) => v != null && v !== "")
-              .map(([k, v]) => `${k}: ${String(v)}`)
-              .join(", "),
-            timestamp: msg.timestamp,
-            metadata: {
-              toolName: tc.function.name,
-              status: msg.isStreaming ? "running" : "success",
-            },
-          });
-        }
-      }
-
-      // Tool result messages (skip utility tools)
+      // Tool result messages (skip utility tools) — we skip tool_call entries
+      // to avoid duplicates; the tool_result has the actual data
       if (msg.role === "tool" && msg.toolName) {
         if (HIDDEN_UTILITY_TOOLS.has(msg.toolName)) continue;
         const toolLabel = msg.toolName
