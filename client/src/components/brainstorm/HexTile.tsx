@@ -65,13 +65,14 @@ export default memo(function HexTile({
       <button
         onClick={() => onTap(node)}
         className={`
-          relative w-[120px] h-[104px] flex flex-col items-center justify-center
+          relative w-[124px] h-[144px] flex flex-col items-center justify-center
           backdrop-blur-sm transition-all duration-200 cursor-pointer group
           ${colors.bg}
           ${isSelected ? "scale-110 drop-shadow-lg" : "hover:scale-105 hover:drop-shadow-md"}
           ${isExpanding ? "animate-pulse" : ""}
         `}
         style={{
+          // Pointy-top hexagon clip path (matches SVG outlines)
           clipPath: "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)",
         }}
         aria-label={`${node.text} (${node.type})`}
