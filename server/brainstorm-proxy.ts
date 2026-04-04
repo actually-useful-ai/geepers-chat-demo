@@ -240,4 +240,54 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
       res.status(500).json({ error: msg });
     }
   });
+
+  // -----------------------------------------------------------------------
+  // POST /api/brainstorm/reflect — generate a brief observation about the conversation
+  // -----------------------------------------------------------------------
+  app.post("/api/brainstorm/reflect", async (req: Request, res: Response) => {
+    const start = Date.now();
+    try {
+      const { context } = req.body as { context: string };
+
+      if (!context) {
+        res.status(400).json({ error: "No context provided" });
+        return;
+      }
+
+      const { baseUrl, headers, model } = resolveOllama(config);
+
+      const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          messages: [
+            {
+              role: "system",
+              content:
+                "You are a thoughtful research companion. Given recent conversation context, generate ONE brief observation — a connection between ideas, a follow-up question worth exploring, or a pattern you notice. Keep it to 1-2 sentences. Be specific and insightful, not generic. Return only the observation text, no JSON.",
+            },
+            { role: "user", content: context },
+          ],
+          stream: false,
+          options: { temperature: 0.9, num_predict: 150 },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+
+      if (!ollamaRes.ok) {
+        res.status(ollamaRes.status).json({ error: `LLM returned ${ollamaRes.status}` });
+        return;
+      }
+
+      const data = (await ollamaRes.json()) as { message?: { content?: string } };
+      const thought = (data.message?.content || "").trim();
+
+      console.log(`[brainstorm] reflect -> "${thought.slice(0, 60)}..." ${Date.now() - start}ms`);
+      res.json({ thought });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Reflection failed";
+      res.status(500).json({ error: msg });
+    }
+  });
 }
