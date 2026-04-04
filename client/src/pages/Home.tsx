@@ -30,6 +30,7 @@ import EmptyState from "@/components/EmptyState";
 import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
 import { nodeKey } from "@/lib/hexGrid";
+import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel, {
   type ReferenceItem,
 } from "@/components/ReferencePanel";
