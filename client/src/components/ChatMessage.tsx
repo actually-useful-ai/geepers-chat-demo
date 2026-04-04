@@ -152,35 +152,7 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             return null;
           })()}
 
-          {/* Expandable raw data (hide for errors — nothing useful to show) */}
-          {!isError && <div className="px-4 pb-2">
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className={`flex items-center gap-1 text-[11px] ${colors.text} opacity-50 hover:opacity-80 transition-opacity`}
-            >
-              {expanded ? (
-                <ChevronUp className="w-3 h-3" />
-              ) : (
-                <ChevronDown className="w-3 h-3" />
-              )}
-              {expanded ? "Hide" : "Show"} raw data
-            </button>
-            <AnimatePresence>
-              {expanded && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="overflow-hidden"
-                >
-                  <pre className="mt-1.5 bg-white/60 dark:bg-black/20 rounded-lg px-3 py-2 whitespace-pre-wrap font-mono text-[11px] text-foreground/60 break-all leading-relaxed max-h-48 overflow-y-auto chat-scroll">
-                    {message.content}
-                  </pre>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>}
+          {/* Raw data is now in the Magic Panel — not shown in chat */}
         </div>
       </div>
     </motion.div>
