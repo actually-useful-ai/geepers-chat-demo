@@ -168,24 +168,6 @@ export interface AppSettings {
   enabledToolModules: string[];
 }
 
-// --- Dispatch modes ---
-
-export type DispatchMode = "chat" | "research" | "search";
-
-export interface DispatchConfig {
-  mode: DispatchMode;
-  agentCount: number; // 1-5
-  researchDepth: "quick" | "standard" | "deep";
-  searchSources: string[]; // e.g. ["text","news","academic","social","technical"]
-}
-
-export const DEFAULT_DISPATCH: DispatchConfig = {
-  mode: "chat",
-  agentCount: 3,
-  researchDepth: "standard",
-  searchSources: [],
-};
-
 export const OLLAMA_CLOUD_URL = "https://ollama.com";
 
 export const DEFAULT_SETTINGS: AppSettings = {
