@@ -192,7 +192,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 interface ChatContextType {
   state: ChatState;
   dispatch: React.Dispatch<ChatAction>;
-  sendMessage: (content: string, images?: string[]) => Promise<void>;
+  sendMessage: (content: string, images?: string[], pinnedContext?: string) => Promise<void>;
   createConversation: () => string;
   deleteConversation: (id: string) => void;
   stopGeneration: () => void;
