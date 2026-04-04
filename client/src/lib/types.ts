@@ -233,11 +233,11 @@ export const OLLAMA_CLOUD_URL = "https://ollama.com";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   provider: "ollama",
-  backend: "mlx",
-  backendUrl: "http://localhost:8080",
-  connectionMode: "local",
-  ollamaUrl: "http://localhost:8080",
-  defaultModel: "",
+  backend: "ollama",
+  backendUrl: "https://ollama.com",
+  connectionMode: "cloud",
+  ollamaUrl: "https://ollama.com",
+  defaultModel: "glm-5",
   systemPrompt: "",
   temperature: 0.85,
   topP: 0.9,
@@ -247,9 +247,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   streamResponses: true,
   enabledToolModules: [],
   enableSmartRouting: false,
-  backgroundModel: "",
-  backgroundBackend: "mlx",
-  backgroundBackendUrl: "http://localhost:8080",
+  backgroundModel: "glm-5",
+  backgroundBackend: "ollama",
+  backgroundBackendUrl: "https://ollama.com",
 };
 
 export const BACKEND_DEFAULTS: Record<BackendType, { url: string; label: string; description: string }> = {
