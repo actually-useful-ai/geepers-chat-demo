@@ -162,10 +162,11 @@ export default function Home() {
     dispatch({ type: "SET_HEX_NODES", payload: updated });
   }, [hexNodes, dispatch]);
 
-  // Create a root tile from a prompt string
-  const createRootTile = useCallback((prompt: string) => {
+  // Create a root tile from a prompt string and auto-expand it
+  const createRootTile = useCallback((prompt: string, atQ = 0, atR = 0, clusterId = "main") => {
+    const key = nodeKey(atQ, atR);
     const root: BrainstormNode = {
-      q: 0, r: 0,
+      q: atQ, r: atR,
       text: prompt.length > 30 ? prompt.slice(0, 30) + "..." : prompt,
       description: prompt,
       type: "root",
@@ -174,11 +175,13 @@ export default function Home() {
       pinned: false,
       isKeyTheme: true,
       isClusterRoot: true,
-      clusterId: "main",
+      clusterId,
     };
-    dispatch({ type: "SET_HEX_NODES", payload: { [nodeKey(0, 0)]: root } });
-    // TODO: Phase 3 — auto-expand via LLM
-  }, [dispatch]);
+    const updated = { ...hexNodes, [key]: root };
+    dispatch({ type: "SET_HEX_NODES", payload: updated });
+    // Auto-expand the root tile
+    doExpand(root, updated);
+  }, [dispatch, hexNodes, doExpand]);
 
   const handleModeSelect = useCallback((mode: ViewMode, prompt?: string) => {
     // Create conversation if none exists
@@ -366,26 +369,12 @@ export default function Home() {
       if (!hasNodes) {
         createRootTile(content);
       } else {
-        // New cluster root offset below existing nodes
+        // New cluster root offset from existing nodes
         const maxR = Math.max(...Object.keys(hexNodes).map(k => {
           const [, r] = k.split(",").map(Number);
           return r;
         }));
-        const newR = maxR + 3;
-        const key = nodeKey(0, newR);
-        const newRoot: BrainstormNode = {
-          q: 0, r: newR,
-          text: content.length > 30 ? content.slice(0, 30) + "..." : content,
-          description: content,
-          type: "root",
-          depth: 0,
-          parentId: null,
-          pinned: false,
-          isKeyTheme: true,
-          isClusterRoot: true,
-          clusterId: `cluster-${Date.now()}`,
-        };
-        dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodes, [key]: newRoot } });
+        createRootTile(content, 0, maxR + 4, `cluster-${Date.now()}`);
       }
     } else {
       sendMessageWithPins(content, images);
