@@ -806,7 +806,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       state.conversations,
       state.settings,
       state.toolSchemas,
-      state.dispatchConfig,
       createConversation,
     ]
   );
