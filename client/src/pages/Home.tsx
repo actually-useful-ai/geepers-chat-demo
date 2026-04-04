@@ -1,7 +1,7 @@
 // ============================================================
 // Home — Main chat page layout
 // Design: Warm Companion — clean, responsive chat layout
-// Geepers Chat Demo — simplified header (no provider/model dropdowns)
+// Header spans full width; sidebar + chat + panels in content row below
 // ============================================================
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
@@ -115,8 +115,35 @@ export default function Home() {
   const messages = activeConversation?.messages || [];
   const hasMessages = messages.length > 0;
 
-  // Derive reference items from conversation messages
+  // Pin/dismiss state for magic panel items (resets per conversation)
+  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
+  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
 
+  // Reset pin/dismiss when conversation changes
+  useEffect(() => {
+    setPinnedIds(new Set());
+    setDismissedIds(new Set());
+  }, [activeConversation?.id]);
+
+  const togglePin = useCallback((id: string) => {
+    setPinnedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const dismissItem = useCallback((id: string) => {
+    setDismissedIds(prev => new Set(prev).add(id));
+    setPinnedIds(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  // Derive reference items from conversation messages
   const referenceItems: ReferenceItem[] = useMemo(() => {
     const items: ReferenceItem[] = [];
 
@@ -181,7 +208,6 @@ export default function Home() {
       if (msg.role === "assistant" && !msg.isStreaming && msg.content) {
         const urls = extractUrls(msg.content);
         for (const url of urls.slice(0, 5)) {
-          // Check if image
           if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(url)) {
             items.push({
               id: `image-${msg.id}-${url}`,
@@ -223,8 +249,32 @@ export default function Home() {
       }
     }
 
-    return items;
-  }, [messages]);
+    // Filter dismissed, sort pinned to top
+    return items
+      .filter(item => !dismissedIds.has(item.id))
+      .sort((a, b) => {
+        const aPinned = pinnedIds.has(a.id) ? 0 : 1;
+        const bPinned = pinnedIds.has(b.id) ? 0 : 1;
+        return aPinned - bPinned;
+      });
+  }, [messages, dismissedIds, pinnedIds]);
+
+  // Wrap sendMessage to inject pinned context into system prompt
+  const sendMessageWithPins = useCallback(
+    (content: string, images?: string[]) => {
+      let pinnedContext: string | undefined;
+      if (pinnedIds.size > 0) {
+        const pinnedItems = referenceItems.filter(item => pinnedIds.has(item.id));
+        if (pinnedItems.length > 0) {
+          pinnedContext = pinnedItems
+            .map(item => `[${item.title}]: ${item.content.slice(0, 500)}`)
+            .join("\n");
+        }
+      }
+      sendMessage(content, images, pinnedContext);
+    },
+    [sendMessage, pinnedIds, referenceItems]
+  );
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
   const hasAutoOpened = useRef(false);
@@ -263,263 +313,271 @@ export default function Home() {
   }, [referenceItems.length, isMobile, state.referencePanelOpen, referenceItems]);
 
   return (
-    <div className="flex overflow-hidden bg-background" style={{ height: "100dvh" }}>
-      {/* Desktop Sidebar — collapsible via sidebarOpen */}
-      <AnimatePresence>
-        {state.sidebarOpen && !isMobile && (
-          <motion.div
-            initial={{ width: 0, opacity: 0 }}
-            animate={{ width: 288, opacity: 1 }}
-            exit={{ width: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
-          >
-            <div className="w-72 h-full">
-              <Sidebar
-                onClose={() =>
-                  dispatch({ type: "SET_SIDEBAR", payload: false })
-                }
-              />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Mobile Sidebar Sheet */}
-      {isMobile && (
-        <Sheet
-          open={state.sidebarOpen}
-          onOpenChange={open =>
-            dispatch({ type: "SET_SIDEBAR", payload: open })
-          }
+    <div className="flex flex-col overflow-hidden bg-background" style={{ height: "100dvh" }}>
+      {/* Top Bar — full width, always spans above all panels */}
+      <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
+        {/* Left: Sidebar panel toggle */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`h-9 w-9 p-0 rounded-full ${state.sidebarOpen ? "bg-accent" : ""}`}
+          onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
+          title="Chat history"
+          aria-label="Chat history"
         >
-          <SheetContent side="left" className="p-0 w-80">
-            <SheetTitle className="sr-only">Chat History</SheetTitle>
-            <SheetDescription className="sr-only">
-              Your conversation history
-            </SheetDescription>
-            <Sidebar
-              onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
+          <PanelLeft className="w-5 h-5" />
+        </Button>
+
+        {/* Center: Logo + controls */}
+        <div className="flex items-center gap-2">
+          <ConnectionStatus />
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+            <img
+              src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
+              alt="Geepers"
+              className="w-5 h-5"
             />
-          </SheetContent>
-        </Sheet>
-      )}
-
-      {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
-        <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
-          {/* Left: Sidebar panel toggle */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`h-9 w-9 p-0 rounded-full ${state.sidebarOpen ? "bg-accent" : ""}`}
-            onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
-            title="Chat history"
-            aria-label="Chat history"
-          >
-            <PanelLeft className="w-5 h-5" />
-          </Button>
-
-          {/* Center: Logo + controls */}
-          <div className="flex items-center gap-2">
-            <ConnectionStatus />
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
-              <img
-                src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
-                alt="Geepers"
-                className="w-5 h-5"
-              />
-            </div>
-            <span className="text-sm font-semibold text-foreground">
-              Geepers
-            </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 rounded-full"
-              onClick={createConversation}
-              title="New chat (Ctrl+N)"
-              aria-label="New chat"
-            >
-              <Plus className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 rounded-full"
-              onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
-              title="Settings (Ctrl+,)"
-              aria-label="Settings"
-            >
-              <Settings className="w-4 h-4" />
-            </Button>
           </div>
-
-          {/* Right: Reference panel toggle */}
+          <span className="text-sm font-semibold text-foreground">
+            Geepers
+          </span>
           <Button
             variant="ghost"
             size="sm"
-            className={`h-9 w-9 p-0 rounded-full relative ${state.referencePanelOpen ? "bg-accent" : ""}`}
-            onClick={() => {
-              dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
-              if (panelHint) {
-                setPanelHint(false);
-                localStorage.setItem("geepers-panels-seen", "1");
-              }
-            }}
-            title="References panel"
-            aria-label="References panel"
+            className="h-8 w-8 p-0 rounded-full"
+            onClick={createConversation}
+            title="New chat (Ctrl+N)"
+            aria-label="New chat"
           >
-            <PanelRight className="w-5 h-5" />
-            {panelHint && isMobile && (
-              <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-            )}
+            <Plus className="w-4 h-4" />
           </Button>
-        </header>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-8 w-8 p-0 rounded-full"
+            onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
+            title="Settings (Ctrl+,)"
+            aria-label="Settings"
+          >
+            <Settings className="w-4 h-4" />
+          </Button>
+        </div>
 
-        {/* Chat + Settings split */}
-        <div className="flex-1 flex min-h-0">
-          {/* Messages area */}
-          <div className="flex-1 flex flex-col min-w-0 relative">
-            {hasMessages ? (
-              <div
-                ref={chatContainerRef}
-                className="flex-1 overflow-y-auto chat-scroll"
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-              >
-                <div className="py-4">
-                  {messages.map((msg, i) => (
-                    <div key={msg.id} className="group">
-                      <ChatMessage
-                        message={msg}
-                        isLast={i === messages.length - 1}
-                        onSuggestionClick={sendMessage}
-                      />
-                    </div>
-                  ))}
-                  <div ref={messagesEndRef} />
-                </div>
+        {/* Right: Magic panel toggle */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`h-9 w-9 p-0 rounded-full relative ${state.referencePanelOpen ? "bg-accent" : ""}`}
+          onClick={() => {
+            dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
+            if (panelHint) {
+              setPanelHint(false);
+              localStorage.setItem("geepers-panels-seen", "1");
+            }
+          }}
+          title="Magic Panel"
+          aria-label="Magic Panel"
+        >
+          <PanelRight className="w-5 h-5" />
+          {panelHint && isMobile && (
+            <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+          )}
+        </Button>
+      </header>
+
+      {/* Content row — sidebar, chat, panels all below header */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        {/* Desktop Sidebar */}
+        <AnimatePresence>
+          {state.sidebarOpen && !isMobile && (
+            <motion.div
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 288, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
+            >
+              <div className="w-72 h-full">
+                <Sidebar
+                  onClose={() =>
+                    dispatch({ type: "SET_SIDEBAR", payload: false })
+                  }
+                />
               </div>
-            ) : (
-              <EmptyState />
-            )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-            {/* Scroll to bottom button */}
-            <AnimatePresence>
-              {showScrollDown && hasMessages && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 10 }}
-                  className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10"
+        {/* Mobile Sidebar Sheet */}
+        {isMobile && (
+          <Sheet
+            open={state.sidebarOpen}
+            onOpenChange={open =>
+              dispatch({ type: "SET_SIDEBAR", payload: open })
+            }
+          >
+            <SheetContent side="left" className="p-0 w-80">
+              <SheetTitle className="sr-only">Chat History</SheetTitle>
+              <SheetDescription className="sr-only">
+                Your conversation history
+              </SheetDescription>
+              <Sidebar
+                onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
+              />
+            </SheetContent>
+          </Sheet>
+        )}
+
+        {/* Main Chat Area */}
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="flex-1 flex min-h-0">
+            {/* Messages area */}
+            <div className="flex-1 flex flex-col min-w-0 relative">
+              {hasMessages ? (
+                <div
+                  ref={chatContainerRef}
+                  className="flex-1 overflow-y-auto chat-scroll"
+                  onTouchStart={handleTouchStart}
+                  onTouchEnd={handleTouchEnd}
                 >
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={scrollToBottom}
-                    className="rounded-full shadow-md bg-card h-8 px-3 gap-1"
+                  <div className="py-4">
+                    {messages.map((msg, i) => (
+                      <div key={msg.id} className="group">
+                        <ChatMessage
+                          message={msg}
+                          isLast={i === messages.length - 1}
+                          onSuggestionClick={sendMessageWithPins}
+                        />
+                      </div>
+                    ))}
+                    <div ref={messagesEndRef} />
+                  </div>
+                </div>
+              ) : (
+                <EmptyState />
+              )}
+
+              {/* Scroll to bottom button */}
+              <AnimatePresence>
+                {showScrollDown && hasMessages && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 10 }}
+                    className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10"
                   >
-                    <ChevronDown className="w-3.5 h-3.5" />
-                    <span className="text-xs">Scroll down</span>
-                  </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={scrollToBottom}
+                      className="rounded-full shadow-md bg-card h-8 px-3 gap-1"
+                    >
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span className="text-xs">Scroll down</span>
+                    </Button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Error banner */}
+              {state.error && (
+                <div className="px-4 py-2 bg-destructive/10 border-t border-destructive/20">
+                  <p className="text-sm text-destructive text-center max-w-3xl mx-auto">
+                    {state.error}
+                  </p>
+                </div>
+              )}
+
+              {/* Input */}
+              <ChatInput onSend={sendMessageWithPins} />
+            </div>
+
+            {/* Magic Panel — Desktop */}
+            <AnimatePresence>
+              {state.referencePanelOpen && !isMobile && (
+                <motion.div
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: 320, opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="shrink-0 overflow-hidden border-l border-border"
+                >
+                  <div className="w-80 h-full">
+                    <ReferencePanel
+                      items={referenceItems}
+                      pinnedIds={pinnedIds}
+                      onPin={togglePin}
+                      onDismiss={dismissItem}
+                      onClose={() =>
+                        dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
+                      }
+                    />
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
 
-            {/* Error banner */}
-            {state.error && (
-              <div className="px-4 py-2 bg-destructive/10 border-t border-destructive/20">
-                <p className="text-sm text-destructive text-center max-w-3xl mx-auto">
-                  {state.error}
-                </p>
-              </div>
-            )}
-
-            {/* Input */}
-            <ChatInput />
-          </div>
-
-          {/* Reference Panel — Desktop */}
-          <AnimatePresence>
-            {state.referencePanelOpen && !isMobile && (
-              <motion.div
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 320, opacity: 1 }}
-                exit={{ width: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="shrink-0 overflow-hidden border-l border-border"
+            {/* Magic Panel — Mobile Sheet */}
+            {isMobile && (
+              <Sheet
+                open={state.referencePanelOpen}
+                onOpenChange={open =>
+                  dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
+                }
               >
-                <div className="w-80 h-full">
+                <SheetContent side="right" className="p-0 w-full sm:w-96">
+                  <SheetTitle className="sr-only">Magic Panel</SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Tool results and references from this conversation
+                  </SheetDescription>
                   <ReferencePanel
                     items={referenceItems}
+                    pinnedIds={pinnedIds}
+                    onPin={togglePin}
+                    onDismiss={dismissItem}
                     onClose={() =>
                       dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
                     }
                   />
-                </div>
-              </motion.div>
+                </SheetContent>
+              </Sheet>
             )}
-          </AnimatePresence>
 
-          {/* Reference Panel — Mobile Sheet */}
-          {isMobile && (
-            <Sheet
-              open={state.referencePanelOpen}
-              onOpenChange={open =>
-                dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
-              }
-            >
-              <SheetContent side="right" className="p-0 w-[calc(100vw-3rem)] sm:w-96">
-                <SheetTitle className="sr-only">References</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Tool results and references from this conversation
-                </SheetDescription>
-                <ReferencePanel
-                  items={referenceItems}
-                  onClose={() =>
-                    dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
-                  }
-                />
-              </SheetContent>
-            </Sheet>
-          )}
+            {/* Settings Panel — Desktop */}
+            <AnimatePresence>
+              {state.settingsOpen && !isMobile && (
+                <motion.div
+                  initial={{ width: 0, opacity: 0 }}
+                  animate={{ width: 320, opacity: 1 }}
+                  exit={{ width: 0, opacity: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="shrink-0 overflow-hidden border-l border-border"
+                >
+                  <div className="w-80 h-full">
+                    <SettingsPanel />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
-          {/* Settings Panel — Desktop */}
-          <AnimatePresence>
-            {state.settingsOpen && !isMobile && (
-              <motion.div
-                initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 320, opacity: 1 }}
-                exit={{ width: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="shrink-0 overflow-hidden border-l border-border"
+            {/* Settings Panel — Mobile Sheet */}
+            {isMobile && (
+              <Sheet
+                open={state.settingsOpen}
+                onOpenChange={open =>
+                  dispatch({ type: "SET_SETTINGS_OPEN", payload: open })
+                }
               >
-                <div className="w-80 h-full">
+                <SheetContent side="right" className="p-0 w-full sm:w-96">
+                  <SheetTitle className="sr-only">Settings</SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Configure your chat settings
+                  </SheetDescription>
                   <SettingsPanel />
-                </div>
-              </motion.div>
+                </SheetContent>
+              </Sheet>
             )}
-          </AnimatePresence>
-
-          {/* Settings Panel — Mobile Sheet */}
-          {isMobile && (
-            <Sheet
-              open={state.settingsOpen}
-              onOpenChange={open =>
-                dispatch({ type: "SET_SETTINGS_OPEN", payload: open })
-              }
-            >
-              <SheetContent side="right" className="p-0 w-[calc(100vw-3rem)] sm:w-96">
-                <SheetTitle className="sr-only">Settings</SheetTitle>
-                <SheetDescription className="sr-only">
-                  Configure your chat settings
-                </SheetDescription>
-                <SettingsPanel />
-              </SheetContent>
-            </Sheet>
-          )}
+          </div>
         </div>
       </div>
 
@@ -536,7 +594,7 @@ export default function Home() {
               setPeekItem(null);
               dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
             }}
-            aria-label="Open references panel"
+            aria-label="Open magic panel"
           >
             {(() => {
               const toolName = peekItem.metadata?.toolName || "";
