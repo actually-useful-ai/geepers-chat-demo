@@ -246,8 +246,8 @@ export default function Home() {
     const items: ReferenceItem[] = [];
 
     for (const msg of messages) {
-      // Thinking blocks from assistant messages (only when thinking display is enabled)
-      if (msg.role === "assistant" && msg.thinking && state.settings.enableThinking) {
+      // Thinking blocks from assistant messages → always show in Magic Panel
+      if (msg.role === "assistant" && msg.thinking) {
         items.push({
           id: `thinking-${msg.id}`,
           type: "thinking",

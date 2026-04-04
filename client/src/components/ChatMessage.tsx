@@ -356,37 +356,7 @@ export default function ChatMessage({
           )}
         </div>
 
-        {/* Thinking block */}
-        {isAssistant && message.thinking && (
-          <div className="mb-2 w-full max-w-lg">
-            <button
-              onClick={() => setThinkingExpanded(!thinkingExpanded)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-1 group"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-primary/60 thinking-pulse" />
-              <span className="group-hover:underline">
-                {thinkingExpanded ? "Hide" : "Show"} thinking process
-              </span>
-              {thinkingExpanded ? (
-                <ChevronUp className="w-3 h-3" />
-              ) : (
-                <ChevronDown className="w-3 h-3" />
-              )}
-            </button>
-            {thinkingExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="bg-purple-50/50 dark:bg-purple-950/20 rounded-xl px-4 py-3 text-xs text-muted-foreground border border-purple-100/50 dark:border-purple-800/30 max-h-64 overflow-y-auto chat-scroll"
-              >
-                <pre className="whitespace-pre-wrap font-mono leading-relaxed">
-                  {message.thinking}
-                </pre>
-              </motion.div>
-            )}
-          </div>
-        )}
+        {/* Thinking blocks now render only in the Magic Panel */}
 
         {/* Tool calls display — color-coded cards */}
         {isAssistant &&
