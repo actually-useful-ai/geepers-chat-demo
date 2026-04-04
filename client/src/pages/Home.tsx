@@ -123,19 +123,35 @@ export default function Home() {
 
   // Brainstorm state
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
+  const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
-  const { expandTile, isExpanding } = useBrainstormGeneration();
+  const { expandTile } = useBrainstormGeneration();
 
-  // Expand a tile via LLM and merge new nodes
-  const doExpand = useCallback(async (node: BrainstormNode, currentNodes: Record<string, BrainstormNode>) => {
-    const key = nodeKey(node.q, node.r);
-    setExpandingTileKey(key);
-    const newNodes = await expandTile(node, currentNodes);
-    setExpandingTileKey(null);
-    if (newNodes && Object.keys(newNodes).length > 0) {
-      dispatch({ type: "SET_HEX_NODES", payload: { ...currentNodes, ...newNodes } });
-    }
-  }, [expandTile, dispatch]);
+  // Ref to always have latest hex nodes (avoids stale closures)
+  const hexNodesRef = useRef(hexNodes);
+  useEffect(() => { hexNodesRef.current = hexNodes; }, [hexNodes]);
+
+  // Effect-driven expansion — fires when pendingExpandKey is set
+  useEffect(() => {
+    if (!pendingExpandKey) return;
+    const nodes = hexNodesRef.current;
+    const node = nodes[pendingExpandKey];
+    if (!node) { setPendingExpandKey(null); return; }
+
+    // Check if already has children
+    const hasChildren = Object.values(nodes).some(n => n.parentId === pendingExpandKey);
+    if (hasChildren) { setPendingExpandKey(null); return; }
+
+    setExpandingTileKey(pendingExpandKey);
+    setPendingExpandKey(null);
+
+    expandTile(node, nodes).then(newNodes => {
+      setExpandingTileKey(null);
+      if (newNodes && Object.keys(newNodes).length > 0) {
+        dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodesRef.current, ...newNodes } });
+      }
+    });
+  }, [pendingExpandKey, expandTile, dispatch]);
 
   const handleTileTap = useCallback((node: BrainstormNode) => {
     const key = nodeKey(node.q, node.r);
@@ -143,12 +159,11 @@ export default function Home() {
     // Mark as interacted
     const updated = { ...hexNodes, [key]: { ...node, wasInteracted: true } };
     dispatch({ type: "SET_HEX_NODES", payload: updated });
-    // Expand on tap if not already expanded (has no children)
-    const hasChildren = Object.values(hexNodes).some(n => n.parentId === key);
-    if (!hasChildren && !isExpanding) {
-      doExpand(node, { ...hexNodes, [key]: { ...node, wasInteracted: true } });
+    // Queue expansion (effect handles it after state settles)
+    if (!expandingTileKey) {
+      setPendingExpandKey(key);
     }
-  }, [hexNodes, dispatch, doExpand, isExpanding]);
+  }, [hexNodes, dispatch, expandingTileKey]);
 
   const handleToggleTilePin = useCallback((node: BrainstormNode) => {
     const key = nodeKey(node.q, node.r);
