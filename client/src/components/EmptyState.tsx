@@ -107,6 +107,13 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
   const [selectedMode, setSelectedMode] = useState<ViewMode | null>(null);
 
   const handleModeSelect = (mode: ViewMode) => {
+    if (selectedMode === mode) {
+      // Double-tap: enter mode immediately (no prompt)
+      if (onModeSelect) {
+        onModeSelect(mode);
+      }
+      return;
+    }
     setSelectedMode(mode);
   };
 
@@ -241,6 +248,19 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
                 </motion.button>
               ))}
             </div>
+
+            {/* Blank canvas option for brainstorm */}
+            {selectedMode === "grid" && (
+              <motion.button
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.25 }}
+                onClick={() => onModeSelect?.("grid")}
+                className="mt-3 text-xs text-muted-foreground hover:text-primary transition-colors"
+              >
+                or start with a blank canvas
+              </motion.button>
+            )}
           </motion.div>
         )}
 
