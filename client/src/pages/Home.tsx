@@ -245,6 +245,23 @@ export default function Home() {
     }
   }, [referenceItems.length, isMobile, state.referencePanelOpen, dispatch]);
 
+  // Mobile peek: when new reference items arrive while panel is closed, show a brief peek card
+  useEffect(() => {
+    if (
+      isMobile &&
+      !state.referencePanelOpen &&
+      referenceItems.length > prevRefCountRef.current &&
+      referenceItems.length > 0
+    ) {
+      const latest = referenceItems[referenceItems.length - 1];
+      setPeekItem(latest);
+      const timer = setTimeout(() => setPeekItem(null), 2000);
+      prevRefCountRef.current = referenceItems.length;
+      return () => clearTimeout(timer);
+    }
+    prevRefCountRef.current = referenceItems.length;
+  }, [referenceItems.length, isMobile, state.referencePanelOpen, referenceItems]);
+
   return (
     <div className="flex overflow-hidden bg-background" style={{ height: "100dvh" }}>
       {/* Desktop Sidebar — collapsible via sidebarOpen */}
@@ -505,6 +522,44 @@ export default function Home() {
           )}
         </div>
       </div>
+
+      {/* Mobile peek card — slides in from right when new reference items arrive */}
+      <AnimatePresence>
+        {peekItem && isMobile && (
+          <motion.button
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "110%" }}
+            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+            className="fixed right-0 top-1/3 z-40 flex items-center gap-2 pl-3 pr-2 py-2.5 rounded-l-xl bg-card border border-r-0 border-border shadow-lg max-w-[200px]"
+            onClick={() => {
+              setPeekItem(null);
+              dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
+            }}
+            aria-label="Open references panel"
+          >
+            {(() => {
+              const toolName = peekItem.metadata?.toolName || "";
+              const meta = getToolMeta(toolName);
+              const colors = toolColorClasses(meta.color);
+              const Icon = peekItem.type === "thinking" ? null : meta.icon;
+              return (
+                <>
+                  {Icon && (
+                    <div className={`w-6 h-6 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}>
+                      <Icon className="w-3.5 h-3.5" />
+                    </div>
+                  )}
+                  <span className="text-xs font-medium text-foreground truncate">
+                    {peekItem.title}
+                  </span>
+                  <PanelRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                </>
+              );
+            })()}
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -483,7 +483,7 @@ export default function ChatMessage({
 
         {/* Actions bar for assistant messages */}
         {isAssistant && !message.isStreaming && message.content && (
-          <div className="flex items-center gap-0.5 mt-2 opacity-0 group-hover:opacity-100 hover:!opacity-100 transition-opacity duration-200">
+          <div className="flex items-center gap-0.5 mt-2 md:opacity-0 md:group-hover:opacity-100 md:hover:!opacity-100 transition-opacity duration-200">
             <Button
               variant="ghost"
               size="sm"
