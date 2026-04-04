@@ -147,7 +147,7 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
 
 // ---- Smart result renderers by data shape ----
 
-function NasaApodRenderer({ data }: { data: Record<string, unknown> }) {
+export function NasaApodRenderer({ data }: { data: Record<string, unknown> }) {
   const imageUrl = (data.hdurl || data.url) as string;
   const isVideo = data.media_type === "video";
 
@@ -618,7 +618,7 @@ function GenericDataRenderer({
 }
 
 /** Pick the best renderer for a tool result based on data shape */
-function detectResultLayout(
+export function detectResultLayout(
   toolName: string,
   content: string
 ): {
