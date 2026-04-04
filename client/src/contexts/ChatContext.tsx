@@ -22,6 +22,9 @@ import type {
   OllamaModel,
   DiscoveredModel,
   ToolCall,
+  ViewMode,
+  HexState,
+  BrainstormNode,
 } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";

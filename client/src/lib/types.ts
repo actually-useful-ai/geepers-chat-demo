@@ -62,6 +62,42 @@ export interface ChatMessage {
   };
 }
 
+export type ViewMode = "chat" | "grid";
+
+export type NodeType =
+  | "root"
+  | "concept"
+  | "action"
+  | "technical"
+  | "question"
+  | "risk";
+
+export interface BrainstormNode {
+  q: number;
+  r: number;
+  text: string;
+  description?: string;
+  type: NodeType;
+  depth: number;
+  parentId?: string | null; // "q,r" format
+  pinned: boolean;
+  isKeyTheme?: boolean;
+  wasInteracted?: boolean;
+  clusterId?: string;
+  isClusterRoot?: boolean;
+}
+
+export interface HexViewState {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface HexState {
+  nodes: Record<string, BrainstormNode>;
+  viewState: HexViewState;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -70,6 +106,8 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   systemPrompt?: string;
+  viewMode?: ViewMode;
+  hexState?: HexState;
 }
 
 export interface OllamaModel {
