@@ -46,7 +46,6 @@ interface ChatState {
   referencePanelOpen: boolean;
   toolRegistry: ToolRegistry | null;
   toolSchemas: OllamaTool[];
-  dispatchConfig: DispatchConfig;
 }
 
 const initialState: ChatState = {
@@ -62,7 +61,6 @@ const initialState: ChatState = {
   referencePanelOpen: false,
   toolRegistry: null,
   toolSchemas: [],
-  dispatchConfig: DEFAULT_DISPATCH,
 };
 
 // Actions
@@ -99,8 +97,7 @@ type ChatAction =
   | { type: "TOGGLE_REFERENCE_PANEL" }
   | { type: "SET_REFERENCE_PANEL"; payload: boolean }
   | { type: "SET_TOOL_REGISTRY"; payload: ToolRegistry }
-  | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] }
-  | { type: "SET_DISPATCH"; payload: Partial<DispatchConfig> };
+  | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
