@@ -45,7 +45,7 @@ export default function BrainstormCanvas({
     onPointerDown,
     onPointerMove,
     onPointerUp,
-    onWheel,
+    attachWheel,
     resetView,
   } = useBrainstormCanvas();
 
@@ -110,13 +110,12 @@ export default function BrainstormCanvas({
 
   return (
     <div
-      ref={containerRef}
+      ref={(el) => { (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el; attachWheel(el); }}
       data-canvas
       className="relative flex-1 overflow-hidden bg-background cursor-grab active:cursor-grabbing touch-none"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={handlePointerUp}
-      onWheel={onWheel}
     >
       {/* Subtle grid dots background */}
       <div
