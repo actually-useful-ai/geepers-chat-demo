@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
+  Pin,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
