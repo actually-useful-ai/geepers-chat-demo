@@ -11,6 +11,7 @@ import { fileURLToPath } from "url";
 import { registerOllamaProxy } from "./ollama-proxy.js";
 import { registerToolsProxy } from "./tools-proxy.js";
 import { registerCatalogRoutes } from "./catalog-routes.js";
+import { registerDiscoveryRoutes } from "./model-discovery.js";
 import { type GeepersConfig, coerceAppConfig } from "./types.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -52,6 +53,8 @@ function loadConfig(): GeepersConfig {
     config.ollama.keyId = process.env.OLLAMA_KEY_ID;
   if (process.env.OLLAMA_KEY_SECRET)
     config.ollama.keySecret = process.env.OLLAMA_KEY_SECRET;
+  if (process.env.OLLAMA_BACKEND)
+    config.ollama.backend = process.env.OLLAMA_BACKEND as "ollama" | "mlx";
 
   if (process.env.GATEWAY_URL || process.env.GATEWAY_KEY) {
     if (!config.api)
@@ -88,6 +91,18 @@ function validateConfig(config: GeepersConfig) {
 // ---------------------------------------------------------------------------
 
 const app = express();
+
+// Strip /geepers base path prefix so routes work in both dev and production.
+// In dev, Vite's proxy rewrites /geepers/api → /api before forwarding to Express.
+// In production (or behind a reverse proxy), the frontend sends /geepers/api/...
+// but Express routes are registered at /api/..., so we strip the prefix here.
+app.use((req, _res, next) => {
+  if (req.path.startsWith("/geepers/")) {
+    req.url = req.url.replace(/^\/geepers/, "");
+  }
+  next();
+});
+
 app.use(express.json({ limit: "10mb" }));
 
 // Rate limiting — prevent abuse of proxy endpoints
@@ -111,6 +126,7 @@ app.get("/api/config", (_req, res) => {
       ollama: {
         url: config.ollama.url,
         model: config.ollama.model,
+        backend: config.ollama.backend || "ollama",
       },
       api: config.api
         ? {
@@ -133,6 +149,9 @@ validateConfig(config);
 
 // Ollama proxy routes
 registerOllamaProxy(app, config);
+
+// Model discovery routes (unified multi-backend scanning)
+registerDiscoveryRoutes(app, config);
 
 // Tools & orchestrator proxy routes
 registerToolsProxy(app, config);

@@ -148,8 +148,8 @@ export default function Home() {
     const items: ReferenceItem[] = [];
 
     for (const msg of messages) {
-      // Thinking blocks from assistant messages
-      if (msg.role === "assistant" && msg.thinking) {
+      // Thinking blocks from assistant messages (only when thinking display is enabled)
+      if (msg.role === "assistant" && msg.thinking && state.settings.enableThinking) {
         items.push({
           id: `thinking-${msg.id}`,
           type: "thinking",
@@ -257,7 +257,7 @@ export default function Home() {
         const bPinned = pinnedIds.has(b.id) ? 0 : 1;
         return aPinned - bPinned;
       });
-  }, [messages, dismissedIds, pinnedIds]);
+  }, [messages, dismissedIds, pinnedIds, state.settings.enableThinking]);
 
   // Wrap sendMessage to inject pinned context into system prompt
   const sendMessageWithPins = useCallback(
@@ -282,9 +282,12 @@ export default function Home() {
     hasAutoOpened.current = false;
   }, [activeConversation?.id]);
   useEffect(() => {
+    const hasToolItems = referenceItems.some(
+      item => item.type === "tool_call" || item.type === "tool_result"
+    );
     if (
       !isMobile &&
-      referenceItems.length > 0 &&
+      hasToolItems &&
       !state.referencePanelOpen &&
       !hasAutoOpened.current
     ) {
@@ -293,7 +296,7 @@ export default function Home() {
     } else if (referenceItems.length === 0 && state.referencePanelOpen) {
       dispatch({ type: "SET_REFERENCE_PANEL", payload: false });
     }
-  }, [referenceItems.length, isMobile, state.referencePanelOpen, dispatch]);
+  }, [referenceItems, isMobile, state.referencePanelOpen, dispatch]);
 
   // Mobile peek: when new reference items arrive while panel is closed, show a brief peek card
   useEffect(() => {
