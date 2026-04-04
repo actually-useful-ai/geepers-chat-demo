@@ -147,8 +147,10 @@ export default memo(function HexTile({
         </div>
       )}
 
-      {/* Hover action buttons — OUTSIDE the clip, below the hex */}
-      <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200 z-20">
+      {/* Action buttons — visible on hover (desktop) or when selected (mobile) */}
+      <div className={`absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 transition-all duration-200 z-20 ${
+        isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+      }`}>
         <button
           onClick={e => {
             e.stopPropagation();
@@ -183,8 +185,10 @@ export default memo(function HexTile({
 
       {/* Description tooltip — appears below on hover */}
       {node.description && (
-        <div className="absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-30">
-          <div className="bg-popover/95 backdrop-blur-md border border-border rounded-lg px-3 py-2 text-[11px] text-popover-foreground max-w-52 shadow-xl leading-relaxed">
+        <div className={`absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 transition-opacity duration-200 pointer-events-none z-30 ${
+          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        }`}>
+          <div className="bg-popover/95 backdrop-blur-md border border-border rounded-lg px-3 py-2.5 text-[11px] text-popover-foreground min-w-40 max-w-xs sm:max-w-sm shadow-xl leading-relaxed whitespace-normal">
             {node.description}
           </div>
         </div>
