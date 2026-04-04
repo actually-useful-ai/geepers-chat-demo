@@ -271,7 +271,7 @@ const ChatContext = createContext<ChatContextType | undefined>(undefined);
 // Storage helpers
 const STORAGE_KEY = "ollama-chat-data";
 const SETTINGS_KEY = "ollama-chat-settings";
-const SETTINGS_VERSION = 2; // Bump to invalidate stale localStorage
+const SETTINGS_VERSION = 3; // Bump to invalidate stale localStorage (v3: ollama cloud defaults)
 
 function loadFromStorage(): {
   conversations: Conversation[];
