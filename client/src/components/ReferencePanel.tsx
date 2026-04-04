@@ -974,11 +974,17 @@ function ReferenceCard({ item }: { item: ReferenceItem }) {
 
 interface ReferencePanelProps {
   items: ReferenceItem[];
+  pinnedIds?: Set<string>;
+  onPin?: (id: string) => void;
+  onDismiss?: (id: string) => void;
   onClose?: () => void;
 }
 
 export default function ReferencePanel({
   items,
+  pinnedIds,
+  onPin,
+  onDismiss,
   onClose,
 }: ReferencePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -1002,7 +1008,7 @@ export default function ReferencePanel({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground">References</h2>
+          <h2 className="text-sm font-semibold text-foreground">Magic Panel</h2>
           {items.length > 0 && (
             <span className="text-[10px] font-medium bg-primary/10 text-primary px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
               {items.length}
