@@ -45,7 +45,6 @@ const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
 // --- Tool Result Card (for tool role messages) ---
 function ToolResultCard({ message }: { message: ChatMessageType }) {
-  const [expanded, setExpanded] = useState(false);
   const meta = getToolMeta(message.toolName || "");
   const isError =
     message.toolResults?.[0]?.status === "error" ||
@@ -54,18 +53,16 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
     ? toolColorClasses("red")
     : toolColorClasses(meta.color);
   const Icon = isError ? AlertCircle : meta.icon;
-  const { summary, details } = useMemo(
-    () =>
-      isError
-        ? {
-            summary: message.content
-              .replace(/^Error executing \S+:\s*/, "")
-              .slice(0, 200),
-            details: [],
-          }
-        : formatToolResult(message.toolName || "", message.content),
-    [message.toolName, message.content, isError]
+
+  // Use visual renderer for rich tool results
+  const { renderer, hasForecast, data } = useMemo(
+    () => detectResultLayout(message.toolName || "", message.content),
+    [message.toolName, message.content]
   );
+
+  const errorSummary = isError
+    ? message.content.replace(/^Error executing \S+:\s*/, "").slice(0, 200)
+    : "";
 
   return (
     <motion.div
@@ -102,38 +99,23 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             )}
           </div>
 
-          {/* Summary */}
-          {summary && (
-            <div className="px-4 pb-2">
-              <p className={`text-sm ${colors.text} opacity-80`}>{summary}</p>
-            </div>
-          )}
+          {/* Visual renderers — rich cards for structured data */}
+          {!isError && data && renderer === "nasa" && <NasaApodRenderer data={data} />}
+          {!isError && data && renderer === "news" && <NewsRenderer data={data} />}
+          {!isError && data && renderer === "weather" && <WeatherRenderer data={data} />}
+          {!isError && data && renderer === "weather" && hasForecast && <ForecastRenderer data={data} />}
+          {!isError && data && renderer === "stock" && <StockRenderer data={data} />}
+          {!isError && data && renderer === "crypto" && <CryptoRenderer data={data} />}
+          {!isError && data && renderer === "dictionary" && <DictionaryRenderer data={data} />}
+          {!isError && data && renderer === "exchange" && <ExchangeRateRenderer data={data} />}
+          {!isError && data && renderer === "books" && <BooksRenderer data={data} />}
+          {!isError && data && renderer === "search" && <SearchResultsRenderer data={data} />}
+          {!isError && renderer === "generic" && <GenericDataRenderer content={message.content} colors={colors} />}
 
-          {/* Structured details */}
-          {details.length > 0 && (
-            <div className="px-4 pb-2 space-y-1.5">
-              {details.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs">
-                  <span
-                    className={`font-medium ${colors.text} opacity-70 shrink-0 min-w-[80px]`}
-                  >
-                    {d.label}
-                  </span>
-                  <span className={`${colors.text} opacity-60 flex-1 min-w-0`}>
-                    {d.value}
-                    {d.link && (
-                      <a
-                        href={d.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 ml-1 text-blue-500 hover:text-blue-600 dark:text-blue-400"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                  </span>
-                </div>
-              ))}
+          {/* Error summary */}
+          {isError && errorSummary && (
+            <div className="px-4 pb-2">
+              <p className={`text-sm ${colors.text} opacity-80`}>{errorSummary}</p>
             </div>
           )}
 
