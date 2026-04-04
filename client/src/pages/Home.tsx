@@ -538,27 +538,29 @@ export default function Home() {
                 </>
               )}
 
-              {/* Scroll to bottom button */}
-              <AnimatePresence>
-                {showScrollDown && hasMessages && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 10 }}
-                    className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10"
-                  >
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={scrollToBottom}
-                      className="rounded-full shadow-md bg-card h-8 px-3 gap-1"
+              {/* Scroll to bottom button — chat mode only */}
+              {viewMode === "chat" && (
+                <AnimatePresence>
+                  {showScrollDown && hasMessages && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 10 }}
+                      className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10"
                     >
-                      <ChevronDown className="w-3.5 h-3.5" />
-                      <span className="text-xs">Scroll down</span>
-                    </Button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={scrollToBottom}
+                        className="rounded-full shadow-md bg-card h-8 px-3 gap-1"
+                      >
+                        <ChevronDown className="w-3.5 h-3.5" />
+                        <span className="text-xs">Scroll down</span>
+                      </Button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              )}
 
               {/* Error banner */}
               {state.error && (
@@ -569,8 +571,10 @@ export default function Home() {
                 </div>
               )}
 
-              {/* Input */}
-              <ChatInput onSend={sendMessageWithPins} />
+              {/* Chat input — chat mode only (grid mode has its own) */}
+              {viewMode === "chat" && hasContent && (
+                <ChatInput onSend={sendMessageWithPins} />
+              )}
             </div>
 
             {/* Magic Panel — Desktop */}
