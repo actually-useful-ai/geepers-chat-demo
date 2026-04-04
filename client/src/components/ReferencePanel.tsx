@@ -681,13 +681,17 @@ export function detectResultLayout(
 }
 
 function ToolResultCard({ item }: { item: ReferenceItem }) {
+  const [showRaw, setShowRaw] = useState(false);
   const toolName = item.metadata?.toolName || "";
   const { icon: Icon, color } = getToolMeta(toolName);
   const colors = toolColorClasses(color);
   const isError = item.metadata?.status === "error";
-  const { renderer, hasForecast, data } = useMemo(
-    () => detectResultLayout(toolName, item.content),
-    [toolName, item.content]
+  const { summary, details } = useMemo(
+    () =>
+      isError
+        ? { summary: item.content.slice(0, 200), details: [] }
+        : formatToolResult(toolName, item.content),
+    [toolName, item.content, isError]
   );
 
   return (
@@ -716,139 +720,61 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
         )}
       </div>
 
-      {/* Smart renderer */}
-      {!isError && data && renderer === "nasa" && (
-        <NasaApodRenderer data={data} />
-      )}
-      {!isError && data && renderer === "news" && <NewsRenderer data={data} />}
-      {!isError && data && renderer === "weather" && (
-        <WeatherRenderer data={data} />
-      )}
-      {!isError && data && renderer === "weather" && hasForecast && (
-        <ForecastRenderer data={data} />
-      )}
-      {!isError && data && renderer === "stock" && (
-        <StockRenderer data={data} />
-      )}
-      {!isError && data && renderer === "crypto" && (
-        <CryptoRenderer data={data} />
-      )}
-      {!isError && data && renderer === "dictionary" && (
-        <DictionaryRenderer data={data} />
-      )}
-      {!isError && data && renderer === "exchange" && (
-        <ExchangeRateRenderer data={data} />
-      )}
-      {!isError && data && renderer === "books" && (
-        <BooksRenderer data={data} />
-      )}
-      {!isError && data && renderer === "search" && (
-        <SearchResultsRenderer data={data} />
-      )}
-      {(isError || renderer === "generic") && (
-        <GenericDataRenderer content={item.content} colors={colors} />
+      {/* Summary */}
+      {summary && (
+        <div className="px-3 pb-1.5">
+          <p className={`text-[11px] ${colors.text} opacity-80`}>{summary}</p>
+        </div>
       )}
 
-      {/* PDF embed for academic papers */}
-      {(() => {
-        try {
-          const d = JSON.parse(item.content);
-          const results = d.results || d.papers || [];
-          if (!Array.isArray(results)) return null;
-          const pdfs = results
-            .filter(
-              (r: any) => r.pdf_url || (r.url && r.url.includes("arxiv.org"))
-            )
-            .map((r: any) => ({
-              title: r.title || "Paper",
-              url: r.pdf_url || r.url?.replace("/abs/", "/pdf/") + ".pdf",
-            }))
-            .slice(0, 3);
-          if (pdfs.length === 0) return null;
-          return (
-            <div className="px-3 py-2 border-t border-border/30">
-              <p className="text-[10px] font-semibold text-muted-foreground mb-1">
-                Papers
-              </p>
-              {pdfs.map((p: any, i: number) => (
-                <a
-                  key={i}
-                  href={p.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 py-1 text-[11px] text-primary hover:underline"
-                >
-                  <FileText className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{p.title}</span>
-                </a>
-              ))}
+      {/* Structured details */}
+      {details.length > 0 && (
+        <div className="px-3 pb-2 space-y-1">
+          {details.map((d, i) => (
+            <div key={i} className="flex items-start gap-1.5 text-[10px]">
+              <span className={`font-medium ${colors.text} opacity-70 shrink-0`}>
+                {d.label}:
+              </span>
+              <span className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}>
+                {d.value}
+                {d.link && (
+                  <a
+                    href={d.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 ml-1 text-primary"
+                  >
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                )}
+              </span>
             </div>
-          );
-        } catch {
-          return null;
-        }
-      })()}
+          ))}
+        </div>
+      )}
 
-      {/* Source links */}
-      {(() => {
-        try {
-          const d = JSON.parse(item.content);
-          const urls: Array<{ title: string; url: string }> = [];
-          // Collect URLs from various data shapes
-          const collect = (obj: any, title?: string) => {
-            if (typeof obj !== "object" || !obj) return;
-            for (const [k, v] of Object.entries(obj)) {
-              if (
-                (k === "url" ||
-                  k === "link" ||
-                  k === "html_url" ||
-                  k === "pdf_url") &&
-                typeof v === "string" &&
-                v.startsWith("http")
-              ) {
-                urls.push({
-                  title: title || obj.title || obj.name || new URL(v).hostname,
-                  url: v,
-                });
-              }
-            }
-          };
-          if (Array.isArray(d.results))
-            d.results.forEach((r: any) => collect(r, r.title));
-          else if (Array.isArray(d.articles))
-            d.articles.forEach((a: any) => collect(a, a.title));
-          else collect(d);
-          if (urls.length === 0) return null;
-          // Deduplicate
-          const seen = new Set<string>();
-          const unique = urls.filter(u => {
-            if (seen.has(u.url)) return false;
-            seen.add(u.url);
-            return true;
-          });
-          return (
-            <div className="px-3 py-2 border-t border-border/30">
-              <p className="text-[10px] font-semibold text-muted-foreground mb-1">
-                Sources
-              </p>
-              {unique.slice(0, 8).map((s, i) => (
-                <a
-                  key={i}
-                  href={s.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 py-0.5 text-[10px] text-primary hover:underline truncate"
-                >
-                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                  <span className="truncate">{s.title}</span>
-                </a>
-              ))}
-            </div>
-          );
-        } catch {
-          return null;
-        }
-      })()}
+      {/* Raw data toggle */}
+      {!isError && item.content && (
+        <div className="border-t border-border/30">
+          <button
+            onClick={() => setShowRaw(!showRaw)}
+            className="w-full px-3 py-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors text-left"
+          >
+            {showRaw ? "Hide" : "Show"} raw data
+          </button>
+          {showRaw && (
+            <pre className="px-3 pb-2 text-[9px] text-muted-foreground/70 whitespace-pre-wrap break-all max-h-40 overflow-y-auto chat-scroll font-mono">
+              {(() => {
+                try {
+                  return JSON.stringify(JSON.parse(item.content), null, 2);
+                } catch {
+                  return item.content;
+                }
+              })()}
+            </pre>
+          )}
+        </div>
+      )}
     </motion.div>
   );
 }
