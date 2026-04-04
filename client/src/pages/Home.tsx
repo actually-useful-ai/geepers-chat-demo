@@ -27,6 +27,9 @@ import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
 import SettingsPanel from "@/components/SettingsPanel";
 import EmptyState from "@/components/EmptyState";
+import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
+import type { ViewMode, BrainstormNode } from "@/lib/types";
+import { nodeKey } from "@/lib/hexGrid";
 import ReferencePanel, {
   type ReferenceItem,
 } from "@/components/ReferencePanel";
@@ -330,8 +333,8 @@ export default function Home() {
           <PanelLeft className="w-5 h-5" />
         </Button>
 
-        {/* Center: Logo */}
-        <div className="flex items-center gap-2">
+        {/* Center: Logo + mode toggle */}
+        <div className="flex items-center gap-3">
           <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
             <img
               src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
@@ -339,9 +342,39 @@ export default function Home() {
               className="w-5 h-5"
             />
           </div>
-          <span className="text-sm font-semibold text-foreground">
+          <span className="text-sm font-semibold text-foreground hidden sm:inline">
             Geepers
           </span>
+
+          {/* Mode toggle — only when conversation exists */}
+          {activeConversation && (
+            <div className="flex bg-muted/60 rounded-full p-0.5 gap-0.5">
+              <button
+                onClick={() => dispatch({ type: "SET_VIEW_MODE", payload: "chat" })}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  viewMode === "chat"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                aria-label="Chat mode"
+              >
+                <MessageSquare className="w-3 h-3" />
+                <span className="hidden sm:inline">Chat</span>
+              </button>
+              <button
+                onClick={() => dispatch({ type: "SET_VIEW_MODE", payload: "grid" })}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  viewMode === "grid"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                aria-label="Brainstorm mode"
+              >
+                <Hexagon className="w-3 h-3" />
+                <span className="hidden sm:inline">Grid</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right: Magic panel toggle */}
