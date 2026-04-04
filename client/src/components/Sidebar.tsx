@@ -11,11 +11,7 @@ import {
   HelpCircle,
   ExternalLink,
   Download,
-<<<<<<< HEAD
-=======
-  Settings,
   Pencil,
->>>>>>> origin/master
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
