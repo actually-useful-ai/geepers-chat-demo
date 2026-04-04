@@ -125,7 +125,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
       <div className="max-w-3xl mx-auto">
         {/* Mode toggle — shows when conversation has hex state or is in grid mode */}
         {activeConversation && (hasHexState || viewMode === "grid") && (
-          <div className="flex items-center gap-1 mb-2">
+          <div className="flex items-center justify-center gap-1 mb-2">
             <div className="flex bg-muted/60 rounded-full p-0.5 gap-0.5">
               <button
                 onClick={() =>
