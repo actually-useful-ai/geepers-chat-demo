@@ -352,54 +352,6 @@ const SERVER_SIDE_TOOLS = [
   },
 ];
 
-/**
- * Orchestrator tool definitions.
- */
-const ORCHESTRATOR_TOOLS = [
-  {
-    name: "deep_research",
-    module: "orchestration",
-    description: "Perform deep hierarchical research on a complex topic",
-    parameters: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "The research question" },
-        depth: {
-          type: "string",
-          enum: ["quick", "standard", "deep"],
-          description: "Research depth",
-        },
-        num_agents: {
-          type: "number",
-          description: "Number of research agents to dispatch (1-10, default 5)",
-        },
-      },
-      required: ["query"],
-    },
-  },
-  {
-    name: "multi_search",
-    module: "orchestration",
-    description: "Search across multiple sources for diverse perspectives",
-    parameters: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "Search query" },
-        sources: {
-          type: "array",
-          items: { type: "string" },
-          description: "Source types: text, news, academic, social, technical",
-        },
-        num_agents: {
-          type: "number",
-          description: "Number of search agents to dispatch (1-10, default 5)",
-        },
-      },
-      required: ["query"],
-    },
-  },
-];
-
 /** Set of curated tool names for quick lookup */
 const CURATED_TOOL_NAMES = new Set(CURATED_GATEWAY_TOOLS.map(t => t.name));
 const SERVER_SIDE_TOOL_NAMES = new Set(SERVER_SIDE_TOOLS.map(t => t.name));
