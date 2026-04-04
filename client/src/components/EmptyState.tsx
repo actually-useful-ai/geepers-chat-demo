@@ -107,7 +107,7 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
           decide what to believe.
         </p>
 
-        {/* Chat suggestion cards */}
+        {/* Chat suggestion cards + brainstorm */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto">
           {suggestions.map((s, i) => (
             <motion.button
@@ -134,22 +134,57 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
               </div>
             </motion.button>
           ))}
+
+          {/* Brainstorm — spans both columns */}
+          <motion.button
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.45 }}
+            onClick={handleBrainstorm}
+            disabled={!state.isConnected}
+            className="sm:col-span-2 flex items-center justify-center gap-2.5 p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-500/40 transition-all group disabled:opacity-50"
+          >
+            <Hexagon className="w-5 h-5 text-amber-400 group-hover:text-amber-500" />
+            <span className="text-sm font-semibold text-foreground group-hover:text-amber-500 transition-colors">
+              Brainstorm on a hex grid
+            </span>
+          </motion.button>
         </div>
 
-        {/* Brainstorm option */}
-        <motion.button
+        {/* Quick input — type anything without picking a suggestion */}
+        <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-          onClick={handleBrainstorm}
-          disabled={!state.isConnected}
-          className="mt-4 flex items-center gap-2 mx-auto px-4 py-2.5 rounded-xl border border-border bg-card hover:bg-amber-500/10 hover:border-amber-500/30 transition-all group disabled:opacity-50"
+          transition={{ delay: 0.55 }}
+          className="mt-5 max-w-md mx-auto"
         >
-          <Hexagon className="w-4 h-4 text-amber-400 group-hover:text-amber-500" />
-          <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-            Brainstorm on a hex grid
-          </span>
-        </motion.button>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const input = (e.target as HTMLFormElement).elements.namedItem("q") as HTMLInputElement;
+              const val = input?.value.trim();
+              if (val && state.isConnected) {
+                handleSuggestion(val);
+              }
+            }}
+            className="flex gap-2"
+          >
+            <input
+              name="q"
+              type="text"
+              placeholder="or just ask anything..."
+              disabled={!state.isConnected}
+              className="flex-1 rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={!state.isConnected}
+              className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors shrink-0"
+            >
+              Go
+            </button>
+          </form>
+        </motion.div>
 
         {/* Connection status */}
         {!state.isConnected && (
