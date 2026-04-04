@@ -8,6 +8,8 @@ import type { GeepersConfig } from "./types.js";
 
 const TIMEOUT = 30_000;
 
+const OLLAMA_CLOUD_URL = "https://ollama.com";
+
 function resolveOllama(config: GeepersConfig): {
   baseUrl: string;
   headers: Record<string, string>;
@@ -16,11 +18,18 @@ function resolveOllama(config: GeepersConfig): {
   const rawUrl = config.ollama.url || "";
   const keyId = config.ollama.keyId || "";
   const keySecret = config.ollama.keySecret || "";
-  const baseUrl = rawUrl.replace(/\/$/, "");
+  const apiKey = keyId && keySecret ? `${keyId}.${keySecret}` : "";
+
+  let baseUrl: string;
+  if (!rawUrl || rawUrl === "cloud" || rawUrl === OLLAMA_CLOUD_URL) {
+    baseUrl = OLLAMA_CLOUD_URL;
+  } else {
+    baseUrl = rawUrl.replace(/\/$/, "");
+  }
+
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (keyId && keySecret) {
-    headers["Authorization"] =
-      "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64");
+  if (apiKey) {
+    headers["Authorization"] = `Bearer ${apiKey}`;
   }
   return { baseUrl, headers, model: config.ollama.model || "glm-5" };
 }
