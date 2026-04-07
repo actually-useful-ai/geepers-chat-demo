@@ -29,6 +29,20 @@ import {
   extractImageFromResult,
   formatToolResult,
 } from "@/lib/tool-formatters";
+import {
+  detectResultLayout,
+  NasaApodRenderer,
+  NewsRenderer,
+  WeatherRenderer,
+  ForecastRenderer,
+  SearchResultsRenderer,
+  StockRenderer,
+  CryptoRenderer,
+  DictionaryRenderer,
+  ExchangeRateRenderer,
+  BooksRenderer,
+  GenericDataRenderer,
+} from "@/components/tool-renderers";
 
 // ---- Reference Item Types ----
 
@@ -146,25 +160,7 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
   );
 }
 
-// ---- Smart result renderers — imported from tool-renderers/ ----
-
-// Renderers extracted to @/components/tool-renderers/
-import {
-  detectResultLayout,
-  NasaApodRenderer,
-  NewsRenderer,
-  WeatherRenderer,
-  ForecastRenderer,
-  SearchResultsRenderer,
-  StockRenderer,
-  CryptoRenderer,
-  DictionaryRenderer,
-  ExchangeRateRenderer,
-  BooksRenderer,
-  GenericDataRenderer,
-} from "@/components/tool-renderers";
-
-// Re-export for any remaining consumers
+// Re-export renderers for backward compat (consumers should import from tool-renderers directly)
 export { detectResultLayout, NasaApodRenderer, NewsRenderer, WeatherRenderer, ForecastRenderer, SearchResultsRenderer, StockRenderer, CryptoRenderer, DictionaryRenderer, ExchangeRateRenderer, BooksRenderer, GenericDataRenderer };
 
 function ToolResultCard({ item }: { item: ReferenceItem }) {
