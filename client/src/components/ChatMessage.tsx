@@ -5,16 +5,12 @@
 
 import { useState, useMemo } from "react";
 import { Streamdown } from "streamdown";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   User,
-  Sparkles,
-  ChevronDown,
-  ChevronUp,
   Copy,
   Check,
   AlertCircle,
-  ExternalLink,
   Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -39,7 +35,7 @@ import {
   ExchangeRateRenderer,
   BooksRenderer,
   GenericDataRenderer,
-} from "@/components/ReferencePanel";
+} from "@/components/tool-renderers";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 

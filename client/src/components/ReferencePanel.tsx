@@ -146,58 +146,7 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
   );
 }
 
-// ---- Smart result renderers by data shape ----
-
-export function NasaApodRenderer({ data }: { data: Record<string, unknown> }) {
-  const imageUrl = (data.hdurl || data.url) as string;
-  const isVideo = data.media_type === "video";
-
-  return (
-    <>
-      {isVideo ? (
-        <div className="aspect-video">
-          <iframe
-            src={imageUrl}
-            className="w-full h-full border-0"
-            allowFullScreen
-            title={data.title as string}
-          />
-        </div>
-      ) : imageUrl ? (
-        <a
-          href={imageUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block"
-        >
-          <img
-            src={imageUrl}
-            alt={data.title as string}
-            className="w-full object-cover"
-            onError={e => {
-              (e.target as HTMLImageElement).style.display = "none";
-            }}
-          />
-        </a>
-      ) : null}
-      <div className="px-3 py-2.5">
-        <p className="text-xs font-semibold text-foreground">
-          {data.title as string}
-        </p>
-        {data.date ? (
-          <p className="text-[10px] text-muted-foreground mt-0.5">
-            {String(data.date)}
-          </p>
-        ) : null}
-        {data.explanation ? (
-          <p className="text-[11px] text-foreground/70 mt-1.5 line-clamp-4 leading-relaxed">
-            {String(data.explanation).slice(0, 300)}
-          </p>
-        ) : null}
-      </div>
-    </>
-  );
-}
+// ---- Smart result renderers imported from tool-renderers ----
 
 export function NewsRenderer({ data }: { data: Record<string, unknown> }) {
   const articles = (data.articles || data.results || []) as Array<
