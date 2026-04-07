@@ -13,12 +13,13 @@ import { clusterItems, type TopicCluster } from "@/lib/topic-clustering";
 
 interface UseReferenceItemsParams {
   messages: ChatMessage[];
-  activeConversation: Conversation | undefined;
+  activeConversation: Conversation | null | undefined;
   isMobile: boolean;
   referencePanelOpen: boolean;
-  dispatch: (action: { type: string; payload?: unknown }) => void;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  dispatch: (action: any) => void;
   enableThinking?: boolean;
-  reflect: (context: string) => Promise<string>;
+  reflect: (context: string) => Promise<string | null>;
 }
 
 export function useReferenceItems({
