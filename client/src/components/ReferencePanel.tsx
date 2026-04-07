@@ -29,6 +29,8 @@ import {
   extractImageFromResult,
   formatToolResult,
 } from "@/lib/tool-formatters";
+import PlansCluster from "@/components/PlansCluster";
+import type { PlanItem } from "@/lib/types";
 // ---- Reference Item Types ----
 
 export interface ReferenceItem {
@@ -374,6 +376,11 @@ interface ReferencePanelProps {
   onPin?: (id: string) => void;
   onDismiss?: (id: string) => void;
   onClose?: () => void;
+  plans?: PlanItem[];
+  onAddPlan?: (text: string) => void;
+  onUpdatePlan?: (planId: string, updates: Partial<PlanItem>) => void;
+  onDeletePlan?: (planId: string) => void;
+  onTogglePlanPin?: (planId: string) => void;
 }
 
 export default function ReferencePanel({
@@ -382,6 +389,11 @@ export default function ReferencePanel({
   onPin,
   onDismiss,
   onClose,
+  plans,
+  onAddPlan,
+  onUpdatePlan,
+  onDeletePlan,
+  onTogglePlanPin,
 }: ReferencePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevCountRef = useRef(items.length);
