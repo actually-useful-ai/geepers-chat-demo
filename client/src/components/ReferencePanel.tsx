@@ -146,11 +146,38 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
   );
 }
 
-// ---- Smart result renderers imported from tool-renderers ----
+// ---- Smart result renderers — imported from tool-renderers/ ----
+import {
+  detectResultLayout,
+  NasaApodRenderer,
+  NewsRenderer,
+  WeatherRenderer,
+  ForecastRenderer,
+  SearchResultsRenderer,
+  StockRenderer,
+  CryptoRenderer,
+  DictionaryRenderer,
+  ExchangeRateRenderer,
+  BooksRenderer,
+  GenericDataRenderer,
+} from "@/components/tool-renderers";
 
+// Re-export for backward compat (ChatMessage already updated to import from tool-renderers directly)
+export { detectResultLayout, NasaApodRenderer, NewsRenderer, WeatherRenderer, ForecastRenderer, SearchResultsRenderer, StockRenderer, CryptoRenderer, DictionaryRenderer, ExchangeRateRenderer, BooksRenderer, GenericDataRenderer };
 
-export function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
-  // Weather data may be nested under 'current' key
+// --- Renderers removed from this file — see tool-renderers/renderers.tsx ---
+// The following placeholder prevents TS errors from the removal.
+// TODO: Remove re-exports above once all consumers import from tool-renderers directly.
+
+function _RENDERERS_MOVED() {
+  // WeatherRenderer, ForecastRenderer, SearchResultsRenderer, etc.
+  // moved to @/components/tool-renderers/renderers.tsx
+}
+void _RENDERERS_MOVED; // suppress unused warning
+
+// --- END renderer removal block --- ToolResultCard follows below
+
+export function WeatherRenderer_REMOVED_PLACEHOLDER({ data }: { data: Record<string, unknown> }) {
   const current = (data.current ?? data) as Record<string, unknown>;
   const locData = data.location as Record<string, unknown> | string | undefined;
   const locStr =
