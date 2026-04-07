@@ -161,7 +161,20 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
 }
 
 // Re-export renderers for backward compat (consumers should import from tool-renderers directly)
-export { detectResultLayout, NasaApodRenderer, NewsRenderer, WeatherRenderer, ForecastRenderer, SearchResultsRenderer, StockRenderer, CryptoRenderer, DictionaryRenderer, ExchangeRateRenderer, BooksRenderer, GenericDataRenderer };
+export {
+  detectResultLayout,
+  NasaApodRenderer,
+  NewsRenderer,
+  WeatherRenderer,
+  ForecastRenderer,
+  SearchResultsRenderer,
+  StockRenderer,
+  CryptoRenderer,
+  DictionaryRenderer,
+  ExchangeRateRenderer,
+  BooksRenderer,
+  GenericDataRenderer,
+};
 
 function ToolResultCard({ item }: { item: ReferenceItem }) {
   const [showRaw, setShowRaw] = useState(false);
@@ -215,10 +228,14 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
         <div className="px-3 pb-2 space-y-1">
           {details.map((d, i) => (
             <div key={i} className="flex items-start gap-1.5 text-[10px]">
-              <span className={`font-medium ${colors.text} opacity-70 shrink-0`}>
+              <span
+                className={`font-medium ${colors.text} opacity-70 shrink-0`}
+              >
                 {d.label}:
               </span>
-              <span className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}>
+              <span
+                className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}
+              >
                 {d.value}
                 {d.link && (
                   <a
@@ -468,8 +485,14 @@ export default function ReferencePanel({
                               ? "bg-primary/20 text-primary"
                               : "bg-muted/80 text-muted-foreground hover:text-primary"
                           }`}
-                          title={pinnedIds?.has(item.id) ? "Unpin from context" : "Pin to context"}
-                          aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
+                          title={
+                            pinnedIds?.has(item.id)
+                              ? "Unpin from context"
+                              : "Pin to context"
+                          }
+                          aria-label={
+                            pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"
+                          }
                         >
                           <Pin className="w-3 h-3" />
                         </button>

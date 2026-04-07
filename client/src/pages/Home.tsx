@@ -5,11 +5,7 @@
 // ============================================================
 
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
-import {
-  ChevronDown,
-  PanelLeft,
-  PanelRight,
-} from "lucide-react";
+import { ChevronDown, PanelLeft, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -34,7 +30,11 @@ import ReferencePanel, {
   type ReferenceItem,
 } from "@/components/ReferencePanel";
 import { extractUrls } from "@/components/RichEmbed";
-import { HIDDEN_UTILITY_TOOLS, getToolMeta, toolColorClasses } from "@/lib/tool-meta";
+import {
+  HIDDEN_UTILITY_TOOLS,
+  getToolMeta,
+  toolColorClasses,
+} from "@/lib/tool-meta";
 
 export default function Home() {
   const {
@@ -120,18 +120,28 @@ export default function Home() {
 
   // Ref to always have latest hex nodes (avoids stale closures)
   const hexNodesRef = useRef(hexNodes);
-  useEffect(() => { hexNodesRef.current = hexNodes; }, [hexNodes]);
+  useEffect(() => {
+    hexNodesRef.current = hexNodes;
+  }, [hexNodes]);
 
   // Effect-driven expansion — fires when pendingExpandKey is set
   useEffect(() => {
     if (!pendingExpandKey) return;
     const nodes = hexNodesRef.current;
     const node = nodes[pendingExpandKey];
-    if (!node) { setPendingExpandKey(null); return; }
+    if (!node) {
+      setPendingExpandKey(null);
+      return;
+    }
 
     // Check if already has children
-    const hasChildren = Object.values(nodes).some(n => n.parentId === pendingExpandKey);
-    if (hasChildren) { setPendingExpandKey(null); return; }
+    const hasChildren = Object.values(nodes).some(
+      n => n.parentId === pendingExpandKey
+    );
+    if (hasChildren) {
+      setPendingExpandKey(null);
+      return;
+    }
 
     setExpandingTileKey(pendingExpandKey);
     setPendingExpandKey(null);
@@ -139,72 +149,103 @@ export default function Home() {
     expandTile(node, nodes).then(newNodes => {
       setExpandingTileKey(null);
       if (newNodes && Object.keys(newNodes).length > 0) {
-        dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodesRef.current, ...newNodes } });
+        dispatch({
+          type: "SET_HEX_NODES",
+          payload: { ...hexNodesRef.current, ...newNodes },
+        });
       }
     });
   }, [pendingExpandKey, expandTile, dispatch]);
 
-  const handleTileTap = useCallback((node: BrainstormNode) => {
-    const key = nodeKey(node.q, node.r);
-    setSelectedTileKey(prev => (prev === key ? null : key));
-    // Mark as interacted
-    const updated = { ...hexNodes, [key]: { ...node, wasInteracted: true } };
-    dispatch({ type: "SET_HEX_NODES", payload: updated });
-    // Queue expansion (effect handles it after state settles)
-    if (!expandingTileKey) {
-      setPendingExpandKey(key);
-    }
-  }, [hexNodes, dispatch, expandingTileKey]);
+  const handleTileTap = useCallback(
+    (node: BrainstormNode) => {
+      const key = nodeKey(node.q, node.r);
+      setSelectedTileKey(prev => (prev === key ? null : key));
+      // Mark as interacted
+      const updated = { ...hexNodes, [key]: { ...node, wasInteracted: true } };
+      dispatch({ type: "SET_HEX_NODES", payload: updated });
+      // Queue expansion (effect handles it after state settles)
+      if (!expandingTileKey) {
+        setPendingExpandKey(key);
+      }
+    },
+    [hexNodes, dispatch, expandingTileKey]
+  );
 
-  const handleToggleTilePin = useCallback((node: BrainstormNode) => {
-    const key = nodeKey(node.q, node.r);
-    const updated = { ...hexNodes, [key]: { ...node, pinned: !node.pinned } };
-    dispatch({ type: "SET_HEX_NODES", payload: updated });
-  }, [hexNodes, dispatch]);
+  const handleToggleTilePin = useCallback(
+    (node: BrainstormNode) => {
+      const key = nodeKey(node.q, node.r);
+      const updated = { ...hexNodes, [key]: { ...node, pinned: !node.pinned } };
+      dispatch({ type: "SET_HEX_NODES", payload: updated });
+    },
+    [hexNodes, dispatch]
+  );
 
-  const handleToggleTileStar = useCallback((node: BrainstormNode) => {
-    const key = nodeKey(node.q, node.r);
-    const updated = { ...hexNodes, [key]: { ...node, isKeyTheme: !node.isKeyTheme } };
-    dispatch({ type: "SET_HEX_NODES", payload: updated });
-  }, [hexNodes, dispatch]);
+  const handleToggleTileStar = useCallback(
+    (node: BrainstormNode) => {
+      const key = nodeKey(node.q, node.r);
+      const updated = {
+        ...hexNodes,
+        [key]: { ...node, isKeyTheme: !node.isKeyTheme },
+      };
+      dispatch({ type: "SET_HEX_NODES", payload: updated });
+    },
+    [hexNodes, dispatch]
+  );
 
   // Create a root tile from a prompt string and queue auto-expansion
-  const createRootTile = useCallback((prompt: string, atQ = 0, atR = 0, clusterId = "main") => {
-    const key = nodeKey(atQ, atR);
-    const root: BrainstormNode = {
-      q: atQ, r: atR,
-      text: prompt.length > 30 ? prompt.slice(0, 30) + "..." : prompt,
-      description: prompt,
-      type: "root",
-      depth: 0,
-      parentId: null,
-      pinned: false,
-      isKeyTheme: true,
-      isClusterRoot: true,
-      clusterId,
-    };
-    dispatch({ type: "SET_HEX_NODES", payload: { ...hexNodes, [key]: root } });
-    // Queue expansion — effect will pick it up after state updates
-    setPendingExpandKey(key);
-  }, [dispatch, hexNodes]);
+  const createRootTile = useCallback(
+    (prompt: string, atQ = 0, atR = 0, clusterId = "main") => {
+      const key = nodeKey(atQ, atR);
+      const root: BrainstormNode = {
+        q: atQ,
+        r: atR,
+        text: prompt.length > 30 ? prompt.slice(0, 30) + "..." : prompt,
+        description: prompt,
+        type: "root",
+        depth: 0,
+        parentId: null,
+        pinned: false,
+        isKeyTheme: true,
+        isClusterRoot: true,
+        clusterId,
+      };
+      dispatch({
+        type: "SET_HEX_NODES",
+        payload: { ...hexNodes, [key]: root },
+      });
+      // Queue expansion — effect will pick it up after state updates
+      setPendingExpandKey(key);
+    },
+    [dispatch, hexNodes]
+  );
 
-  const handleModeSelect = useCallback((mode: ViewMode, prompt?: string) => {
-    // Create conversation if none exists
-    if (!activeConversation) {
-      createConversation();
-    }
-    // Defer so the new conversation exists in state before we set mode
-    setTimeout(() => {
-      dispatch({ type: "SET_VIEW_MODE", payload: mode });
-      if (prompt && mode === "grid") {
-        createRootTile(prompt);
-      } else if (prompt && mode === "chat") {
-        sendMessage(prompt);
+  const handleModeSelect = useCallback(
+    (mode: ViewMode, prompt?: string) => {
+      // Create conversation if none exists
+      if (!activeConversation) {
+        createConversation();
       }
-      // No prompt: just enter the mode — grid shows empty canvas with input,
-      // chat shows empty chat with input
-    }, 0);
-  }, [dispatch, sendMessage, activeConversation, createConversation, createRootTile]);
+      // Defer so the new conversation exists in state before we set mode
+      setTimeout(() => {
+        dispatch({ type: "SET_VIEW_MODE", payload: mode });
+        if (prompt && mode === "grid") {
+          createRootTile(prompt);
+        } else if (prompt && mode === "chat") {
+          sendMessage(prompt);
+        }
+        // No prompt: just enter the mode — grid shows empty canvas with input,
+        // chat shows empty chat with input
+      }, 0);
+    },
+    [
+      dispatch,
+      sendMessage,
+      activeConversation,
+      createConversation,
+      createRootTile,
+    ]
+  );
 
   // Pin/dismiss state for magic panel items (resets per conversation)
   const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
@@ -332,7 +373,9 @@ export default function Home() {
     (content: string, images?: string[]) => {
       let pinnedContext: string | undefined;
       if (pinnedIds.size > 0) {
-        const pinnedItems = referenceItems.filter(item => pinnedIds.has(item.id));
+        const pinnedItems = referenceItems.filter(item =>
+          pinnedIds.has(item.id)
+        );
         if (pinnedItems.length > 0) {
           pinnedContext = pinnedItems
             .map(item => `[${item.title}]: ${item.content.slice(0, 500)}`)
@@ -345,23 +388,28 @@ export default function Home() {
   );
 
   // Handle input from ChatInput — routes to grid tile creation or chat
-  const handleGridInput = useCallback((content: string, images?: string[]) => {
-    if (viewMode === "grid") {
-      const hasNodes = Object.keys(hexNodes).length > 0;
-      if (!hasNodes) {
-        createRootTile(content);
+  const handleGridInput = useCallback(
+    (content: string, images?: string[]) => {
+      if (viewMode === "grid") {
+        const hasNodes = Object.keys(hexNodes).length > 0;
+        if (!hasNodes) {
+          createRootTile(content);
+        } else {
+          // New cluster root offset from existing nodes
+          const maxR = Math.max(
+            ...Object.keys(hexNodes).map(k => {
+              const [, r] = k.split(",").map(Number);
+              return r;
+            })
+          );
+          createRootTile(content, 0, maxR + 4, `cluster-${Date.now()}`);
+        }
       } else {
-        // New cluster root offset from existing nodes
-        const maxR = Math.max(...Object.keys(hexNodes).map(k => {
-          const [, r] = k.split(",").map(Number);
-          return r;
-        }));
-        createRootTile(content, 0, maxR + 4, `cluster-${Date.now()}`);
+        sendMessageWithPins(content, images);
       }
-    } else {
-      sendMessageWithPins(content, images);
-    }
-  }, [viewMode, hexNodes, dispatch, sendMessageWithPins, createRootTile]);
+    },
+    [viewMode, hexNodes, dispatch, sendMessageWithPins, createRootTile]
+  );
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
   const hasAutoOpened = useRef(false);
@@ -400,7 +448,12 @@ export default function Home() {
       return () => clearTimeout(timer);
     }
     prevRefCountRef.current = referenceItems.length;
-  }, [referenceItems.length, isMobile, state.referencePanelOpen, referenceItems]);
+  }, [
+    referenceItems.length,
+    isMobile,
+    state.referencePanelOpen,
+    referenceItems,
+  ]);
 
   // Auto-generate hex grid from chat conversation (background)
   const lastConvertedMsgCount = useRef(0);
@@ -410,7 +463,8 @@ export default function Home() {
     // Convert after 2+ assistant messages, then re-convert every 4 more
     if (
       msgCount >= 2 &&
-      msgCount - lastConvertedMsgCount.current >= (lastConvertedMsgCount.current === 0 ? 2 : 4)
+      msgCount - lastConvertedMsgCount.current >=
+        (lastConvertedMsgCount.current === 0 ? 2 : 4)
     ) {
       lastConvertedMsgCount.current = msgCount;
       const chatMsgs = messages
@@ -444,21 +498,24 @@ export default function Home() {
     ) {
       toolResultCount.current = currentToolResults;
       isReflecting.current = true;
-      const recentMsgs = messages.slice(-10)
+      const recentMsgs = messages
+        .slice(-10)
         .filter(m => m.role === "user" || m.role === "assistant")
         .map(m => `${m.role}: ${m.content.slice(0, 400)}`)
         .join("\n");
       reflect(recentMsgs).then(thought => {
         isReflecting.current = false;
         if (thought && thought.length > 20) {
-          setReflectItems([{
-            id: `reflect-${Date.now()}`,
-            type: "link" as const, // renders as a simple card, not "Thinking..."
-            title: "Observation",
-            content: thought,
-            timestamp: Date.now(),
-            metadata: { toolName: "reflect" },
-          }]);
+          setReflectItems([
+            {
+              id: `reflect-${Date.now()}`,
+              type: "link" as const, // renders as a simple card, not "Thinking..."
+              title: "Observation",
+              content: thought,
+              timestamp: Date.now(),
+              metadata: { toolName: "reflect" },
+            },
+          ]);
         }
       });
     }
@@ -478,7 +535,10 @@ export default function Home() {
   );
 
   return (
-    <div className="flex flex-col overflow-hidden bg-background" style={{ height: "100dvh" }}>
+    <div
+      className="flex flex-col overflow-hidden bg-background"
+      style={{ height: "100dvh" }}
+    >
       {/* Top Bar — full width, always spans above all panels */}
       <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
         {/* Left: Sidebar panel toggle */}
@@ -502,9 +562,7 @@ export default function Home() {
               className="w-5 h-5"
             />
           </div>
-          <span className="text-sm font-semibold text-foreground">
-            Geepers
-          </span>
+          <span className="text-sm font-semibold text-foreground">Geepers</span>
         </div>
 
         {/* Right: Magic panel toggle */}
@@ -566,7 +624,9 @@ export default function Home() {
                 Your conversation history
               </SheetDescription>
               <Sidebar
-                onClose={() => dispatch({ type: "SET_SIDEBAR", payload: false })}
+                onClose={() =>
+                  dispatch({ type: "SET_SIDEBAR", payload: false })
+                }
               />
             </SheetContent>
           </Sheet>
@@ -673,7 +733,10 @@ export default function Home() {
                       onPin={togglePin}
                       onDismiss={dismissItem}
                       onClose={() =>
-                        dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
+                        dispatch({
+                          type: "SET_REFERENCE_PANEL",
+                          payload: false,
+                        })
                       }
                     />
                   </div>
@@ -768,7 +831,9 @@ export default function Home() {
               return (
                 <>
                   {Icon && (
-                    <div className={`w-6 h-6 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}>
+                    <div
+                      className={`w-6 h-6 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}
+                    >
                       <Icon className="w-3.5 h-3.5" />
                     </div>
                   )}

@@ -6,13 +6,7 @@
 import { useState, useMemo } from "react";
 import { Streamdown } from "streamdown";
 import { motion } from "framer-motion";
-import {
-  User,
-  Copy,
-  Check,
-  AlertCircle,
-  Loader2,
-} from "lucide-react";
+import { User, Copy, Check, AlertCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
 import RichEmbed, { extractUrls } from "@/components/RichEmbed";
@@ -96,43 +90,80 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
           </div>
 
           {/* Visual renderers — rich cards for structured data */}
-          {!isError && data && renderer === "nasa" && <NasaApodRenderer data={data} />}
-          {!isError && data && renderer === "news" && <NewsRenderer data={data} />}
-          {!isError && data && renderer === "weather" && <WeatherRenderer data={data} />}
-          {!isError && data && renderer === "weather" && hasForecast && <ForecastRenderer data={data} />}
-          {!isError && data && renderer === "stock" && <StockRenderer data={data} />}
-          {!isError && data && renderer === "crypto" && <CryptoRenderer data={data} />}
-          {!isError && data && renderer === "dictionary" && <DictionaryRenderer data={data} />}
-          {!isError && data && renderer === "exchange" && <ExchangeRateRenderer data={data} />}
-          {!isError && data && renderer === "books" && <BooksRenderer data={data} />}
-          {!isError && data && renderer === "search" && <SearchResultsRenderer data={data} />}
-          {!isError && renderer === "generic" && (() => {
-            const { summary, details } = formatToolResult(message.toolName || "", message.content);
-            return (
-              <>
-                {summary && (
-                  <div className="px-4 pb-2">
-                    <p className={`text-sm ${colors.text} opacity-80`}>{summary}</p>
-                  </div>
-                )}
-                {details.length > 0 && (
-                  <div className="px-4 pb-2 space-y-1">
-                    {details.slice(0, 4).map((d, i) => (
-                      <div key={i} className="flex items-start gap-2 text-xs">
-                        <span className={`font-medium ${colors.text} opacity-70 shrink-0`}>{d.label}</span>
-                        <span className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}>{d.value}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            );
-          })()}
+          {!isError && data && renderer === "nasa" && (
+            <NasaApodRenderer data={data} />
+          )}
+          {!isError && data && renderer === "news" && (
+            <NewsRenderer data={data} />
+          )}
+          {!isError && data && renderer === "weather" && (
+            <WeatherRenderer data={data} />
+          )}
+          {!isError && data && renderer === "weather" && hasForecast && (
+            <ForecastRenderer data={data} />
+          )}
+          {!isError && data && renderer === "stock" && (
+            <StockRenderer data={data} />
+          )}
+          {!isError && data && renderer === "crypto" && (
+            <CryptoRenderer data={data} />
+          )}
+          {!isError && data && renderer === "dictionary" && (
+            <DictionaryRenderer data={data} />
+          )}
+          {!isError && data && renderer === "exchange" && (
+            <ExchangeRateRenderer data={data} />
+          )}
+          {!isError && data && renderer === "books" && (
+            <BooksRenderer data={data} />
+          )}
+          {!isError && data && renderer === "search" && (
+            <SearchResultsRenderer data={data} />
+          )}
+          {!isError &&
+            renderer === "generic" &&
+            (() => {
+              const { summary, details } = formatToolResult(
+                message.toolName || "",
+                message.content
+              );
+              return (
+                <>
+                  {summary && (
+                    <div className="px-4 pb-2">
+                      <p className={`text-sm ${colors.text} opacity-80`}>
+                        {summary}
+                      </p>
+                    </div>
+                  )}
+                  {details.length > 0 && (
+                    <div className="px-4 pb-2 space-y-1">
+                      {details.slice(0, 4).map((d, i) => (
+                        <div key={i} className="flex items-start gap-2 text-xs">
+                          <span
+                            className={`font-medium ${colors.text} opacity-70 shrink-0`}
+                          >
+                            {d.label}
+                          </span>
+                          <span
+                            className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}
+                          >
+                            {d.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
           {/* Error summary */}
           {isError && errorSummary && (
             <div className="px-4 pb-2">
-              <p className={`text-sm ${colors.text} opacity-80`}>{errorSummary}</p>
+              <p className={`text-sm ${colors.text} opacity-80`}>
+                {errorSummary}
+              </p>
             </div>
           )}
 
@@ -145,7 +176,9 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
                 d.hdurl ||
                 d.image_url ||
                 (d.media_type === "image" && d.url) ||
-                (d.url && /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(d.url) && d.url);
+                (d.url &&
+                  /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(d.url) &&
+                  d.url);
               if (!imageUrl) return null;
               return (
                 <div className="px-4 pb-3">
