@@ -128,7 +128,10 @@ type ChatAction =
   | { type: "ADD_PLAN"; payload: { text: string } }
   | {
       type: "UPDATE_PLAN";
-      payload: { planId: string; updates: Partial<import("@/lib/types").PlanItem> };
+      payload: {
+        planId: string;
+        updates: Partial<import("@/lib/types").PlanItem>;
+      };
     }
   | { type: "DELETE_PLAN"; payload: string }
   | { type: "TOGGLE_PLAN_PIN"; payload: string };
@@ -273,7 +276,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
     // --- Cluster actions ---
     case "MERGE_CLUSTERS": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       const overrides = { ...(conv.clusterOverrides || {}) };
@@ -284,13 +287,13 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         conversations: state.conversations.map(c =>
-          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
         ),
       };
     }
     case "CONNECT_CLUSTERS": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       const overrides = { ...(conv.clusterOverrides || {}) };
@@ -307,13 +310,13 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         conversations: state.conversations.map(c =>
-          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
         ),
       };
     }
     case "SET_CLUSTER_COLLAPSED": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       const overrides = { ...(conv.clusterOverrides || {}) };
@@ -324,13 +327,13 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         conversations: state.conversations.map(c =>
-          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
         ),
       };
     }
     case "SET_CLUSTER_LABEL": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       const overrides = { ...(conv.clusterOverrides || {}) };
@@ -341,7 +344,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         conversations: state.conversations.map(c =>
-          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
         ),
       };
     }
@@ -349,7 +352,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
     // --- Plan actions ---
     case "ADD_PLAN": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       const newPlan = {
@@ -362,15 +365,13 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         conversations: state.conversations.map(c =>
-          c.id === conv.id
-            ? { ...c, plans: [...(c.plans || []), newPlan] }
-            : c,
+          c.id === conv.id ? { ...c, plans: [...(c.plans || []), newPlan] } : c
         ),
       };
     }
     case "UPDATE_PLAN": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       return {
@@ -382,16 +383,16 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 plans: (c.plans || []).map(p =>
                   p.id === action.payload.planId
                     ? { ...p, ...action.payload.updates }
-                    : p,
+                    : p
                 ),
               }
-            : c,
+            : c
         ),
       };
     }
     case "DELETE_PLAN": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       return {
@@ -402,13 +403,13 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
                 ...c,
                 plans: (c.plans || []).filter(p => p.id !== action.payload),
               }
-            : c,
+            : c
         ),
       };
     }
     case "TOGGLE_PLAN_PIN": {
       const conv = state.conversations.find(
-        c => c.id === state.activeConversationId,
+        c => c.id === state.activeConversationId
       );
       if (!conv) return state;
       return {
@@ -418,12 +419,10 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
             ? {
                 ...c,
                 plans: (c.plans || []).map(p =>
-                  p.id === action.payload
-                    ? { ...p, pinned: !p.pinned }
-                    : p,
+                  p.id === action.payload ? { ...p, pinned: !p.pinned } : p
                 ),
               }
-            : c,
+            : c
         ),
       };
     }
@@ -437,7 +436,11 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 interface ChatContextType {
   state: ChatState;
   dispatch: React.Dispatch<ChatAction>;
-  sendMessage: (content: string, images?: string[], pinnedContext?: string) => Promise<void>;
+  sendMessage: (
+    content: string,
+    images?: string[],
+    pinnedContext?: string
+  ) => Promise<void>;
   createConversation: () => string;
   deleteConversation: (id: string) => void;
   stopGeneration: () => void;
@@ -484,7 +487,10 @@ function saveConversations(conversations: Conversation[]) {
 
 function saveSettings(settings: AppSettings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, _v: SETTINGS_VERSION }));
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...settings, _v: SETTINGS_VERSION })
+    );
   } catch {
     // Storage full or unavailable
   }
@@ -504,11 +510,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   // Refs for latest state — avoids stale closures in sendMessage
   const conversationsRef = useRef(state.conversations);
-  useEffect(() => { conversationsRef.current = state.conversations; }, [state.conversations]);
+  useEffect(() => {
+    conversationsRef.current = state.conversations;
+  }, [state.conversations]);
   const activeIdRef = useRef(state.activeConversationId);
-  useEffect(() => { activeIdRef.current = state.activeConversationId; }, [state.activeConversationId]);
+  useEffect(() => {
+    activeIdRef.current = state.activeConversationId;
+  }, [state.activeConversationId]);
   const settingsRef = useRef(state.settings);
-  useEffect(() => { settingsRef.current = state.settings; }, [state.settings]);
+  useEffect(() => {
+    settingsRef.current = state.settings;
+  }, [state.settings]);
 
   // Conversations now persist across page reloads via localStorage.
   // Use the "New Chat" button or sidebar to start fresh.
@@ -520,13 +532,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       .then(r => r.json())
       .then((config: GeepersConfig) => {
         // Apply config-file values as defaults for fields not yet in localStorage
-        const backend = (config.ollama as Record<string, unknown>).backend as string || "mlx";
+        const backend =
+          ((config.ollama as Record<string, unknown>).backend as string) ||
+          "mlx";
         dispatch({
           type: "SET_SETTINGS",
           payload: {
             // Only set if not already configured by localStorage
-            ...(state.settings.defaultModel ? {} : { defaultModel: config.ollama.model }),
-            ...(state.settings.systemPrompt ? {} : { systemPrompt: config.app.systemPrompt }),
+            ...(state.settings.defaultModel
+              ? {}
+              : { defaultModel: config.ollama.model }),
+            ...(state.settings.systemPrompt
+              ? {}
+              : { systemPrompt: config.app.systemPrompt }),
             // Always sync these from config (they're the source of truth for server connection)
             enableTools: config.app.enableTools,
           },
@@ -663,7 +681,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       // Auto-title from first message
       if (!currentConv || currentConv.messages.length === 0) {
         // Immediate fallback title
-        const tempTitle = content.slice(0, 50) + (content.length > 50 ? "..." : "");
+        const tempTitle =
+          content.slice(0, 50) + (content.length > 50 ? "..." : "");
         dispatch({
           type: "UPDATE_CONVERSATION",
           payload: { id: convId!, updates: { title: tempTitle } },
@@ -684,7 +703,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             ],
             50
           )
-            .then((smartTitle) => {
+            .then(smartTitle => {
               if (smartTitle && smartTitle.length < 80) {
                 dispatch({
                   type: "UPDATE_CONVERSATION",
@@ -720,11 +739,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const apiMessages = [];
 
       // Add system prompt (with pinned context appended if any)
-      let sysPrompt =
-        currentConv?.systemPrompt || state.settings.systemPrompt;
+      let sysPrompt = currentConv?.systemPrompt || state.settings.systemPrompt;
       if (pinnedContext) {
-        sysPrompt = (sysPrompt ? sysPrompt + "\n\n" : "") +
-          "Pinned references (the user marked these as important):\n" + pinnedContext;
+        sysPrompt =
+          (sysPrompt ? sysPrompt + "\n\n" : "") +
+          "Pinned references (the user marked these as important):\n" +
+          pinnedContext;
       }
       if (sysPrompt) {
         apiMessages.push({ role: "system", content: sysPrompt });
@@ -829,7 +849,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 tagBuffer = tagBuffer.slice(openIdx + 7); // 7 = "<think>".length
               }
             }
-          }
+          };
 
           for await (const chunk of ollamaClient.streamChat(request, signal)) {
             const text = chunk.message?.content || "";
@@ -856,7 +876,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 payload: {
                   conversationId: convId!,
                   messageId: msgId,
-                  updates: { content, toolCalls, ...(thinking ? { thinking } : {}) },
+                  updates: {
+                    content,
+                    toolCalls,
+                    ...(thinking ? { thinking } : {}),
+                  },
                 },
               });
             }
@@ -893,7 +917,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       async function fireEnrichment(
         toolCalls: ToolCall[],
         toolResults: Array<{ name: string; result: string }>,
-        conversationId: string,
+        conversationId: string
       ) {
         try {
           const conv = state.conversations.find(c => c.id === conversationId);
@@ -905,7 +929,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             toolResults: toolResults.map((tr, i) => ({
               name: tr.name,
               args: toolCalls[i]?.function?.arguments || {},
-              result: (() => { try { return JSON.parse(tr.result); } catch { return tr.result; } })(),
+              result: (() => {
+                try {
+                  return JSON.parse(tr.result);
+                } catch {
+                  return tr.result;
+                }
+              })(),
             })),
             conversationContext: {
               title: conv?.title || "New Chat",
@@ -1034,9 +1064,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // Smart model routing — pick best model based on context
         let routedModel: string | undefined;
         if (settingsRef.current.enableSmartRouting && depth === 0) {
-          const hasImages = messages.some((m) => m.images?.length);
+          const hasImages = messages.some(m => m.images?.length);
           const route = selectModel(
-            { hasImages, isResearch: isResearchQuery(messages[messages.length - 1]?.content || "") },
+            {
+              hasImages,
+              isResearch: isResearchQuery(
+                messages[messages.length - 1]?.content || ""
+              ),
+            },
             state.discoveredModels,
             settingsRef.current.defaultModel
           );
@@ -1044,7 +1079,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
 
         // Build request — include tools unless we've hit max depth
-        const request = ollamaClient.buildRequest(messages, state.settings, routedModel);
+        const request = ollamaClient.buildRequest(
+          messages,
+          state.settings,
+          routedModel
+        );
         if (
           state.settings.enableTools &&
           currentTools.length > 0 &&
@@ -1128,19 +1167,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             err instanceof Error ? err.message : "Something went wrong";
           // Classify error for user-facing message
           let userMessage: string;
-          if (
-            raw.includes("timeout") ||
-            raw.includes("TimeoutError")
-          ) {
-            userMessage = "Response took too long. Try again or simplify your question.";
+          if (raw.includes("timeout") || raw.includes("TimeoutError")) {
+            userMessage =
+              "Response took too long. Try again or simplify your question.";
           } else if (
             raw.includes("ECONNREFUSED") ||
             raw.includes("fetch failed") ||
             raw.includes("Cannot connect")
           ) {
-            userMessage = "Can't reach the language model server. Check that Ollama is running.";
+            userMessage =
+              "Can't reach the language model server. Check that Ollama is running.";
           } else if (raw.includes("Gateway returned")) {
-            userMessage = "The tool service returned an error. Try again without tools.";
+            userMessage =
+              "The tool service returned an error. Try again without tools.";
           } else {
             userMessage = `Something went wrong: ${raw}`;
           }
