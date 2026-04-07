@@ -4,7 +4,7 @@
 // Header spans full width; sidebar + chat + panels in content row below
 // ============================================================
 
-import { useRef, useEffect, useState, useMemo, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback } from "react";
 import { ChevronDown, PanelLeft, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -48,10 +48,6 @@ export default function Home() {
     if (typeof window === "undefined") return false;
     return !localStorage.getItem("geepers-panels-seen");
   });
-
-  // Peek animation: briefly show a card from the right edge when new items arrive
-  const [peekItem, setPeekItem] = useState<ReferenceItem | null>(null);
-  const prevRefCountRef = useRef(0);
 
   // Pull-to-refresh
   const touchStartY = useRef(0);
