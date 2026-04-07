@@ -544,6 +544,17 @@ export default function Home() {
     [referenceItems, reflectItems]
   );
 
+  // Compute topic clusters from reference items
+  const clusters = useMemo(
+    () =>
+      clusterItems(
+        allReferenceItems,
+        activeConversation?.clusterOverrides || {},
+        pinnedIds,
+      ),
+    [allReferenceItems, activeConversation?.clusterOverrides, pinnedIds],
+  );
+
   return (
     <div
       className="flex flex-col overflow-hidden bg-background"
