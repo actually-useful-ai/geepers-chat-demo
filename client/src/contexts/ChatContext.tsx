@@ -889,6 +889,55 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         return { content, thinking, toolCalls, tokenStats };
       }
 
+      /** Fire non-blocking enrichment call after tool execution */
+      async function fireEnrichment(
+        toolCalls: ToolCall[],
+        toolResults: Array<{ name: string; result: string }>,
+        conversationId: string,
+      ) {
+        try {
+          const conv = state.conversations.find(c => c.id === conversationId);
+          const recent = (conv?.messages || []).slice(-10).map(m => ({
+            role: m.role,
+            content: m.content.slice(0, 500),
+          }));
+          const body = {
+            toolResults: toolResults.map((tr, i) => ({
+              name: tr.name,
+              args: toolCalls[i]?.function?.arguments || {},
+              result: (() => { try { return JSON.parse(tr.result); } catch { return tr.result; } })(),
+            })),
+            conversationContext: {
+              title: conv?.title || "New Chat",
+              recentMessages: recent,
+              existingClusters: [],
+              pinnedItems: [],
+            },
+          };
+          const { apiUrl } = await import("@/lib/api-base");
+          const res = await fetch(apiUrl("/api/enrich"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            // Update conversation title if enrichment suggests a better one
+            if (data.conversationTitle && conv?.title === "New Chat") {
+              dispatch({
+                type: "UPDATE_CONVERSATION",
+                payload: {
+                  id: conversationId,
+                  updates: { title: data.conversationTitle },
+                },
+              });
+            }
+          }
+        } catch {
+          // Enrichment is best-effort — never block the tool chain
+        }
+      }
+
       /** Execute tool calls and dispatch UI messages for each. */
       async function executeToolCalls(toolCalls: ToolCall[]) {
         const results: Array<{ name: string; result: string }> = [];
@@ -1025,6 +1074,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           });
 
           const toolResults = await executeToolCalls(toolCalls);
+
+          // Fire non-blocking enrichment for magic panel
+          fireEnrichment(toolCalls, toolResults, convId!).catch(() => {});
 
           // Build follow-up messages and recurse
           const nextMessages = [
