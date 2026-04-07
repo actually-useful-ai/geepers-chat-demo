@@ -164,7 +164,7 @@ const KEYWORD_OVERLAP_THRESHOLD = 0.25;
 export function clusterItems(
   items: ReferenceItem[],
   overrides: Record<string, ClusterOverride> = {},
-  pinnedIds?: Set<string>,
+  pinnedIds?: Set<string>
 ): TopicCluster[] {
   if (items.length === 0) return [];
 
@@ -176,9 +176,7 @@ export function clusterItems(
 
   // Pre-compute keywords for each item
   for (const item of items) {
-    const kw = extractKeywords(
-      `${item.title} ${item.content.slice(0, 500)}`,
-    );
+    const kw = extractKeywords(`${item.title} ${item.content.slice(0, 500)}`);
     itemKeywords.set(item.id, kw);
   }
 
@@ -216,7 +214,11 @@ export function clusterItems(
       const clusterCategory = firstItem.metadata?.toolName
         ? toolCategory(firstItem.metadata.toolName)
         : firstItem.type;
-      if (category === clusterCategory && category !== "general" && category !== "thinking") {
+      if (
+        category === clusterCategory &&
+        category !== "general" &&
+        category !== "thinking"
+      ) {
         assignedCluster = clusterId;
         break;
       }
@@ -303,7 +305,9 @@ export function clusterItems(
     }
 
     // Get color from first tool item
-    const firstToolItem = clstItems.find((i: ReferenceItem) => i.metadata?.toolName);
+    const firstToolItem = clstItems.find(
+      (i: ReferenceItem) => i.metadata?.toolName
+    );
     const color = firstToolItem
       ? getToolMeta(firstToolItem.metadata!.toolName!).color
       : "slate";

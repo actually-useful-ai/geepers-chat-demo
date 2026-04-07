@@ -372,20 +372,27 @@ export default function Home() {
   // Wrap sendMessage to inject pinned context into system prompt
   const sendMessageWithPins = useCallback(
     (content: string, images?: string[]) => {
-      let pinnedContext: string | undefined;
+      const parts: string[] = [];
+      // Pinned reference items
       if (pinnedIds.size > 0) {
         const pinnedItems = referenceItems.filter(item =>
           pinnedIds.has(item.id)
         );
-        if (pinnedItems.length > 0) {
-          pinnedContext = pinnedItems
-            .map(item => `[${item.title}]: ${item.content.slice(0, 500)}`)
-            .join("\n");
-        }
+        pinnedItems.forEach(item => {
+          parts.push(`[${item.title}]: ${item.content.slice(0, 500)}`);
+        });
       }
+      // Pinned plan items
+      const plans = activeConversation?.plans || [];
+      plans
+        .filter(p => p.pinned && !p.completed)
+        .forEach(p => {
+          parts.push(`[Plan]: ${p.text}`);
+        });
+      const pinnedContext = parts.length > 0 ? parts.join("\n") : undefined;
       sendMessage(content, images, pinnedContext);
     },
-    [sendMessage, pinnedIds, referenceItems]
+    [sendMessage, pinnedIds, referenceItems, activeConversation?.plans]
   );
 
   // Handle input from ChatInput — routes to grid tile creation or chat
