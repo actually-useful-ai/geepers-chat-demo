@@ -15,199 +15,9 @@ import {
   toolColorClasses,
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
-import { formatToolResult } from "@/lib/tool-formatters";
-import {
-  detectResultLayout,
-  NasaApodRenderer,
-  NewsRenderer,
-  WeatherRenderer,
-  ForecastRenderer,
-  SearchResultsRenderer,
-  StockRenderer,
-  CryptoRenderer,
-  DictionaryRenderer,
-  ExchangeRateRenderer,
-  BooksRenderer,
-  GenericDataRenderer,
-} from "@/components/tool-renderers";
+import { ToolCard } from "@/components/tool-renderers";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
-
-// --- Tool Result Card (for tool role messages) ---
-function ToolResultCard({ message }: { message: ChatMessageType }) {
-  const meta = getToolMeta(message.toolName || "");
-  const isError =
-    message.toolResults?.[0]?.status === "error" ||
-    message.content.startsWith("Error executing ");
-  const colors = isError
-    ? toolColorClasses("red")
-    : toolColorClasses(meta.color);
-  const Icon = isError ? AlertCircle : meta.icon;
-
-  // Use visual renderer for rich tool results
-  const { renderer, hasForecast, data } = useMemo(
-    () => detectResultLayout(message.toolName || "", message.content),
-    [message.toolName, message.content]
-  );
-
-  const errorSummary = isError
-    ? message.content.replace(/^Error executing \S+:\s*/, "").slice(0, 200)
-    : "";
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="flex gap-3 px-4 py-1.5 max-w-3xl mx-auto"
-    >
-      <div className="w-8 shrink-0" />
-      <div className="flex-1 min-w-0">
-        <div
-          className={`${colors.bg} border ${colors.border} rounded-xl overflow-hidden`}
-        >
-          {/* Header */}
-          <div className="flex items-center gap-2.5 px-4 py-2.5">
-            <div
-              className={`w-7 h-7 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className={`text-sm font-semibold ${colors.text}`}>
-                {meta.label}
-              </span>
-            </div>
-            {isError ? (
-              <span className="text-[11px] text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
-                Failed
-              </span>
-            ) : (
-              <span className="text-[11px] text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
-                Done
-              </span>
-            )}
-          </div>
-
-          {/* Visual renderers — rich cards for structured data */}
-          {!isError && data && renderer === "nasa" && (
-            <NasaApodRenderer data={data} />
-          )}
-          {!isError && data && renderer === "news" && (
-            <NewsRenderer data={data} />
-          )}
-          {!isError && data && renderer === "weather" && (
-            <WeatherRenderer data={data} />
-          )}
-          {!isError && data && renderer === "weather" && hasForecast && (
-            <ForecastRenderer data={data} />
-          )}
-          {!isError && data && renderer === "stock" && (
-            <StockRenderer data={data} />
-          )}
-          {!isError && data && renderer === "crypto" && (
-            <CryptoRenderer data={data} />
-          )}
-          {!isError && data && renderer === "dictionary" && (
-            <DictionaryRenderer data={data} />
-          )}
-          {!isError && data && renderer === "exchange" && (
-            <ExchangeRateRenderer data={data} />
-          )}
-          {!isError && data && renderer === "books" && (
-            <BooksRenderer data={data} />
-          )}
-          {!isError && data && renderer === "search" && (
-            <SearchResultsRenderer data={data} />
-          )}
-          {!isError &&
-            renderer === "generic" &&
-            (() => {
-              const { summary, details } = formatToolResult(
-                message.toolName || "",
-                message.content
-              );
-              return (
-                <>
-                  {summary && (
-                    <div className="px-4 pb-2">
-                      <p className={`text-sm ${colors.text} opacity-80`}>
-                        {summary}
-                      </p>
-                    </div>
-                  )}
-                  {details.length > 0 && (
-                    <div className="px-4 pb-2 space-y-1">
-                      {details.slice(0, 4).map((d, i) => (
-                        <div key={i} className="flex items-start gap-2 text-xs">
-                          <span
-                            className={`font-medium ${colors.text} opacity-70 shrink-0`}
-                          >
-                            {d.label}
-                          </span>
-                          <span
-                            className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}
-                          >
-                            {d.value}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              );
-            })()}
-
-          {/* Error summary */}
-          {isError && errorSummary && (
-            <div className="px-4 pb-2">
-              <p className={`text-sm ${colors.text} opacity-80`}>
-                {errorSummary}
-              </p>
-            </div>
-          )}
-
-          {/* Inline image — render when tool result has explicit image fields */}
-          {(() => {
-            try {
-              const d = JSON.parse(message.content);
-              // Look for explicit image fields (hdurl, image_url, media_type)
-              const imageUrl =
-                d.hdurl ||
-                d.image_url ||
-                (d.media_type === "image" && d.url) ||
-                (d.url &&
-                  /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(d.url) &&
-                  d.url);
-              if (!imageUrl) return null;
-              return (
-                <div className="px-4 pb-3">
-                  <a
-                    href={d.hdurl || imageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <img
-                      src={imageUrl}
-                      alt={d.title || ""}
-                      className="w-full rounded-lg max-h-64 object-cover"
-                      onError={e => {
-                        (e.target as HTMLImageElement).style.display = "none";
-                      }}
-                    />
-                  </a>
-                </div>
-              );
-            } catch {}
-            return null;
-          })()}
-
-          {/* Raw data is now in the Magic Panel — not shown in chat */}
-        </div>
-      </div>
-    </motion.div>
-  );
-}
 
 // --- Tool Call Card (for assistant messages with tool_calls) ---
 function ToolCallCard({
@@ -278,6 +88,7 @@ interface Props {
   isLast?: boolean;
   onSuggestionClick?: (suggestion: string) => void;
   panelOpen?: boolean;
+  onOpenPanel?: () => void;
 }
 
 export default function ChatMessage({
@@ -285,6 +96,7 @@ export default function ChatMessage({
   isLast,
   onSuggestionClick,
   panelOpen,
+  onOpenPanel,
 }: Props) {
   const [copied, setCopied] = useState(false);
 
@@ -312,12 +124,30 @@ export default function ChatMessage({
     });
   };
 
-  // Tool result message — hide utility tools, show smart card for others
+  // Tool result message — hide utility tools, show adaptive card for others
   if (isTool) {
     if (message.toolName && HIDDEN_UTILITY_TOOLS.has(message.toolName)) {
       return null;
     }
-    return <ToolResultCard message={message} />;
+    const toolStatus: "success" | "error" =
+      message.toolResults?.[0]?.status === "error" ||
+      message.content.startsWith("Error executing ")
+        ? "error"
+        : "success";
+    return (
+      <div className="flex gap-3 px-4 py-1.5 max-w-3xl mx-auto">
+        <div className="w-8 shrink-0" />
+        <div className="flex-1 min-w-0">
+          <ToolCard
+            toolName={message.toolName || ""}
+            content={message.content}
+            status={toolStatus}
+            mode={panelOpen ? "compact" : "full"}
+            onTap={onOpenPanel}
+          />
+        </div>
+      </div>
+    );
   }
 
   // Hide empty assistant messages that only triggered tool calls
