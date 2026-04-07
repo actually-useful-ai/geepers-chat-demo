@@ -187,7 +187,7 @@ export function registerEnrichRoutes(app: Express, config: GeepersConfig) {
         return;
       }
 
-      const { baseUrl, headers, model } = resolveOllama(config);
+      const { baseUrl, headers } = resolveOllama(config);
 
       // Cap tool results at 2000 chars each, messages at 500 chars each
       const cappedResults = input.toolResults.map((tr, i) => {
@@ -333,7 +333,7 @@ export function registerEnrichRoutes(app: Express, config: GeepersConfig) {
     }
 
     try {
-      const { baseUrl, headers, model } = resolveOllama(config);
+      const { baseUrl, headers } = resolveOllama(config);
 
       const topicCount = Math.max(1, count - timePresets.length);
       const userPrompt = `Recent conversation titles: ${titles}\n\nGenerate ${topicCount} follow-up research prompts based on these topics. Current hour: ${new Date().getHours()}.`;
