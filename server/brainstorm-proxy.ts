@@ -70,7 +70,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model,
+          model: BRAINSTORM_MODEL,
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
@@ -157,7 +157,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model,
+          model: BRAINSTORM_MODEL,
           messages: [
             { role: "system", content: CONVERT_SYSTEM_PROMPT },
             { role: "user", content: `Conversation:\n${trimmed}` },
@@ -225,7 +225,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model,
+          model: BRAINSTORM_MODEL,
           messages: [
             {
               role: "system",

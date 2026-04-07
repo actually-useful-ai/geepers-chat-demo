@@ -13,35 +13,9 @@ import {
   openAIModelsToOllama,
 } from "./mlx-adapter.js";
 
-const OLLAMA_CLOUD_URL = "https://ollama.com";
+import { resolveOllama } from "./ollama-utils.js";
+
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
-
-/**
- * Resolve the target Ollama server URL and auth headers from config.
- */
-function resolveTarget(config: GeepersConfig): {
-  baseUrl: string;
-  headers: Record<string, string>;
-} {
-  const rawUrl = config.ollama.url || "";
-  const keyId = config.ollama.keyId || "";
-  const keySecret = config.ollama.keySecret || "";
-  const apiKey = keyId && keySecret ? `${keyId}.${keySecret}` : "";
-
-  let baseUrl: string;
-  if (!rawUrl || rawUrl === "cloud" || rawUrl === OLLAMA_CLOUD_URL) {
-    baseUrl = OLLAMA_CLOUD_URL;
-  } else {
-    baseUrl = rawUrl.replace(/\/$/, "");
-  }
-
-  const headers: Record<string, string> = {};
-  if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`;
-  }
-
-  return { baseUrl, headers };
-}
 
 type Backend = "ollama" | "mlx" | "llamacpp" | "lmstudio";
 
@@ -56,7 +30,7 @@ function getBackend(req: Request, config: GeepersConfig): Backend {
 function getUpstreamUrl(req: Request, config: GeepersConfig): string {
   const h = req.headers["x-backend-url"] as string;
   if (h) return h.replace(/\/$/, "");
-  return resolveTarget(config).baseUrl;
+  return resolveOllama(config).baseUrl;
 }
 
 /** MLX-LM and llama.cpp both serve OpenAI-compatible APIs. */
@@ -110,7 +84,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
       const url = oai ? `${baseUrl}/v1/models` : `${baseUrl}/api/tags`;
 
@@ -136,7 +110,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
 
       const body = oai
@@ -172,7 +146,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
 
       const body = oai
@@ -242,7 +216,7 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
       const url = oai ? `${baseUrl}/v1/models` : `${baseUrl}/api/tags`;
 
