@@ -193,7 +193,7 @@ export function useReferenceItems({
   // --- Merge + cluster ---
   const allReferenceItems = useMemo(
     () => [...referenceItems, ...reflectItems],
-    [referenceItems, reflectItems],
+    [referenceItems, reflectItems]
   );
 
   const clusters: TopicCluster[] = useMemo(
@@ -201,9 +201,9 @@ export function useReferenceItems({
       clusterItems(
         allReferenceItems,
         activeConversation?.clusterOverrides || {},
-        pinnedIds,
+        pinnedIds
       ),
-    [allReferenceItems, activeConversation?.clusterOverrides, pinnedIds],
+    [allReferenceItems, activeConversation?.clusterOverrides, pinnedIds]
   );
 
   // --- Auto-open panel ---
@@ -214,7 +214,7 @@ export function useReferenceItems({
 
   useEffect(() => {
     const hasToolItems = referenceItems.some(
-      item => item.type === "tool_call" || item.type === "tool_result",
+      item => item.type === "tool_call" || item.type === "tool_result"
     );
     if (
       !isMobile &&
