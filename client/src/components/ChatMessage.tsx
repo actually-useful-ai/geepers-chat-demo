@@ -244,15 +244,16 @@ interface Props {
   message: ChatMessageType;
   isLast?: boolean;
   onSuggestionClick?: (suggestion: string) => void;
+  panelOpen?: boolean;
 }
 
 export default function ChatMessage({
   message,
   isLast,
   onSuggestionClick,
+  panelOpen,
 }: Props) {
   const [copied, setCopied] = useState(false);
-  const [thinkingExpanded, setThinkingExpanded] = useState(false);
 
   const isUser = message.role === "user";
   const isTool = message.role === "tool";
