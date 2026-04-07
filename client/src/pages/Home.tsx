@@ -36,6 +36,8 @@ import {
   getToolMeta,
   toolColorClasses,
 } from "@/lib/tool-meta";
+import { clusterItems } from "@/lib/topic-clustering";
+import type { TopicCluster } from "@/lib/topic-clustering";
 
 export default function Home() {
   const {
