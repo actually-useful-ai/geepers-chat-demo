@@ -98,6 +98,21 @@ export interface HexState {
   viewState: HexViewState;
 }
 
+export interface PlanItem {
+  id: string;
+  text: string;
+  completed: boolean;
+  pinned: boolean;
+  createdAt: number;
+}
+
+export interface ClusterOverride {
+  mergedInto?: string;
+  label?: string;
+  connectedTo?: string[];
+  collapsed?: boolean;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -108,6 +123,8 @@ export interface Conversation {
   systemPrompt?: string;
   viewMode?: ViewMode;
   hexState?: HexState;
+  plans?: PlanItem[];
+  clusterOverrides?: Record<string, ClusterOverride>;
 }
 
 export interface OllamaModel {
