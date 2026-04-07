@@ -454,51 +454,70 @@ export default function ReferencePanel({
               Tool results and references will appear here
             </p>
           </div>
+        ) : clusters && clusters.length > 1 ? (
+          /* Clustered view — grouped by topic */
+          <div className="space-y-3">
+            {clusters.map(cluster => (
+              <div
+                key={cluster.id}
+                className={`border-l-2 rounded-r-lg`}
+                style={{ borderColor: `var(--color-${cluster.color || "slate"}-400, #94a3b8)` }}
+              >
+                {/* Cluster header */}
+                {cluster.items.length > 1 && (
+                  <button
+                    onClick={() =>
+                      onToggleClusterCollapse?.(
+                        cluster.id,
+                        !cluster.isCollapsed,
+                      )
+                    }
+                    className="flex items-center gap-2 w-full px-3 py-1.5 text-left hover:bg-accent/30 transition-colors"
+                  >
+                    <ChevronDown
+                      className={`w-3 h-3 text-muted-foreground transition-transform ${
+                        cluster.isCollapsed ? "-rotate-90" : ""
+                      }`}
+                    />
+                    <span className="text-[11px] font-semibold text-muted-foreground truncate">
+                      {cluster.label}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/50 ml-auto shrink-0">
+                      {cluster.items.length}
+                    </span>
+                  </button>
+                )}
+                {/* Cluster items */}
+                {!cluster.isCollapsed && (
+                  <div className="space-y-2 px-1 py-1">
+                    <AnimatePresence mode="popLayout">
+                      {cluster.items.map(item => (
+                        <ReferenceItemRow
+                          key={item.id}
+                          item={item}
+                          pinnedIds={pinnedIds}
+                          onPin={onPin}
+                          onDismiss={onDismiss}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         ) : (
+          /* Flat view — when no clusters or single cluster */
           <div className="space-y-2.5">
             <AnimatePresence mode="popLayout">
               {items.map(item => (
-                <div key={item.id} className="relative group">
-                  {/* Pin/dismiss controls */}
-                  {(onPin || onDismiss) && (
-                    <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                      {onPin && (
-                        <button
-                          onClick={() => onPin(item.id)}
-                          className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-                            pinnedIds?.has(item.id)
-                              ? "bg-primary/20 text-primary"
-                              : "bg-muted/80 text-muted-foreground hover:text-primary"
-                          }`}
-                          title={
-                            pinnedIds?.has(item.id)
-                              ? "Unpin from context"
-                              : "Pin to context"
-                          }
-                          aria-label={
-                            pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"
-                          }
-                        >
-                          <Pin className="w-3 h-3" />
-                        </button>
-                      )}
-                      {onDismiss && (
-                        <button
-                          onClick={() => onDismiss(item.id)}
-                          className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
-                          title="Dismiss"
-                          aria-label="Dismiss from panel"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {pinnedIds?.has(item.id) && (
-                    <div className="absolute inset-0 rounded-xl ring-2 ring-primary/30 pointer-events-none" />
-                  )}
-                  <ReferenceCard item={item} />
-                </div>
+                <ReferenceItemRow
+                  key={item.id}
+                  item={item}
+                  pinnedIds={pinnedIds}
+                  onPin={onPin}
+                  onDismiss={onDismiss}
+                />
               ))}
             </AnimatePresence>
           </div>
