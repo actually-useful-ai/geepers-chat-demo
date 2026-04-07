@@ -3,17 +3,12 @@
 // 4 chat suggestion cards plus a brainstorm option
 // ============================================================
 
-import { useState } from "react";
-import {
-  Search,
-  TrendingUp,
-  CloudSun,
-  BookOpen,
-  Hexagon,
-} from "lucide-react";
+import { useState, useMemo } from "react";
+import { Hexagon } from "lucide-react";
 import { useChat } from "@/contexts/ChatContext";
 import { motion } from "framer-motion";
 import type { ViewMode } from "@/lib/types";
+import { generatePresets } from "@/lib/dynamic-presets";
 
 const greetings = [
   "hallo!",
@@ -28,38 +23,6 @@ const greetings = [
   "I brought receipts",
 ];
 
-const suggestions = [
-  {
-    icon: Search,
-    label: "Fact-check something",
-    prompt:
-      "Is it true that mass timber buildings can be taller than 18 stories?",
-    iconColor: "text-rose-500",
-    bgColor: "bg-rose-50 dark:bg-rose-950/30",
-  },
-  {
-    icon: TrendingUp,
-    label: "Check a stock price",
-    prompt: "What's AAPL trading at right now?",
-    iconColor: "text-emerald-500",
-    bgColor: "bg-emerald-50 dark:bg-emerald-950/30",
-  },
-  {
-    icon: CloudSun,
-    label: "Weather anywhere",
-    prompt: "What's the weather like where I am?",
-    iconColor: "text-sky-500",
-    bgColor: "bg-sky-50 dark:bg-sky-950/30",
-  },
-  {
-    icon: BookOpen,
-    label: "Look something up",
-    prompt: "What does the research say about screen time and sleep?",
-    iconColor: "text-amber-500",
-    bgColor: "bg-amber-50 dark:bg-amber-950/30",
-  },
-];
-
 interface EmptyStateProps {
   onModeSelect?: (mode: ViewMode, prompt?: string) => void;
 }
@@ -68,6 +31,18 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
   const { sendMessage, state } = useChat();
   const [greeting] = useState(
     () => greetings[Math.floor(Math.random() * greetings.length)]
+  );
+  const [hour] = useState(() => new Date().getHours());
+
+  const suggestions = useMemo(
+    () =>
+      generatePresets({
+        hour,
+        recentConversations: state.conversations,
+        lastUsedTools: [],
+        isConnected: state.isConnected,
+      }),
+    [hour, state.conversations, state.isConnected],
   );
 
   const handleSuggestion = (prompt: string) => {
