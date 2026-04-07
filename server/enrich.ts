@@ -5,45 +5,10 @@
 
 import type { Express, Request, Response } from "express";
 import type { GeepersConfig } from "./types.js";
+import { resolveOllama, extractJson } from "./ollama-utils.js";
 
 const TIMEOUT = 30_000;
-// Fast model for enrichment — same lightweight model as brainstorm
 const ENRICH_MODEL = "gemini-3-flash-preview";
-
-const OLLAMA_CLOUD_URL = "https://ollama.com";
-
-function resolveOllama(config: GeepersConfig): {
-  baseUrl: string;
-  headers: Record<string, string>;
-  model: string;
-} {
-  const rawUrl = config.ollama.url || "";
-  const keyId = config.ollama.keyId || "";
-  const keySecret = config.ollama.keySecret || "";
-  const apiKey = keyId && keySecret ? `${keyId}.${keySecret}` : "";
-
-  let baseUrl: string;
-  if (!rawUrl || rawUrl === "cloud" || rawUrl === OLLAMA_CLOUD_URL) {
-    baseUrl = OLLAMA_CLOUD_URL;
-  } else {
-    baseUrl = rawUrl.replace(/\/$/, "");
-  }
-
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`;
-  }
-  return { baseUrl, headers, model: ENRICH_MODEL };
-}
-
-/** Strip markdown fences and extract JSON from LLM response. */
-function extractJson(text: string): string {
-  let cleaned = text.trim();
-  // Strip ```json ... ``` fences
-  const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (fenceMatch) cleaned = fenceMatch[1].trim();
-  return cleaned;
-}
 
 // ---------------------------------------------------------------------------
 // Fallback helpers — regex-based extraction when LLM is unavailable
