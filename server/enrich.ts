@@ -213,9 +213,9 @@ export function registerEnrichRoutes(app: Express, config: GeepersConfig) {
 
       const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
-        headers,
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model,
+          model: ENRICH_MODEL,
           messages: [
             { role: "system", content: ENRICH_SYSTEM_PROMPT },
             { role: "user", content: userPayload },
@@ -340,9 +340,9 @@ export function registerEnrichRoutes(app: Express, config: GeepersConfig) {
 
       const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
-        headers,
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
-          model,
+          model: ENRICH_MODEL,
           messages: [
             { role: "system", content: PRESETS_SYSTEM_PROMPT },
             { role: "user", content: userPrompt },
