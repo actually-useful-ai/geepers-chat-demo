@@ -752,6 +752,11 @@ export default function Home() {
                           payload: false,
                         })
                       }
+                      plans={activeConversation?.plans || []}
+                      onAddPlan={text => dispatch({ type: "ADD_PLAN", payload: { text } })}
+                      onUpdatePlan={(planId, updates) => dispatch({ type: "UPDATE_PLAN", payload: { planId, updates } })}
+                      onDeletePlan={planId => dispatch({ type: "DELETE_PLAN", payload: planId })}
+                      onTogglePlanPin={planId => dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })}
                     />
                   </div>
                 </motion.div>
@@ -774,6 +779,11 @@ export default function Home() {
                   onClose={() =>
                     dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
                   }
+                  plans={activeConversation?.plans || []}
+                  onAddPlan={text => dispatch({ type: "ADD_PLAN", payload: { text } })}
+                  onUpdatePlan={(planId, updates) => dispatch({ type: "UPDATE_PLAN", payload: { planId, updates } })}
+                  onDeletePlan={planId => dispatch({ type: "DELETE_PLAN", payload: planId })}
+                  onTogglePlanPin={planId => dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })}
                 />
               </BottomSheet>
             )}
