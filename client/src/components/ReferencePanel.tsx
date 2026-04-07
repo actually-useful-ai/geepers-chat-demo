@@ -499,6 +499,17 @@ export default function ReferencePanel({
             </AnimatePresence>
           </div>
         )}
+
+        {/* Plans section */}
+        {plans && onAddPlan && onUpdatePlan && onDeletePlan && onTogglePlanPin && (
+          <PlansCluster
+            plans={plans}
+            onAdd={onAddPlan}
+            onUpdate={onUpdatePlan}
+            onDelete={onDeletePlan}
+            onTogglePin={onTogglePlanPin}
+          />
+        )}
       </div>
     </div>
   );
