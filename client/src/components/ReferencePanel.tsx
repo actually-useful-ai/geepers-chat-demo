@@ -148,54 +148,6 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
 
 // ---- Smart result renderers imported from tool-renderers ----
 
-export function NewsRenderer({ data }: { data: Record<string, unknown> }) {
-  const articles = (data.articles || data.results || []) as Array<
-    Record<string, unknown>
-  >;
-
-  return (
-    <div className="divide-y divide-border/40">
-      {articles.slice(0, 10).map((article, i) => {
-        const imgUrl = article.urlToImage as string;
-        const title = (article.title || article.name || "") as string;
-        const source =
-          ((article.source as Record<string, unknown>)?.name as string) || "";
-        const url = (article.url || article.link) as string;
-
-        return (
-          <a
-            key={i}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex gap-2.5 px-3 py-2 hover:bg-accent/30 transition-colors"
-          >
-            {imgUrl && (
-              <img
-                src={imgUrl}
-                alt=""
-                className="w-16 h-12 rounded-md object-cover shrink-0"
-                onError={e => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium text-foreground line-clamp-2 leading-snug">
-                {title}
-              </p>
-              {source && (
-                <p className="text-[10px] text-muted-foreground mt-0.5">
-                  {source}
-                </p>
-              )}
-            </div>
-          </a>
-        );
-      })}
-    </div>
-  );
-}
 
 export function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
   // Weather data may be nested under 'current' key
