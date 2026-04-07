@@ -669,6 +669,12 @@ export default function Home() {
                             isLast={i === messages.length - 1}
                             onSuggestionClick={sendMessageWithPins}
                             panelOpen={state.referencePanelOpen}
+                            onOpenPanel={() =>
+                              dispatch({
+                                type: "SET_REFERENCE_PANEL",
+                                payload: true,
+                              })
+                            }
                           />
                         </div>
                       ))}
