@@ -56,7 +56,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         return;
       }
 
-      const { baseUrl, headers, model } = resolveOllama(config);
+      const { baseUrl, headers } = resolveOllama(config);
       const temp = 0.7 + ((creativity ?? 0.5) * 0.6);
 
       let systemPrompt = EXPAND_SYSTEM_PROMPT;
@@ -68,7 +68,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
 
       const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
-        headers,
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
           messages: [
@@ -144,7 +144,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         return;
       }
 
-      const { baseUrl, headers, model } = resolveOllama(config);
+      const { baseUrl, headers } = resolveOllama(config);
 
       // Truncate to last 20 messages and 4000 chars each
       const trimmed = messages
@@ -155,7 +155,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
 
       const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
-        headers,
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
           messages: [
@@ -219,11 +219,11 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         return;
       }
 
-      const { baseUrl, headers, model } = resolveOllama(config);
+      const { baseUrl, headers } = resolveOllama(config);
 
       const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
-        headers,
+        headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
           messages: [
