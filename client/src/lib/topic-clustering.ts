@@ -291,31 +291,31 @@ export function clusterItems(
     if (!label) {
       // Use the most common tool category
       const categories: Record<string, number> = {};
-      for (const item of clusterItems) {
+      clstItems.forEach((item: ReferenceItem) => {
         const cat = item.metadata?.toolName
           ? getToolMeta(item.metadata.toolName).label
           : item.type === "thinking"
             ? "Thinking"
             : "General";
         categories[cat] = (categories[cat] || 0) + 1;
-      }
+      });
       label = Object.entries(categories).sort((a, b) => b[1] - a[1])[0][0];
     }
 
     // Get color from first tool item
-    const firstToolItem = clusterItems.find(i => i.metadata?.toolName);
+    const firstToolItem = clstItems.find((i: ReferenceItem) => i.metadata?.toolName);
     const color = firstToolItem
       ? getToolMeta(firstToolItem.metadata!.toolName!).color
       : "slate";
 
     const isPinned = pinnedIds
-      ? clusterItems.some(item => pinnedIds.has(item.id))
+      ? clstItems.some((item: ReferenceItem) => pinnedIds.has(item.id))
       : false;
 
     clusters.push({
       id: clusterId,
       label,
-      items: clusterItems,
+      items: clstItems,
       isPinned,
       isCollapsed: override?.collapsed ?? false,
       color,
