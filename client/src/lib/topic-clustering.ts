@@ -141,9 +141,9 @@ function extractKeywords(text: string): Set<string> {
 
 function keywordOverlap(a: Set<string>, b: Set<string>): number {
   let count = 0;
-  for (const word of a) {
+  Array.from(a).forEach(word => {
     if (b.has(word)) count++;
-  }
+  });
   // Jaccard-like: overlap / min(size_a, size_b)
   const minSize = Math.min(a.size, b.size);
   return minSize > 0 ? count / minSize : 0;
