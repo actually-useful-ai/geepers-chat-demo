@@ -108,7 +108,30 @@ type ChatAction =
   | { type: "SET_DISCOVERED_MODELS"; payload: DiscoveredModel[] }
   | { type: "SET_VIEW_MODE"; payload: ViewMode }
   | { type: "UPDATE_HEX_STATE"; payload: Partial<HexState> }
-  | { type: "SET_HEX_NODES"; payload: Record<string, BrainstormNode> };
+  | { type: "SET_HEX_NODES"; payload: Record<string, BrainstormNode> }
+  | {
+      type: "MERGE_CLUSTERS";
+      payload: { sourceId: string; targetId: string };
+    }
+  | {
+      type: "CONNECT_CLUSTERS";
+      payload: { id1: string; id2: string };
+    }
+  | {
+      type: "SET_CLUSTER_COLLAPSED";
+      payload: { clusterId: string; collapsed: boolean };
+    }
+  | {
+      type: "SET_CLUSTER_LABEL";
+      payload: { clusterId: string; label: string };
+    }
+  | { type: "ADD_PLAN"; payload: { text: string } }
+  | {
+      type: "UPDATE_PLAN";
+      payload: { planId: string; updates: Partial<import("@/lib/types").PlanItem> };
+    }
+  | { type: "DELETE_PLAN"; payload: string }
+  | { type: "TOGGLE_PLAN_PIN"; payload: string };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -247,6 +270,164 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
       };
     }
+    // --- Cluster actions ---
+    case "MERGE_CLUSTERS": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      overrides[action.payload.sourceId] = {
+        ...overrides[action.payload.sourceId],
+        mergedInto: action.payload.targetId,
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+        ),
+      };
+    }
+    case "CONNECT_CLUSTERS": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      const existing1 = overrides[action.payload.id1]?.connectedTo || [];
+      const existing2 = overrides[action.payload.id2]?.connectedTo || [];
+      overrides[action.payload.id1] = {
+        ...overrides[action.payload.id1],
+        connectedTo: [...existing1, action.payload.id2],
+      };
+      overrides[action.payload.id2] = {
+        ...overrides[action.payload.id2],
+        connectedTo: [...existing2, action.payload.id1],
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+        ),
+      };
+    }
+    case "SET_CLUSTER_COLLAPSED": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      overrides[action.payload.clusterId] = {
+        ...overrides[action.payload.clusterId],
+        collapsed: action.payload.collapsed,
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+        ),
+      };
+    }
+    case "SET_CLUSTER_LABEL": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      overrides[action.payload.clusterId] = {
+        ...overrides[action.payload.clusterId],
+        label: action.payload.label,
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c,
+        ),
+      };
+    }
+
+    // --- Plan actions ---
+    case "ADD_PLAN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      const newPlan = {
+        id: crypto.randomUUID(),
+        text: action.payload.text,
+        completed: false,
+        pinned: false,
+        createdAt: Date.now(),
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? { ...c, plans: [...(c.plans || []), newPlan] }
+            : c,
+        ),
+      };
+    }
+    case "UPDATE_PLAN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? {
+                ...c,
+                plans: (c.plans || []).map(p =>
+                  p.id === action.payload.planId
+                    ? { ...p, ...action.payload.updates }
+                    : p,
+                ),
+              }
+            : c,
+        ),
+      };
+    }
+    case "DELETE_PLAN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? {
+                ...c,
+                plans: (c.plans || []).filter(p => p.id !== action.payload),
+              }
+            : c,
+        ),
+      };
+    }
+    case "TOGGLE_PLAN_PIN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId,
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? {
+                ...c,
+                plans: (c.plans || []).map(p =>
+                  p.id === action.payload
+                    ? { ...p, pinned: !p.pinned }
+                    : p,
+                ),
+              }
+            : c,
+        ),
+      };
+    }
+
     default:
       return state;
   }
