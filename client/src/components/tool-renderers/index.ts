@@ -14,3 +14,5 @@ export {
   BooksRenderer,
   GenericDataRenderer,
 } from "./renderers";
+
+export { ToolCard } from "./ToolCard";
