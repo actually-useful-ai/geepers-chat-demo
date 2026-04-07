@@ -770,6 +770,10 @@ export default function Home() {
                       onUpdatePlan={(planId, updates) => dispatch({ type: "UPDATE_PLAN", payload: { planId, updates } })}
                       onDeletePlan={planId => dispatch({ type: "DELETE_PLAN", payload: planId })}
                       onTogglePlanPin={planId => dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })}
+                      clusters={clusters}
+                      onToggleClusterCollapse={(clusterId, collapsed) =>
+                        dispatch({ type: "SET_CLUSTER_COLLAPSED", payload: { clusterId, collapsed } })
+                      }
                     />
                   </div>
                 </motion.div>
@@ -797,6 +801,10 @@ export default function Home() {
                   onUpdatePlan={(planId, updates) => dispatch({ type: "UPDATE_PLAN", payload: { planId, updates } })}
                   onDeletePlan={planId => dispatch({ type: "DELETE_PLAN", payload: planId })}
                   onTogglePlanPin={planId => dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })}
+                  clusters={clusters}
+                  onToggleClusterCollapse={(clusterId, collapsed) =>
+                    dispatch({ type: "SET_CLUSTER_COLLAPSED", payload: { clusterId, collapsed } })
+                  }
                 />
               </BottomSheet>
             )}
