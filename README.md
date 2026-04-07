@@ -8,9 +8,11 @@ This is the reference implementation for [**@geepers/chat**](https://www.npmjs.c
 
 ## What it does
 
-You type a question. The model decides which tools to use (weather, Wikipedia, arXiv, GitHub, news, stocks, NASA, census data, YouTube, web search, and more), fetches the data, and synthesizes an answer with citations. Tool results show up in a reference panel alongside the chat.
+You type a question. The model decides which tools to use (weather, Wikipedia, arXiv, GitHub, news, stocks, NASA, census data, YouTube, web search, and more), fetches the data, and synthesizes an answer with citations.
 
-Supports recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
+Tool results feed into a **magic panel** that organizes findings into topic clusters, cross-references related results, and lets you pin items to keep them in the model's context. On mobile, the panel is a draggable bottom sheet that keeps the chat visible above.
+
+Also supports a **brainstorm mode** — a hex-grid mind map where each tile expands into related concepts via LLM generation. Recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
 
 ## Quick start
 
