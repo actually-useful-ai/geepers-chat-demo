@@ -20,6 +20,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { useChat } from "@/contexts/ChatContext";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { useIsMobile } from "@/hooks/useMobile";
 import ChatMessage from "@/components/ChatMessage";
 import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
@@ -46,7 +47,7 @@ export default function Home() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useIsMobile();
   const [showScrollDown, setShowScrollDown] = useState(false);
   const [panelHint, setPanelHint] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -69,14 +70,6 @@ export default function Home() {
     if (deltaY > 120) {
       window.location.reload();
     }
-  }, []);
-
-  // Detect mobile
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768);
-    check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
   }, []);
 
   // Auto-scroll to bottom on new messages
@@ -614,6 +607,7 @@ export default function Home() {
                             message={msg}
                             isLast={i === messages.length - 1}
                             onSuggestionClick={sendMessageWithPins}
+                            panelOpen={state.referencePanelOpen}
                           />
                         </div>
                       ))}
