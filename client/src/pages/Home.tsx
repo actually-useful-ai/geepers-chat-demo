@@ -238,7 +238,6 @@ export default function Home() {
     ]
   );
 
-
   // Reference items, clusters, pin/dismiss — extracted to useReferenceItems
   const {
     referenceItems,

@@ -57,7 +57,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
       }
 
       const { baseUrl, headers } = resolveOllama(config);
-      const temp = 0.7 + ((creativity ?? 0.5) * 0.6);
+      const temp = 0.7 + (creativity ?? 0.5) * 0.6;
 
       let systemPrompt = EXPAND_SYSTEM_PROMPT;
       if (boardContext) {
@@ -84,16 +84,31 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
 
       if (!ollamaRes.ok) {
         const text = await ollamaRes.text().catch(() => "");
-        console.log(`[brainstorm] expand failed: ${ollamaRes.status} ${Date.now() - start}ms`);
-        res.status(ollamaRes.status).json({ error: `LLM returned ${ollamaRes.status}`, details: text.slice(0, 200) });
+        console.log(
+          `[brainstorm] expand failed: ${ollamaRes.status} ${Date.now() - start}ms`
+        );
+        res
+          .status(ollamaRes.status)
+          .json({
+            error: `LLM returned ${ollamaRes.status}`,
+            details: text.slice(0, 200),
+          });
         return;
       }
 
-      const data = await ollamaRes.json() as { message?: { content?: string } };
+      const data = (await ollamaRes.json()) as {
+        message?: { content?: string };
+      };
       const raw = data.message?.content || "";
       const json = extractJson(raw);
 
-      let parsed: { branches?: Array<{ title: string; type?: string; description?: string }> };
+      let parsed: {
+        branches?: Array<{
+          title: string;
+          type?: string;
+          description?: string;
+        }>;
+      };
       try {
         parsed = JSON.parse(json);
       } catch {
@@ -104,7 +119,13 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
 
       // Ensure exactly 6 branches, pad if needed
       const branches = (parsed.branches || []).slice(0, 6);
-      const validTypes = new Set(["concept", "action", "technical", "question", "risk"]);
+      const validTypes = new Set([
+        "concept",
+        "action",
+        "technical",
+        "question",
+        "risk",
+      ]);
       const padded = branches.map(b => ({
         title: (b.title || "Untitled").slice(0, 40),
         type: validTypes.has(b.type || "") ? b.type! : "concept",
@@ -113,10 +134,16 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
 
       // Pad to 6 if LLM returned fewer
       while (padded.length < 6) {
-        padded.push({ title: "Explore further", type: "concept", description: "" });
+        padded.push({
+          title: "Explore further",
+          type: "concept",
+          description: "",
+        });
       }
 
-      console.log(`[brainstorm] expand "${parentText}" -> ${padded.length} branches ${Date.now() - start}ms`);
+      console.log(
+        `[brainstorm] expand "${parentText}" -> ${padded.length} branches ${Date.now() - start}ms`
+      );
       res.json({ branches: padded });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Expansion failed";
@@ -170,15 +197,26 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
       });
 
       if (!ollamaRes.ok) {
-        res.status(ollamaRes.status).json({ error: `LLM returned ${ollamaRes.status}` });
+        res
+          .status(ollamaRes.status)
+          .json({ error: `LLM returned ${ollamaRes.status}` });
         return;
       }
 
-      const data = await ollamaRes.json() as { message?: { content?: string } };
+      const data = (await ollamaRes.json()) as {
+        message?: { content?: string };
+      };
       const raw = data.message?.content || "";
       const json = extractJson(raw);
 
-      let parsed: { root?: { title: string; type?: string; description?: string }; branches?: Array<{ title: string; type?: string; description?: string }> };
+      let parsed: {
+        root?: { title: string; type?: string; description?: string };
+        branches?: Array<{
+          title: string;
+          type?: string;
+          description?: string;
+        }>;
+      };
       try {
         parsed = JSON.parse(json);
       } catch {
@@ -198,7 +236,9 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         description: b.description?.slice(0, 200) || "",
       }));
 
-      console.log(`[brainstorm] convert -> root="${root.title}" + ${branches.length} branches ${Date.now() - start}ms`);
+      console.log(
+        `[brainstorm] convert -> root="${root.title}" + ${branches.length} branches ${Date.now() - start}ms`
+      );
       res.json({ root, branches });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Conversion failed";
@@ -241,14 +281,20 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
       });
 
       if (!ollamaRes.ok) {
-        res.status(ollamaRes.status).json({ error: `LLM returned ${ollamaRes.status}` });
+        res
+          .status(ollamaRes.status)
+          .json({ error: `LLM returned ${ollamaRes.status}` });
         return;
       }
 
-      const data = (await ollamaRes.json()) as { message?: { content?: string } };
+      const data = (await ollamaRes.json()) as {
+        message?: { content?: string };
+      };
       const thought = (data.message?.content || "").trim();
 
-      console.log(`[brainstorm] reflect -> "${thought.slice(0, 60)}..." ${Date.now() - start}ms`);
+      console.log(
+        `[brainstorm] reflect -> "${thought.slice(0, 60)}..." ${Date.now() - start}ms`
+      );
       res.json({ thought });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Reflection failed";
