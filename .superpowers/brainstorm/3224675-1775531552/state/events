@@ -1,0 +1,1 @@
+{"type":"click","text":"C\n    \n      Adaptive: Panel Open → Chip, Panel Closed → Full Card\n      If the panel is visible, chat shows summary chips. If the panel is closed/hidden, chat shows full rich cards. Adapts to context — mobile (panel usually closed) gets full inline cards, desktop (panel usually open) gets chips.","choice":"adaptive","id":null,"timestamp":1775532737317}
