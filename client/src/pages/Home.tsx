@@ -17,6 +17,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useChat } from "@/contexts/ChatContext";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useIsMobile } from "@/hooks/useMobile";
+import { useReferenceItems } from "@/hooks/useReferenceItems";
 import ChatMessage from "@/components/ChatMessage";
 import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
@@ -27,17 +28,8 @@ import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
 import { nodeKey } from "@/lib/hexGrid";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
-import ReferencePanel, {
-  type ReferenceItem,
-} from "@/components/ReferencePanel";
-import { extractUrls } from "@/components/RichEmbed";
-import {
-  HIDDEN_UTILITY_TOOLS,
-  getToolMeta,
-  toolColorClasses,
-} from "@/lib/tool-meta";
-import { clusterItems } from "@/lib/topic-clustering";
-import type { TopicCluster } from "@/lib/topic-clustering";
+import ReferencePanel from "@/components/ReferencePanel";
+import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 
 export default function Home() {
   const {
@@ -250,126 +242,27 @@ export default function Home() {
     ]
   );
 
-  // Pin/dismiss state for magic panel items (resets per conversation)
-  const [pinnedIds, setPinnedIds] = useState<Set<string>>(new Set());
-  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
 
-  // Reset pin/dismiss when conversation changes
-  useEffect(() => {
-    setPinnedIds(new Set());
-    setDismissedIds(new Set());
-  }, [activeConversation?.id]);
-
-  const togglePin = useCallback((id: string) => {
-    setPinnedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }, []);
-
-  const dismissItem = useCallback((id: string) => {
-    setDismissedIds(prev => new Set(prev).add(id));
-    setPinnedIds(prev => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  }, []);
-
-  // Derive reference items from conversation messages
-  const referenceItems: ReferenceItem[] = useMemo(() => {
-    const items: ReferenceItem[] = [];
-
-    for (const msg of messages) {
-      // Thinking blocks from assistant messages → always show in Magic Panel
-      if (msg.role === "assistant" && msg.thinking) {
-        items.push({
-          id: `thinking-${msg.id}`,
-          type: "thinking",
-          title: "Thinking",
-          content: msg.thinking,
-          timestamp: msg.timestamp,
-        });
-      }
-
-      // Tool result messages (skip utility tools) — we skip tool_call entries
-      // to avoid duplicates; the tool_result has the actual data
-      if (msg.role === "tool" && msg.toolName) {
-        if (HIDDEN_UTILITY_TOOLS.has(msg.toolName)) continue;
-        const toolLabel = msg.toolName
-          .replace(/_/g, " ")
-          .replace(/^(get|search|fetch)\s/, "");
-        const status =
-          msg.toolResults?.[0]?.status === "error" ? "error" : "success";
-        items.push({
-          id: `toolresult-${msg.id}`,
-          type: "tool_result",
-          title: toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1),
-          content: msg.content || "",
-          timestamp: msg.timestamp,
-          metadata: {
-            toolName: msg.toolName,
-            status: status as "success" | "error",
-          },
-        });
-      }
-
-      // URLs from assistant messages (only when not streaming)
-      if (msg.role === "assistant" && !msg.isStreaming && msg.content) {
-        const urls = extractUrls(msg.content);
-        for (const url of urls.slice(0, 5)) {
-          if (/\.(jpg|jpeg|png|gif|webp|svg)(\?.*)?$/i.test(url)) {
-            items.push({
-              id: `image-${msg.id}-${url}`,
-              type: "image",
-              title: "Image",
-              content: url,
-              timestamp: msg.timestamp,
-              metadata: { imageUrl: url, url },
-            });
-          } else if (
-            url.includes("maps.google") ||
-            url.includes("openstreetmap")
-          ) {
-            items.push({
-              id: `map-${msg.id}-${url}`,
-              type: "map",
-              title: "Map",
-              content: url,
-              timestamp: msg.timestamp,
-              metadata: { url },
-            });
-          } else {
-            let domain = url;
-            try {
-              domain = new URL(url).hostname;
-            } catch {
-              /* keep url */
-            }
-            items.push({
-              id: `link-${msg.id}-${url}`,
-              type: "link",
-              title: domain,
-              content: url,
-              timestamp: msg.timestamp,
-              metadata: { url },
-            });
-          }
-        }
-      }
-    }
-
-    // Filter dismissed, sort pinned to top
-    return items
-      .filter(item => !dismissedIds.has(item.id))
-      .sort((a, b) => {
-        const aPinned = pinnedIds.has(a.id) ? 0 : 1;
-        const bPinned = pinnedIds.has(b.id) ? 0 : 1;
-        return aPinned - bPinned;
-      });
-  }, [messages, dismissedIds, pinnedIds, state.settings.enableThinking]);
+  // Reference items, clusters, pin/dismiss — extracted to useReferenceItems
+  const {
+    referenceItems,
+    allReferenceItems,
+    clusters,
+    pinnedIds,
+    dismissedIds,
+    togglePin,
+    dismissItem,
+    peekItem,
+    setPeekItem,
+  } = useReferenceItems({
+    messages,
+    activeConversation,
+    isMobile,
+    referencePanelOpen: state.referencePanelOpen,
+    dispatch,
+    enableThinking: state.settings.enableThinking,
+    reflect,
+  });
 
   // Wrap sendMessage to inject pinned context into system prompt
   const sendMessageWithPins = useCallback(
@@ -422,138 +315,6 @@ export default function Home() {
   );
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
-  const hasAutoOpened = useRef(false);
-  useEffect(() => {
-    hasAutoOpened.current = false;
-  }, [activeConversation?.id]);
-  useEffect(() => {
-    const hasToolItems = referenceItems.some(
-      item => item.type === "tool_call" || item.type === "tool_result"
-    );
-    if (
-      !isMobile &&
-      hasToolItems &&
-      !state.referencePanelOpen &&
-      !hasAutoOpened.current
-    ) {
-      hasAutoOpened.current = true;
-      dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
-    } else if (referenceItems.length === 0 && state.referencePanelOpen) {
-      dispatch({ type: "SET_REFERENCE_PANEL", payload: false });
-    }
-  }, [referenceItems, isMobile, state.referencePanelOpen, dispatch]);
-
-  // Mobile peek: when new reference items arrive while panel is closed, show a brief peek card
-  useEffect(() => {
-    if (
-      isMobile &&
-      !state.referencePanelOpen &&
-      referenceItems.length > prevRefCountRef.current &&
-      referenceItems.length > 0
-    ) {
-      const latest = referenceItems[referenceItems.length - 1];
-      setPeekItem(latest);
-      const timer = setTimeout(() => setPeekItem(null), 2000);
-      prevRefCountRef.current = referenceItems.length;
-      return () => clearTimeout(timer);
-    }
-    prevRefCountRef.current = referenceItems.length;
-  }, [
-    referenceItems.length,
-    isMobile,
-    state.referencePanelOpen,
-    referenceItems,
-  ]);
-
-  // Auto-generate hex grid from chat conversation (background)
-  const lastConvertedMsgCount = useRef(0);
-  useEffect(() => {
-    if (viewMode !== "chat" || !activeConversation) return;
-    const msgCount = messages.filter(m => m.role === "assistant").length;
-    // Convert after 2+ assistant messages, then re-convert every 4 more
-    if (
-      msgCount >= 2 &&
-      msgCount - lastConvertedMsgCount.current >=
-        (lastConvertedMsgCount.current === 0 ? 2 : 4)
-    ) {
-      lastConvertedMsgCount.current = msgCount;
-      const chatMsgs = messages
-        .filter(m => m.role === "user" || m.role === "assistant")
-        .map(m => ({ role: m.role, content: m.content }));
-      convertChat(chatMsgs).then(nodes => {
-        if (nodes) {
-          dispatch({ type: "UPDATE_HEX_STATE", payload: { nodes } });
-        }
-      });
-    }
-  }, [messages, viewMode, activeConversation, convertChat, dispatch]);
-
-  // Reset convert counter on conversation change
-  useEffect(() => {
-    lastConvertedMsgCount.current = 0;
-  }, [activeConversation?.id]);
-
-  // Reflect: add occasional observations to magic panel (max 1 per conversation)
-  const toolResultCount = useRef(0);
-  const isReflecting = useRef(false);
-  const [reflectItems, setReflectItems] = useState<ReferenceItem[]>([]);
-  useEffect(() => {
-    if (isReflecting.current) return; // prevent concurrent calls
-    const currentToolResults = messages.filter(m => m.role === "tool").length;
-    // Only fire once: after 4+ tool results, and only if we haven't reflected yet
-    if (
-      currentToolResults >= 4 &&
-      toolResultCount.current < 4 &&
-      reflectItems.length === 0
-    ) {
-      toolResultCount.current = currentToolResults;
-      isReflecting.current = true;
-      const recentMsgs = messages
-        .slice(-10)
-        .filter(m => m.role === "user" || m.role === "assistant")
-        .map(m => `${m.role}: ${m.content.slice(0, 400)}`)
-        .join("\n");
-      reflect(recentMsgs).then(thought => {
-        isReflecting.current = false;
-        if (thought && thought.length > 20) {
-          setReflectItems([
-            {
-              id: `reflect-${Date.now()}`,
-              type: "link" as const, // renders as a simple card, not "Thinking..."
-              title: "Observation",
-              content: thought,
-              timestamp: Date.now(),
-              metadata: { toolName: "reflect" },
-            },
-          ]);
-        }
-      });
-    }
-  }, [messages, reflect, reflectItems.length]);
-
-  // Reset reflect on conversation change
-  useEffect(() => {
-    toolResultCount.current = 0;
-    isReflecting.current = false;
-    setReflectItems([]);
-  }, [activeConversation?.id]);
-
-  // Merge reflect items into referenceItems
-  const allReferenceItems = useMemo(
-    () => [...referenceItems, ...reflectItems],
-    [referenceItems, reflectItems]
-  );
-
-  // Compute topic clusters from reference items
-  const clusters = useMemo(
-    () =>
-      clusterItems(
-        allReferenceItems,
-        activeConversation?.clusterOverrides || {},
-        pinnedIds
-      ),
-    [allReferenceItems, activeConversation?.clusterOverrides, pinnedIds]
-  );
 
   return (
     <div
