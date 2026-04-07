@@ -22,6 +22,7 @@ import ChatInput from "@/components/ChatInput";
 import Sidebar from "@/components/Sidebar";
 import SettingsPanel from "@/components/SettingsPanel";
 import EmptyState from "@/components/EmptyState";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
 import { nodeKey } from "@/lib/hexGrid";
@@ -744,30 +745,24 @@ export default function Home() {
               )}
             </AnimatePresence>
 
-            {/* Magic Panel — Mobile Sheet */}
+            {/* Magic Panel — Mobile Bottom Sheet */}
             {isMobile && (
-              <Sheet
+              <BottomSheet
                 open={state.referencePanelOpen}
                 onOpenChange={open =>
                   dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
                 }
               >
-                <SheetContent side="right" className="p-0 w-full sm:w-96">
-                  <SheetTitle className="sr-only">Magic Panel</SheetTitle>
-                  <SheetDescription className="sr-only">
-                    Tool results and references from this conversation
-                  </SheetDescription>
-                  <ReferencePanel
-                    items={referenceItems}
-                    pinnedIds={pinnedIds}
-                    onPin={togglePin}
-                    onDismiss={dismissItem}
-                    onClose={() =>
-                      dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
-                    }
-                  />
-                </SheetContent>
-              </Sheet>
+                <ReferencePanel
+                  items={referenceItems}
+                  pinnedIds={pinnedIds}
+                  onPin={togglePin}
+                  onDismiss={dismissItem}
+                  onClose={() =>
+                    dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
+                  }
+                />
+              </BottomSheet>
             )}
 
             {/* Settings Panel — Desktop */}
