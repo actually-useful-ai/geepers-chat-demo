@@ -191,7 +191,11 @@ export function ForecastRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-export function SearchResultsRenderer({ data }: { data: Record<string, unknown> }) {
+export function SearchResultsRenderer({
+  data,
+}: {
+  data: Record<string, unknown>;
+}) {
   const results = (data.results || data.search || []) as Array<
     Record<string, unknown>
   >;
@@ -291,7 +295,10 @@ export function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
       </p>
       <div className="flex items-baseline gap-2 mt-1">
         <span className="text-2xl font-bold text-foreground">
-          ${price >= 1 ? price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : price}
+          $
+          {price >= 1
+            ? price.toLocaleString("en-US", { maximumFractionDigits: 2 })
+            : price}
         </span>
         {change != null && (
           <span
@@ -312,7 +319,11 @@ export function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-export function DictionaryRenderer({ data }: { data: Record<string, unknown> }) {
+export function DictionaryRenderer({
+  data,
+}: {
+  data: Record<string, unknown>;
+}) {
   const word = data.word as string;
   const phonetic =
     (data.phonetic as string) ||
@@ -339,7 +350,9 @@ export function DictionaryRenderer({ data }: { data: Record<string, unknown> }) 
           <ol className="mt-0.5 space-y-1">
             {m.definitions.slice(0, 3).map((d, di) => (
               <li key={di} className="text-[11px] text-foreground/80">
-                <span>{di + 1}. {d.definition}</span>
+                <span>
+                  {di + 1}. {d.definition}
+                </span>
                 {d.example && (
                   <p className="text-[10px] text-muted-foreground italic mt-0.5 ml-3">
                     "{d.example}"
@@ -359,7 +372,11 @@ export function DictionaryRenderer({ data }: { data: Record<string, unknown> }) 
   );
 }
 
-export function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }) {
+export function ExchangeRateRenderer({
+  data,
+}: {
+  data: Record<string, unknown>;
+}) {
   const rate = Number(data.rate);
   const from = data.from as string;
   const to = data.to as string;
@@ -368,7 +385,10 @@ export function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }
     <div className="px-3 py-3 text-center">
       <p className="text-xs text-muted-foreground">1 {from}</p>
       <p className="text-2xl font-bold text-foreground mt-0.5">
-        {rate.toFixed(4)} <span className="text-base font-normal text-muted-foreground">{to}</span>
+        {rate.toFixed(4)}{" "}
+        <span className="text-base font-normal text-muted-foreground">
+          {to}
+        </span>
       </p>
       {typeof data.time_last_update_utc === "string" && (
         <p className="text-[10px] text-muted-foreground/50 mt-1">
@@ -391,7 +411,9 @@ export function BooksRenderer({ data }: { data: Record<string, unknown> }) {
   return (
     <div className="px-3 py-2 space-y-2">
       {books.slice(0, 5).map((b, i) => {
-        const authors = Array.isArray(b.author) ? b.author.join(", ") : b.author || "";
+        const authors = Array.isArray(b.author)
+          ? b.author.join(", ")
+          : b.author || "";
         const coverUrl = b.cover_id
           ? `https://covers.openlibrary.org/b/id/${b.cover_id}-S.jpg`
           : null;
@@ -403,7 +425,9 @@ export function BooksRenderer({ data }: { data: Record<string, unknown> }) {
                 src={coverUrl}
                 alt=""
                 className="w-8 h-12 rounded object-cover shrink-0"
-                onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
+                onError={e => {
+                  (e.target as HTMLImageElement).style.display = "none";
+                }}
               />
             )}
             <div className="min-w-0">
@@ -417,10 +441,13 @@ export function BooksRenderer({ data }: { data: Record<string, unknown> }) {
                   {b.title}
                 </a>
               ) : (
-                <p className="text-[11px] font-medium text-foreground line-clamp-1">{b.title}</p>
+                <p className="text-[11px] font-medium text-foreground line-clamp-1">
+                  {b.title}
+                </p>
               )}
               <p className="text-[10px] text-muted-foreground">
-                {authors}{b.first_publish_year ? ` (${b.first_publish_year})` : ""}
+                {authors}
+                {b.first_publish_year ? ` (${b.first_publish_year})` : ""}
               </p>
             </div>
           </div>
