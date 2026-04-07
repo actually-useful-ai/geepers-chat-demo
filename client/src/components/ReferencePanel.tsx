@@ -381,6 +381,8 @@ interface ReferencePanelProps {
   onUpdatePlan?: (planId: string, updates: Partial<PlanItem>) => void;
   onDeletePlan?: (planId: string) => void;
   onTogglePlanPin?: (planId: string) => void;
+  clusters?: import("@/lib/topic-clustering").TopicCluster[];
+  onToggleClusterCollapse?: (clusterId: string, collapsed: boolean) => void;
 }
 
 export default function ReferencePanel({
@@ -394,6 +396,8 @@ export default function ReferencePanel({
   onUpdatePlan,
   onDeletePlan,
   onTogglePlanPin,
+  clusters,
+  onToggleClusterCollapse,
 }: ReferencePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevCountRef = useRef(items.length);
