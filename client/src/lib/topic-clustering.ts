@@ -193,7 +193,8 @@ export function clusterItems(
     // Check if this item should be merged into an existing cluster
     let assignedCluster: string | null = null;
 
-    for (const [clusterId, clusterItems] of clusterItemsMap) {
+    for (const entry of Array.from(clusterItemsMap.entries())) {
+      const [clusterId, clusterItems] = entry;
       // Check temporal proximity with the last item in the cluster
       const lastItem = clusterItems[clusterItems.length - 1];
       const timeDiff = Math.abs(item.timestamp - lastItem.timestamp);
@@ -240,21 +241,21 @@ export function clusterItems(
     if (mergedAway.has(clusterIds[i])) continue;
     const aItems = clusterItemsMap.get(clusterIds[i])!;
     const aKw = new Set<string>();
-    for (const item of aItems) {
-      for (const kw of itemKeywords.get(item.id)!) {
+    aItems.forEach(item => {
+      Array.from(itemKeywords.get(item.id)!).forEach(kw => {
         aKw.add(kw);
-      }
-    }
+      });
+    });
 
     for (let j = i + 1; j < clusterIds.length; j++) {
       if (mergedAway.has(clusterIds[j])) continue;
       const bItems = clusterItemsMap.get(clusterIds[j])!;
       const bKw = new Set<string>();
-      for (const item of bItems) {
-        for (const kw of itemKeywords.get(item.id)!) {
+      bItems.forEach(item => {
+        Array.from(itemKeywords.get(item.id)!).forEach(kw => {
           bKw.add(kw);
-        }
-      }
+        });
+      });
 
       if (keywordOverlap(aKw, bKw) >= KEYWORD_OVERLAP_THRESHOLD) {
         // Merge b into a
@@ -265,7 +266,8 @@ export function clusterItems(
   }
 
   // Phase 3: Apply overrides (user merges, renames, connections)
-  for (const [clusterId, override] of Object.entries(overrides)) {
+  for (const entry of Object.entries(overrides)) {
+    const [clusterId, override] = entry;
     if (override.mergedInto && clusterItemsMap.has(clusterId)) {
       const targetItems = clusterItemsMap.get(override.mergedInto);
       if (targetItems) {
@@ -278,9 +280,10 @@ export function clusterItems(
   // Phase 4: Build TopicCluster objects
   const clusters: TopicCluster[] = [];
 
-  for (const [clusterId, clusterItems] of clusterItemsMap) {
+  for (const entry2 of Array.from(clusterItemsMap.entries())) {
+    const [clusterId, clstItems] = entry2;
     if (mergedAway.has(clusterId)) continue;
-    if (clusterItems.length === 0) continue;
+    if (clstItems.length === 0) continue;
 
     // Generate label from dominant tool or first item
     const override = overrides[clusterId];
