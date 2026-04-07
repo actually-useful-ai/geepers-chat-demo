@@ -550,9 +550,9 @@ export default function Home() {
       clusterItems(
         allReferenceItems,
         activeConversation?.clusterOverrides || {},
-        pinnedIds,
+        pinnedIds
       ),
-    [allReferenceItems, activeConversation?.clusterOverrides, pinnedIds],
+    [allReferenceItems, activeConversation?.clusterOverrides, pinnedIds]
   );
 
   return (
@@ -766,13 +766,27 @@ export default function Home() {
                         })
                       }
                       plans={activeConversation?.plans || []}
-                      onAddPlan={text => dispatch({ type: "ADD_PLAN", payload: { text } })}
-                      onUpdatePlan={(planId, updates) => dispatch({ type: "UPDATE_PLAN", payload: { planId, updates } })}
-                      onDeletePlan={planId => dispatch({ type: "DELETE_PLAN", payload: planId })}
-                      onTogglePlanPin={planId => dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })}
+                      onAddPlan={text =>
+                        dispatch({ type: "ADD_PLAN", payload: { text } })
+                      }
+                      onUpdatePlan={(planId, updates) =>
+                        dispatch({
+                          type: "UPDATE_PLAN",
+                          payload: { planId, updates },
+                        })
+                      }
+                      onDeletePlan={planId =>
+                        dispatch({ type: "DELETE_PLAN", payload: planId })
+                      }
+                      onTogglePlanPin={planId =>
+                        dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })
+                      }
                       clusters={clusters}
                       onToggleClusterCollapse={(clusterId, collapsed) =>
-                        dispatch({ type: "SET_CLUSTER_COLLAPSED", payload: { clusterId, collapsed } })
+                        dispatch({
+                          type: "SET_CLUSTER_COLLAPSED",
+                          payload: { clusterId, collapsed },
+                        })
                       }
                     />
                   </div>
@@ -797,13 +811,27 @@ export default function Home() {
                     dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
                   }
                   plans={activeConversation?.plans || []}
-                  onAddPlan={text => dispatch({ type: "ADD_PLAN", payload: { text } })}
-                  onUpdatePlan={(planId, updates) => dispatch({ type: "UPDATE_PLAN", payload: { planId, updates } })}
-                  onDeletePlan={planId => dispatch({ type: "DELETE_PLAN", payload: planId })}
-                  onTogglePlanPin={planId => dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })}
+                  onAddPlan={text =>
+                    dispatch({ type: "ADD_PLAN", payload: { text } })
+                  }
+                  onUpdatePlan={(planId, updates) =>
+                    dispatch({
+                      type: "UPDATE_PLAN",
+                      payload: { planId, updates },
+                    })
+                  }
+                  onDeletePlan={planId =>
+                    dispatch({ type: "DELETE_PLAN", payload: planId })
+                  }
+                  onTogglePlanPin={planId =>
+                    dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })
+                  }
                   clusters={clusters}
                   onToggleClusterCollapse={(clusterId, collapsed) =>
-                    dispatch({ type: "SET_CLUSTER_COLLAPSED", payload: { clusterId, collapsed } })
+                    dispatch({
+                      type: "SET_CLUSTER_COLLAPSED",
+                      payload: { clusterId, collapsed },
+                    })
                   }
                 />
               </BottomSheet>

@@ -398,9 +398,7 @@ function ReferenceItemRow({
                   ? "Unpin from context"
                   : "Pin to context"
               }
-              aria-label={
-                pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"
-              }
+              aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
             >
               <Pin className="w-3 h-3" />
             </button>
@@ -518,7 +516,9 @@ export default function ReferencePanel({
               <div
                 key={cluster.id}
                 className={`border-l-2 rounded-r-lg`}
-                style={{ borderColor: `var(--color-${cluster.color || "slate"}-400, #94a3b8)` }}
+                style={{
+                  borderColor: `var(--color-${cluster.color || "slate"}-400, #94a3b8)`,
+                }}
               >
                 {/* Cluster header */}
                 {cluster.items.length > 1 && (
@@ -526,7 +526,7 @@ export default function ReferencePanel({
                     onClick={() =>
                       onToggleClusterCollapse?.(
                         cluster.id,
-                        !cluster.isCollapsed,
+                        !cluster.isCollapsed
                       )
                     }
                     className="flex items-center gap-2 w-full px-3 py-1.5 text-left hover:bg-accent/30 transition-colors"
@@ -581,15 +581,19 @@ export default function ReferencePanel({
         )}
 
         {/* Plans section */}
-        {plans && onAddPlan && onUpdatePlan && onDeletePlan && onTogglePlanPin && (
-          <PlansCluster
-            plans={plans}
-            onAdd={onAddPlan}
-            onUpdate={onUpdatePlan}
-            onDelete={onDeletePlan}
-            onTogglePin={onTogglePlanPin}
-          />
-        )}
+        {plans &&
+          onAddPlan &&
+          onUpdatePlan &&
+          onDeletePlan &&
+          onTogglePlanPin && (
+            <PlansCluster
+              plans={plans}
+              onAdd={onAddPlan}
+              onUpdate={onUpdatePlan}
+              onDelete={onDeletePlan}
+              onTogglePin={onTogglePlanPin}
+            />
+          )}
       </div>
     </div>
   );
