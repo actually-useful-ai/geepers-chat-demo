@@ -585,42 +585,35 @@ export default function Home() {
 
       {/* Mobile peek card — slides in from right when new reference items arrive */}
       <AnimatePresence>
-        {peekItem && isMobile && (
-          <motion.button
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "110%" }}
-            transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="fixed right-0 top-1/3 z-40 flex items-center gap-2 pl-3 pr-2 py-2.5 rounded-l-xl bg-card border border-r-0 border-border shadow-lg max-w-[200px]"
-            onClick={() => {
-              setPeekItem(null);
-              dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
-            }}
-            aria-label="Open magic panel"
-          >
-            {(() => {
-              const toolName = peekItem.metadata?.toolName || "";
-              const meta = getToolMeta(toolName);
-              const colors = toolColorClasses(meta.color);
-              const Icon = peekItem.type === "thinking" ? null : meta.icon;
-              return (
-                <>
-                  {Icon && (
-                    <div
-                      className={`w-6 h-6 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </div>
-                  )}
-                  <span className="text-xs font-medium text-foreground truncate">
-                    {peekItem.title}
-                  </span>
-                  <PanelRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                </>
-              );
-            })()}
-          </motion.button>
-        )}
+        {peekItem && isMobile && (() => {
+          const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
+          const peekColors = toolColorClasses(peekMeta.color);
+          const PeekIcon = peekItem.type === "thinking" ? null : peekMeta.icon;
+          return (
+            <motion.button
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "110%" }}
+              transition={{ type: "spring", stiffness: 400, damping: 30 }}
+              className="fixed right-0 top-1/3 z-40 flex items-center gap-2 pl-3 pr-2 py-2.5 rounded-l-xl bg-card border border-r-0 border-border shadow-lg max-w-[200px]"
+              onClick={() => {
+                setPeekItem(null);
+                dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
+              }}
+              aria-label="Open magic panel"
+            >
+              {PeekIcon && (
+                <div className={`w-6 h-6 rounded-lg ${peekColors.icon} flex items-center justify-center shrink-0`}>
+                  <PeekIcon className="w-3.5 h-3.5" />
+                </div>
+              )}
+              <span className="text-xs font-medium text-foreground truncate">
+                {peekItem.title}
+              </span>
+              <PanelRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            </motion.button>
+          );
+        })()}
       </AnimatePresence>
     </div>
   );
