@@ -24,11 +24,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
-import {
-  extractSummary,
-  extractImageFromResult,
-  formatToolResult,
-} from "@/lib/tool-formatters";
+import { formatToolResult } from "@/lib/tool-formatters";
 import PlansCluster from "@/components/PlansCluster";
 import type { PlanItem } from "@/lib/types";
 // ---- Reference Item Types ----
@@ -384,7 +380,7 @@ function ReferenceItemRow({
   return (
     <div className="relative group">
       {(onPin || onDismiss) && (
-        <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+        <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
           {onPin && (
             <button
               onClick={() => onPin(item.id)}

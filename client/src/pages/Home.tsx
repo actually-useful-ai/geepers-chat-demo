@@ -618,7 +618,7 @@ export default function Home() {
                   dispatch({ type: "SET_SETTINGS_OPEN", payload: open })
                 }
               >
-                <SheetContent side="right" className="p-0 w-full sm:w-96">
+                <SheetContent side="right" className="p-0 w-[calc(100vw-3rem)] sm:w-96">
                   <SheetTitle className="sr-only">Settings</SheetTitle>
                   <SheetDescription className="sr-only">
                     Configure your chat settings
