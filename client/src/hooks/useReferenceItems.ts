@@ -144,7 +144,7 @@ export function useReferenceItems({
         const bPinned = pinnedIds.has(b.id) ? 0 : 1;
         return aPinned - bPinned;
       });
-  }, [messages, dismissedIds, pinnedIds, enableThinking]);
+  }, [messages, dismissedIds, pinnedIds]);
 
   // --- Reflect items ---
   const toolResultCount = useRef(0);
@@ -172,11 +172,10 @@ export function useReferenceItems({
           setReflectItems([
             {
               id: `reflect-${Date.now()}`,
-              type: "link" as const,
+              type: "thinking" as const,
               title: "Observation",
               content: thought,
               timestamp: Date.now(),
-              metadata: { toolName: "reflect" },
             },
           ]);
         }

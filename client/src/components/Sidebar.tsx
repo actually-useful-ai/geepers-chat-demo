@@ -203,7 +203,7 @@ export default function Sidebar({ onClose }: Props) {
                     <div className="flex items-center gap-0.5 shrink-0">
                       <Button
                         variant="ghost" size="sm"
-                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent"
+                        className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-accent"
                         onClick={e => { e.stopPropagation(); handleStartRename(conv.id, conv.title); }}
                         title="Rename chat" aria-label="Rename chat"
                       >
@@ -211,7 +211,7 @@ export default function Sidebar({ onClose }: Props) {
                       </Button>
                       <Button
                         variant="ghost" size="sm"
-                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
+                        className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
                         onClick={e => { e.stopPropagation(); deleteConversation(conv.id); }}
                         title="Delete chat" aria-label="Delete chat"
                       >
