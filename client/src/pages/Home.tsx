@@ -311,6 +311,23 @@ export default function Home() {
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
 
+  // Shared props for desktop + mobile ReferencePanel (items differ)
+  const panelProps = {
+    pinnedIds,
+    onPin: togglePin,
+    onDismiss: dismissItem,
+    onClose: () => dispatch({ type: "SET_REFERENCE_PANEL" as const, payload: false }),
+    plans: activeConversation?.plans || [],
+    onAddPlan: (text: string) => dispatch({ type: "ADD_PLAN" as const, payload: { text } }),
+    onUpdatePlan: (planId: string, updates: Partial<import("@/lib/types").PlanItem>) =>
+      dispatch({ type: "UPDATE_PLAN" as const, payload: { planId, updates } }),
+    onDeletePlan: (planId: string) => dispatch({ type: "DELETE_PLAN" as const, payload: planId }),
+    onTogglePlanPin: (planId: string) => dispatch({ type: "TOGGLE_PLAN_PIN" as const, payload: planId }),
+    clusters,
+    onToggleClusterCollapse: (clusterId: string, collapsed: boolean) =>
+      dispatch({ type: "SET_CLUSTER_COLLAPSED" as const, payload: { clusterId, collapsed } }),
+  };
+
   return (
     <div
       className="flex flex-col overflow-hidden bg-background"
@@ -510,41 +527,7 @@ export default function Home() {
                   className="shrink-0 overflow-hidden border-l border-border"
                 >
                   <div className="w-80 h-full">
-                    <ReferencePanel
-                      items={allReferenceItems}
-                      pinnedIds={pinnedIds}
-                      onPin={togglePin}
-                      onDismiss={dismissItem}
-                      onClose={() =>
-                        dispatch({
-                          type: "SET_REFERENCE_PANEL",
-                          payload: false,
-                        })
-                      }
-                      plans={activeConversation?.plans || []}
-                      onAddPlan={text =>
-                        dispatch({ type: "ADD_PLAN", payload: { text } })
-                      }
-                      onUpdatePlan={(planId, updates) =>
-                        dispatch({
-                          type: "UPDATE_PLAN",
-                          payload: { planId, updates },
-                        })
-                      }
-                      onDeletePlan={planId =>
-                        dispatch({ type: "DELETE_PLAN", payload: planId })
-                      }
-                      onTogglePlanPin={planId =>
-                        dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })
-                      }
-                      clusters={clusters}
-                      onToggleClusterCollapse={(clusterId, collapsed) =>
-                        dispatch({
-                          type: "SET_CLUSTER_COLLAPSED",
-                          payload: { clusterId, collapsed },
-                        })
-                      }
-                    />
+                    <ReferencePanel items={allReferenceItems} {...panelProps} />
                   </div>
                 </motion.div>
               )}
@@ -558,38 +541,7 @@ export default function Home() {
                   dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
                 }
               >
-                <ReferencePanel
-                  items={referenceItems}
-                  pinnedIds={pinnedIds}
-                  onPin={togglePin}
-                  onDismiss={dismissItem}
-                  onClose={() =>
-                    dispatch({ type: "SET_REFERENCE_PANEL", payload: false })
-                  }
-                  plans={activeConversation?.plans || []}
-                  onAddPlan={text =>
-                    dispatch({ type: "ADD_PLAN", payload: { text } })
-                  }
-                  onUpdatePlan={(planId, updates) =>
-                    dispatch({
-                      type: "UPDATE_PLAN",
-                      payload: { planId, updates },
-                    })
-                  }
-                  onDeletePlan={planId =>
-                    dispatch({ type: "DELETE_PLAN", payload: planId })
-                  }
-                  onTogglePlanPin={planId =>
-                    dispatch({ type: "TOGGLE_PLAN_PIN", payload: planId })
-                  }
-                  clusters={clusters}
-                  onToggleClusterCollapse={(clusterId, collapsed) =>
-                    dispatch({
-                      type: "SET_CLUSTER_COLLAPSED",
-                      payload: { clusterId, collapsed },
-                    })
-                  }
-                />
+                <ReferencePanel items={referenceItems} {...panelProps} />
               </BottomSheet>
             )}
 
