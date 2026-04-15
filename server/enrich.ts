@@ -1,6 +1,6 @@
 // ============================================================
-// Enrich — Server-side tool result enrichment and preset generation
-// Routes: /api/enrich, /api/presets
+// Enrich — Server-side tool result enrichment
+// Routes: /api/enrich
 // ============================================================
 
 import type { Express, Request, Response } from "express";
@@ -144,93 +144,6 @@ Return ONLY valid JSON matching this schema:
   "conversationTitle": "optional string",
   "dynamicPresets": [{ "label": "short label", "prompt": "full prompt", "icon": "lucide icon name", "color": "tailwind color" }]
 }`;
-
-// ---------------------------------------------------------------------------
-// System prompt for presets
-// ---------------------------------------------------------------------------
-
-const PRESETS_SYSTEM_PROMPT = `You are a research assistant that suggests conversation starters.
-Given recent conversation topics and the current time of day, generate follow-up research prompts.
-
-RULES:
-- Prompts must be about research, data analysis, fact-finding, or learning
-- NEVER suggest creative writing, art generation, journalism, or content creation
-- Each preset needs: label (2-4 words), prompt (full question), icon (lucide icon name), color (tailwind color like blue-500, emerald-500, etc.)
-- Return ONLY valid JSON: { "presets": [...] }`;
-
-// ---------------------------------------------------------------------------
-// Time-of-day hardcoded presets
-// ---------------------------------------------------------------------------
-
-function getTimeOfDayPresets(): Array<{
-  label: string;
-  prompt: string;
-  icon: string;
-  color: string;
-}> {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) {
-    return [
-      {
-        label: "Morning Briefing",
-        prompt: "What are the top news stories this morning?",
-        icon: "sunrise",
-        color: "amber-500",
-      },
-      {
-        label: "Daily Forecast",
-        prompt: "What is the weather forecast for today?",
-        icon: "cloud-sun",
-        color: "sky-400",
-      },
-    ];
-  } else if (hour >= 12 && hour < 17) {
-    return [
-      {
-        label: "Afternoon Research",
-        prompt: "Help me research a topic I have been reading about today.",
-        icon: "book-open",
-        color: "indigo-500",
-      },
-      {
-        label: "Data Check",
-        prompt: "Help me verify some statistics or claims I encountered.",
-        icon: "bar-chart-2",
-        color: "emerald-500",
-      },
-    ];
-  } else if (hour >= 17 && hour < 21) {
-    return [
-      {
-        label: "Evening Deep Dive",
-        prompt: "Let me explore a complex topic in depth.",
-        icon: "microscope",
-        color: "violet-500",
-      },
-      {
-        label: "Today in History",
-        prompt: "What notable events happened on this date in history?",
-        icon: "clock",
-        color: "orange-500",
-      },
-    ];
-  } else {
-    return [
-      {
-        label: "Night Reading",
-        prompt: "Recommend some interesting research papers or articles.",
-        icon: "moon",
-        color: "slate-400",
-      },
-      {
-        label: "Quick Lookup",
-        prompt: "Help me look up a fact or reference.",
-        icon: "search",
-        color: "zinc-400",
-      },
-    ];
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Route registration
@@ -406,98 +319,6 @@ export function registerEnrichRoutes(app: Express, config: GeepersConfig) {
 
       // Only 5xx for truly unexpected errors (bad request body, etc.)
       res.status(500).json({ error: msg });
-    }
-  });
-
-  // -----------------------------------------------------------------------
-  // GET /api/presets — time-of-day + topic-aware conversation starters
-  // -----------------------------------------------------------------------
-  app.get("/api/presets", async (req: Request, res: Response) => {
-    const start = Date.now();
-    const titles = typeof req.query.titles === "string" ? req.query.titles : "";
-    const count = Math.min(8, Math.max(1, Number(req.query.count) || 4));
-
-    const timePresets = getTimeOfDayPresets();
-
-    // If no conversation titles provided, return just time-of-day presets
-    if (!titles.trim()) {
-      res.json({ presets: timePresets.slice(0, count) });
-      return;
-    }
-
-    try {
-      const { baseUrl, headers } = resolveOllama(config);
-
-      const topicCount = Math.max(1, count - timePresets.length);
-      const userPrompt = `Recent conversation titles: ${titles}\n\nGenerate ${topicCount} follow-up research prompts based on these topics. Current hour: ${new Date().getHours()}.`;
-
-      const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
-        method: "POST",
-        headers: { ...headers, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: ENRICH_MODEL,
-          messages: [
-            { role: "system", content: PRESETS_SYSTEM_PROMPT },
-            { role: "user", content: userPrompt },
-          ],
-          stream: false,
-          format: "json",
-          options: { temperature: 0.8, num_predict: 1024 },
-        }),
-        signal: AbortSignal.timeout(TIMEOUT),
-      });
-
-      if (!ollamaRes.ok) {
-        console.log(
-          `[presets] LLM failed: ${ollamaRes.status} ${Date.now() - start}ms — using time-of-day only`
-        );
-        res.json({ presets: timePresets.slice(0, count) });
-        return;
-      }
-
-      const data = (await ollamaRes.json()) as {
-        message?: { content?: string };
-      };
-      const raw = data.message?.content || "";
-      const json = extractJson(raw);
-
-      let parsed: {
-        presets?: Array<{
-          label: string;
-          prompt: string;
-          icon: string;
-          color: string;
-        }>;
-      };
-      try {
-        parsed = JSON.parse(json);
-      } catch {
-        console.log(`[presets] JSON parse failed — using time-of-day only`);
-        res.json({ presets: timePresets.slice(0, count) });
-        return;
-      }
-
-      const topicPresets = (parsed.presets || [])
-        .slice(0, topicCount)
-        .map(p => ({
-          label: String(p.label || "").slice(0, 40),
-          prompt: String(p.prompt || "").slice(0, 300),
-          icon: String(p.icon || "sparkles").slice(0, 30),
-          color: String(p.color || "blue-500").slice(0, 20),
-        }));
-
-      // Mix time-of-day presets with topic presets
-      const combined = [...timePresets, ...topicPresets].slice(0, count);
-      console.log(
-        `[presets] ${combined.length} presets (${timePresets.length} time + ${topicPresets.length} topic) ${Date.now() - start}ms`
-      );
-      res.json({ presets: combined });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Presets failed";
-      console.log(
-        `[presets] error: ${msg} ${Date.now() - start}ms — using time-of-day only`
-      );
-      res.json({ presets: timePresets.slice(0, count) });
     }
   });
 }

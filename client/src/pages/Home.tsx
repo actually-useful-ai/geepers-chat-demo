@@ -49,20 +49,6 @@ export default function Home() {
     return !localStorage.getItem("geepers-panels-seen");
   });
 
-  // Pull-to-refresh
-  const touchStartY = useRef(0);
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0].clientY;
-  }, []);
-  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
-    const container = chatContainerRef.current;
-    if (!container || container.scrollTop > 0) return;
-    const deltaY = e.changedTouches[0].clientY - touchStartY.current;
-    if (deltaY > 120) {
-      window.location.reload();
-    }
-  }, []);
-
   // Auto-scroll to bottom on new messages
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -91,6 +77,13 @@ export default function Home() {
     onNewChat: createConversation,
     onToggleSidebar: () => dispatch({ type: "TOGGLE_SIDEBAR" }),
     onToggleSettings: () => dispatch({ type: "TOGGLE_SETTINGS" }),
+    onTogglePanel: () => dispatch({ type: "TOGGLE_REFERENCE_PANEL" }),
+    onDismiss: () => {
+      if (state.referencePanelOpen)
+        dispatch({ type: "SET_REFERENCE_PANEL", payload: false });
+      else if (state.settingsOpen)
+        dispatch({ type: "SET_SETTINGS_OPEN", payload: false });
+    },
     onFocusInput: () => {
       const textarea = document.querySelector("textarea");
       textarea?.focus();
@@ -244,7 +237,6 @@ export default function Home() {
     allReferenceItems,
     clusters,
     pinnedIds,
-    dismissedIds,
     togglePin,
     dismissItem,
     peekItem,
@@ -255,7 +247,6 @@ export default function Home() {
     isMobile,
     referencePanelOpen: state.referencePanelOpen,
     dispatch,
-    enableThinking: state.settings.enableThinking,
     reflect,
   });
 
@@ -306,7 +297,7 @@ export default function Home() {
         sendMessageWithPins(content, images);
       }
     },
-    [viewMode, hexNodes, dispatch, sendMessageWithPins, createRootTile]
+    [viewMode, hexNodes, sendMessageWithPins, createRootTile]
   );
 
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
@@ -316,16 +307,26 @@ export default function Home() {
     pinnedIds,
     onPin: togglePin,
     onDismiss: dismissItem,
-    onClose: () => dispatch({ type: "SET_REFERENCE_PANEL" as const, payload: false }),
+    onClose: () =>
+      dispatch({ type: "SET_REFERENCE_PANEL" as const, payload: false }),
     plans: activeConversation?.plans || [],
-    onAddPlan: (text: string) => dispatch({ type: "ADD_PLAN" as const, payload: { text } }),
-    onUpdatePlan: (planId: string, updates: Partial<import("@/lib/types").PlanItem>) =>
+    onAddPlan: (text: string) =>
+      dispatch({ type: "ADD_PLAN" as const, payload: { text } }),
+    onUpdatePlan: (
+      planId: string,
+      updates: Partial<import("@/lib/types").PlanItem>
+    ) =>
       dispatch({ type: "UPDATE_PLAN" as const, payload: { planId, updates } }),
-    onDeletePlan: (planId: string) => dispatch({ type: "DELETE_PLAN" as const, payload: planId }),
-    onTogglePlanPin: (planId: string) => dispatch({ type: "TOGGLE_PLAN_PIN" as const, payload: planId }),
+    onDeletePlan: (planId: string) =>
+      dispatch({ type: "DELETE_PLAN" as const, payload: planId }),
+    onTogglePlanPin: (planId: string) =>
+      dispatch({ type: "TOGGLE_PLAN_PIN" as const, payload: planId }),
     clusters,
     onToggleClusterCollapse: (clusterId: string, collapsed: boolean) =>
-      dispatch({ type: "SET_CLUSTER_COLLAPSED" as const, payload: { clusterId, collapsed } }),
+      dispatch({
+        type: "SET_CLUSTER_COLLAPSED" as const,
+        payload: { clusterId, collapsed },
+      }),
   };
 
   return (
@@ -451,8 +452,6 @@ export default function Home() {
                   <div
                     ref={chatContainerRef}
                     className="flex-1 overflow-y-auto chat-scroll"
-                    onTouchStart={handleTouchStart}
-                    onTouchEnd={handleTouchEnd}
                   >
                     <div className="py-4">
                       {messages.map((msg, i) => (
@@ -570,7 +569,10 @@ export default function Home() {
                   dispatch({ type: "SET_SETTINGS_OPEN", payload: open })
                 }
               >
-                <SheetContent side="right" className="p-0 w-[calc(100vw-3rem)] sm:w-96">
+                <SheetContent
+                  side="right"
+                  className="p-0 w-[calc(100vw-3rem)] sm:w-96"
+                >
                   <SheetTitle className="sr-only">Settings</SheetTitle>
                   <SheetDescription className="sr-only">
                     Configure your chat settings
@@ -585,35 +587,40 @@ export default function Home() {
 
       {/* Mobile peek card — slides in from right when new reference items arrive */}
       <AnimatePresence>
-        {peekItem && isMobile && (() => {
-          const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
-          const peekColors = toolColorClasses(peekMeta.color);
-          const PeekIcon = peekItem.type === "thinking" ? null : peekMeta.icon;
-          return (
-            <motion.button
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "110%" }}
-              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              className="fixed right-0 top-1/3 z-40 flex items-center gap-2 pl-3 pr-2 py-2.5 rounded-l-xl bg-card border border-r-0 border-border shadow-lg max-w-[200px]"
-              onClick={() => {
-                setPeekItem(null);
-                dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
-              }}
-              aria-label="Open magic panel"
-            >
-              {PeekIcon && (
-                <div className={`w-6 h-6 rounded-lg ${peekColors.icon} flex items-center justify-center shrink-0`}>
-                  <PeekIcon className="w-3.5 h-3.5" />
-                </div>
-              )}
-              <span className="text-xs font-medium text-foreground truncate">
-                {peekItem.title}
-              </span>
-              <PanelRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            </motion.button>
-          );
-        })()}
+        {peekItem &&
+          isMobile &&
+          (() => {
+            const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
+            const peekColors = toolColorClasses(peekMeta.color);
+            const PeekIcon =
+              peekItem.type === "thinking" ? null : peekMeta.icon;
+            return (
+              <motion.button
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "110%" }}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                className="fixed right-0 top-1/3 z-40 flex items-center gap-2 pl-3 pr-2 py-2.5 rounded-l-xl bg-card border border-r-0 border-border shadow-lg max-w-[200px]"
+                onClick={() => {
+                  setPeekItem(null);
+                  dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
+                }}
+                aria-label="Open magic panel"
+              >
+                {PeekIcon && (
+                  <div
+                    className={`w-6 h-6 rounded-lg ${peekColors.icon} flex items-center justify-center shrink-0`}
+                  >
+                    <PeekIcon className="w-3.5 h-3.5" />
+                  </div>
+                )}
+                <span className="text-xs font-medium text-foreground truncate">
+                  {peekItem.title}
+                </span>
+                <PanelRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              </motion.button>
+            );
+          })()}
       </AnimatePresence>
     </div>
   );

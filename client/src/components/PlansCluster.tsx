@@ -59,6 +59,9 @@ export default function PlansCluster({
                 onClick={() =>
                   onUpdate(plan.id, { completed: !plan.completed })
                 }
+                aria-label={
+                  plan.completed ? "Mark incomplete" : "Mark complete"
+                }
                 className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
                   plan.completed
                     ? "bg-primary/20 border-primary/40 text-primary"
@@ -93,6 +96,7 @@ export default function PlansCluster({
               ) : (
                 <button
                   onClick={() => setEditingId(plan.id)}
+                  aria-label={`Edit plan: ${plan.text}`}
                   className={`flex-1 min-w-0 text-left text-[11px] ${
                     plan.completed
                       ? "text-muted-foreground line-through"
@@ -142,6 +146,7 @@ export default function PlansCluster({
         />
         <button
           onClick={handleAdd}
+          aria-label="Add plan"
           disabled={!newText.trim()}
           className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center disabled:opacity-30 hover:bg-primary/20 transition-colors"
         >
