@@ -8,7 +8,11 @@ import { useMemo } from "react";
 import { motion } from "framer-motion";
 import { AlertCircle, ChevronRight } from "lucide-react";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
-import { formatToolResult, extractSummary } from "@/lib/tool-formatters";
+import {
+  formatToolResult,
+  extractSummary,
+  extractImageFromResult,
+} from "@/lib/tool-formatters";
 import { detectResultLayout } from "./detectResultLayout";
 import {
   NasaApodRenderer,
@@ -189,38 +193,24 @@ export function ToolCard({
         </div>
       )}
 
-      {/* Inline image — explicit image fields */}
+      {/* Inline image — extracted via shared utility */}
       {(() => {
-        try {
-          const d = JSON.parse(content);
-          const imageUrl =
-            d.hdurl ||
-            d.image_url ||
-            (d.media_type === "image" && d.url) ||
-            (d.url &&
-              /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(d.url) &&
-              d.url);
-          if (!imageUrl) return null;
-          return (
-            <div className="px-4 pb-3">
-              <a
-                href={d.hdurl || imageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <img
-                  src={imageUrl}
-                  alt={d.title || ""}
-                  className="w-full rounded-lg max-h-64 object-cover"
-                  onError={e => {
-                    (e.target as HTMLImageElement).style.display = "none";
-                  }}
-                />
-              </a>
-            </div>
-          );
-        } catch {}
-        return null;
+        const imageUrl = extractImageFromResult(content);
+        if (!imageUrl) return null;
+        return (
+          <div className="px-4 pb-3">
+            <a href={imageUrl} target="_blank" rel="noopener noreferrer">
+              <img
+                src={imageUrl}
+                alt=""
+                className="w-full rounded-lg max-h-64 object-cover"
+                onError={e => {
+                  (e.target as HTMLImageElement).style.display = "none";
+                }}
+              />
+            </a>
+          </div>
+        );
       })()}
     </motion.div>
   );

@@ -9,6 +9,8 @@ interface ShortcutHandlers {
   onNewChat?: () => void;
   onToggleSidebar?: () => void;
   onToggleSettings?: () => void;
+  onTogglePanel?: () => void;
+  onDismiss?: () => void;
   onFocusInput?: () => void;
 }
 
@@ -40,6 +42,19 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
       if ((e.ctrlKey || e.metaKey) && e.key === ",") {
         e.preventDefault();
         handlers.onToggleSettings?.();
+        return;
+      }
+
+      // Ctrl/Cmd + Shift + P: Toggle reference panel (magic panel)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "P") {
+        e.preventDefault();
+        handlers.onTogglePanel?.();
+        return;
+      }
+
+      // Escape: dismiss panel / close sheet (only when not in an input)
+      if (e.key === "Escape" && !isInput) {
+        handlers.onDismiss?.();
         return;
       }
 

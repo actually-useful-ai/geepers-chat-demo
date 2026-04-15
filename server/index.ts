@@ -111,8 +111,18 @@ app.use((req, _res, next) => {
 app.use(express.json({ limit: "10mb" }));
 
 // Rate limiting — prevent abuse of proxy endpoints
-const toolLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
-const chatLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
+const toolLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+const chatLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 app.use("/api/tools/execute", toolLimiter);
 app.use("/api/call", toolLimiter);
 app.use("/api/ollama/chat", chatLimiter);
@@ -171,6 +181,35 @@ app.use("/api/brainstorm", chatLimiter);
 // Enrich routes (tool result enrichment, dynamic presets)
 registerEnrichRoutes(app, config);
 app.use("/api/enrich", chatLimiter);
+
+// Download proxy — CORS bypass for file downloads
+app.get("/api/download", async (req, res) => {
+  const url = req.query.url as string;
+  const filename = (req.query.filename as string) || "download";
+  if (!url) {
+    res.status(400).json({ error: "Missing url parameter" });
+    return;
+  }
+  try {
+    const upstream = await fetch(url, {
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!upstream.ok) {
+      res
+        .status(upstream.status)
+        .json({ error: `Upstream returned ${upstream.status}` });
+      return;
+    }
+    const contentType =
+      upstream.headers.get("content-type") || "application/octet-stream";
+    res.setHeader("Content-Type", contentType);
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    const buffer = Buffer.from(await upstream.arrayBuffer());
+    res.send(buffer);
+  } catch {
+    res.status(502).json({ error: "Failed to fetch file" });
+  }
+});
 
 // Static files — SPA fallback
 const publicDir = resolve(__dirname, "..", "dist", "public");

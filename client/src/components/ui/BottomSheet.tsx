@@ -53,7 +53,7 @@ export function BottomSheet({
       if (snap === "half") return h * (1 - SNAP_HALF_VISIBLE / SHEET_HEIGHT);
       return h; // dismissed
     },
-    [sheetHeight],
+    [sheetHeight]
   );
 
   const animateToSnap = useCallback(
@@ -64,7 +64,7 @@ export function BottomSheet({
         transition: { type: "spring", damping: 30, stiffness: 300 },
       });
     },
-    [controls, getSnapY],
+    [controls, getSnapY]
   );
 
   const dismiss = useCallback(() => {
@@ -98,6 +98,16 @@ export function BottomSheet({
     return () => vv.removeEventListener("resize", onResize);
   }, [open, animateToSnap]);
 
+  // Escape key dismiss
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") dismiss();
+    };
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [open, dismiss]);
+
   // Drag end — determine which snap to land on
   const onDragEnd = useCallback(
     (_: unknown, info: PanInfo) => {
@@ -126,12 +136,16 @@ export function BottomSheet({
         animateToSnap("full");
       }
     },
-    [y, getSnapY, sheetHeight, dismiss, animateToSnap],
+    [y, getSnapY, sheetHeight, dismiss, animateToSnap]
   );
 
   // Backdrop opacity: full=0.3, half=0.15, dismissed=0
   const h = sheetHeight();
-  const backdropOpacity = useTransform(y, [0, getSnapY("half"), h], [0.3, 0.15, 0]);
+  const backdropOpacity = useTransform(
+    y,
+    [0, getSnapY("half"), h],
+    [0.3, 0.15, 0]
+  );
 
   if (!open) return null;
 
@@ -165,7 +179,7 @@ export function BottomSheet({
         onDragEnd={onDragEnd}
         animate={controls}
         role="dialog"
-        aria-modal="false"
+        aria-modal="true"
         aria-label="Reference panel"
       >
         {/* Drag handle */}
