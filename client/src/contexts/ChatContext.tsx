@@ -853,19 +853,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
           for await (const chunk of ollamaClient.streamChat(request, signal)) {
             const text = chunk.message?.content || "";
-            const nativeThinking = chunk.message?.thinking || "";
-
-            if (nativeThinking) {
-              thinking += nativeThinking;
-              dispatch({
-                type: "UPDATE_MESSAGE",
-                payload: {
-                  conversationId: convId!,
-                  messageId: msgId,
-                  updates: { content, thinking },
-                },
-              });
-            }
 
             if (text) {
               processText(text);
@@ -918,9 +905,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         } else {
           const response = await ollamaClient.chat(request, signal);
           content = response.message?.content || "";
-          if (response.message?.thinking) {
-            thinking = response.message.thinking;
-          }
           if (response.message?.tool_calls?.length) {
             toolCalls = response.message.tool_calls;
           }
