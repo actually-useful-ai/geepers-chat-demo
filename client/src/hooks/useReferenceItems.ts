@@ -67,9 +67,10 @@ export function useReferenceItems({
         items.push({
           id: `thinking-${msg.id}`,
           type: "thinking",
-          title: "Thinking",
+          title: msg.isStreaming ? "Thinking" : "Thoughts",
           content: msg.thinking,
           timestamp: msg.timestamp,
+          metadata: { status: msg.isStreaming ? "running" : "success" },
         });
       }
 
