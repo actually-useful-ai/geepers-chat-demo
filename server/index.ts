@@ -102,6 +102,10 @@ app.set("trust proxy", 1);
 // In production (or behind a reverse proxy), the frontend sends /geepers/api/...
 // but Express routes are registered at /api/..., so we strip the prefix here.
 app.use((req, _res, next) => {
+  // Debug: log incoming requests to trace routing issues
+  if (req.path.includes("/api/")) {
+    console.log(`[route] ${req.method} ${req.url} (path: ${req.path})`);
+  }
   if (req.path.startsWith("/geepers/")) {
     req.url = req.url.replace(/^\/geepers/, "");
   }
