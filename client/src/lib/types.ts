@@ -184,7 +184,6 @@ export interface OllamaChatChunk {
   message: {
     role: string;
     content: string;
-    thinking?: string;
     tool_calls?: ToolCall[];
   };
   done: boolean;
