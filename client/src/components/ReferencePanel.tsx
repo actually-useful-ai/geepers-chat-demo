@@ -49,6 +49,7 @@ export interface ReferenceItem {
 
 function ThinkingCard({ item }: { item: ReferenceItem }) {
   const [expanded, setExpanded] = useState(false);
+  const isActive = item.metadata?.status === "running";
 
   return (
     <motion.div
@@ -62,10 +63,14 @@ function ThinkingCard({ item }: { item: ReferenceItem }) {
         className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-purple-100/40 dark:hover:bg-purple-900/20 transition-colors"
       >
         <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0">
-          <Brain className="w-3.5 h-3.5 text-purple-500" />
+          {isActive ? (
+            <Loader2 className="w-3.5 h-3.5 text-purple-500 animate-spin" />
+          ) : (
+            <Brain className="w-3.5 h-3.5 text-purple-500" />
+          )}
         </div>
         <span className="text-xs font-semibold text-purple-800 dark:text-purple-300 flex-1">
-          Thinking...
+          {isActive ? "Thinking..." : item.title || "Thoughts"}
         </span>
         {expanded ? (
           <ChevronUp className="w-3.5 h-3.5 text-purple-400" />
