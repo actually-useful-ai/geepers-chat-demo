@@ -43,8 +43,6 @@ export interface ReferenceItem {
   };
 }
 
-// Tool metadata, colors, and formatters imported from @/lib/tool-meta and @/lib/tool-formatters
-
 // ---- Individual Card Components ----
 
 function ThinkingCard({ item }: { item: ReferenceItem }) {
