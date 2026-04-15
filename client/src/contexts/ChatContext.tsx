@@ -918,6 +918,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         } else {
           const response = await ollamaClient.chat(request, signal);
           content = response.message?.content || "";
+          if (response.message?.thinking) {
+            thinking = response.message.thinking;
+          }
           if (response.message?.tool_calls?.length) {
             toolCalls = response.message.tool_calls;
           }
