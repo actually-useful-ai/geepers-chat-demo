@@ -853,6 +853,23 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
           for await (const chunk of ollamaClient.streamChat(request, signal)) {
             const text = chunk.message?.content || "";
+            // Ollama native thinking API: thinking arrives in message.thinking
+            const nativeThinking = chunk.message?.thinking || "";
+
+            if (nativeThinking) {
+              thinking += nativeThinking;
+              dispatch({
+                type: "UPDATE_MESSAGE",
+                payload: {
+                  conversationId: convId!,
+                  messageId: msgId,
+                  updates: {
+                    content,
+                    thinking,
+                  },
+                },
+              });
+            }
 
             if (text) {
               processText(text);
