@@ -18,6 +18,7 @@ interface UseReferenceItemsParams {
   referencePanelOpen: boolean;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   dispatch: (action: any) => void;
+  enableThinking: boolean;
   reflect: (context: string) => Promise<string | null>;
 }
 
@@ -27,6 +28,7 @@ export function useReferenceItems({
   isMobile,
   referencePanelOpen,
   dispatch,
+  enableThinking: _enableThinking,
   reflect,
 }: UseReferenceItemsParams) {
   // --- Pin/dismiss state ---
