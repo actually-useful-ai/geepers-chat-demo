@@ -11,10 +11,8 @@ import {
   Brain,
   ChevronDown,
   ChevronUp,
-  Download,
   ExternalLink,
   FileText,
-  Hexagon,
   Image as ImageIcon,
   Link2,
   MapPin,
@@ -29,8 +27,6 @@ import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 import { formatToolResult } from "@/lib/tool-formatters";
 import PlansCluster from "@/components/PlansCluster";
 import type { PlanItem } from "@/lib/types";
-import { downloadMedia } from "@/lib/download";
-import { usePromptChain } from "@/contexts/PromptChainContext";
 // ---- Reference Item Types ----
 
 export interface ReferenceItem {
@@ -381,79 +377,40 @@ function ReferenceItemRow({
   onPin?: (id: string) => void;
   onDismiss?: (id: string) => void;
 }) {
-  const { chain } = usePromptChain();
-
-  const canDownload =
-    item.type === "image" ||
-    (item.type === "tool_result" && item.metadata?.imageUrl);
-  const canBrainstorm = item.type === "tool_result" || item.type === "thinking";
-
   return (
     <div className="relative group">
-      <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
-        {/* Send to Brainstorm */}
-        {canBrainstorm && (
-          <button
-            onClick={() =>
-              chain({
-                content: item.content.slice(0, 500),
-                prompt: item.title,
-                target: "brainstorm",
-              })
-            }
-            className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-primary flex items-center justify-center transition-colors"
-            title="Send to Brainstorm"
-            aria-label="Send to Brainstorm"
-          >
-            <Hexagon className="w-3 h-3" />
-          </button>
-        )}
-        {/* Download */}
-        {canDownload && (
-          <button
-            onClick={() => {
-              const url =
-                item.metadata?.imageUrl || item.metadata?.url || item.content;
-              const ext =
-                url.match(/\.(jpg|jpeg|png|gif|webp|svg)/i)?.[1] || "dat";
-              downloadMedia(url, `${item.title.replace(/\s+/g, "-")}.${ext}`);
-            }}
-            className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-primary flex items-center justify-center transition-colors"
-            title="Download"
-            aria-label="Download"
-          >
-            <Download className="w-3 h-3" />
-          </button>
-        )}
-        {/* Pin */}
-        {onPin && (
-          <button
-            onClick={() => onPin(item.id)}
-            className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-              pinnedIds?.has(item.id)
-                ? "bg-primary/20 text-primary"
-                : "bg-muted/80 text-muted-foreground hover:text-primary"
-            }`}
-            title={
-              pinnedIds?.has(item.id) ? "Unpin from context" : "Pin to context"
-            }
-            aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
-          >
-            <Pin className="w-3 h-3" />
-          </button>
-        )}
-        {/* Dismiss */}
-        {onDismiss && (
-          <button
-            onClick={() => onDismiss(item.id)}
-            className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
-            title="Dismiss"
-            aria-label="Dismiss from panel"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        )}
-      </div>
+      {(onPin || onDismiss) && (
+        <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
+          {onPin && (
+            <button
+              onClick={() => onPin(item.id)}
+              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                pinnedIds?.has(item.id)
+                  ? "bg-primary/20 text-primary"
+                  : "bg-muted/80 text-muted-foreground hover:text-primary"
+              }`}
+              title={
+                pinnedIds?.has(item.id)
+                  ? "Unpin from context"
+                  : "Pin to context"
+              }
+              aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
+            >
+              <Pin className="w-3 h-3" />
+            </button>
+          )}
+          {onDismiss && (
+            <button
+              onClick={() => onDismiss(item.id)}
+              className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
+              title="Dismiss"
+              aria-label="Dismiss from panel"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      )}
       {pinnedIds?.has(item.id) && (
         <div className="absolute inset-0 rounded-xl ring-2 ring-primary/30 pointer-events-none" />
       )}
