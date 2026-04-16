@@ -43,6 +43,14 @@ export interface ReferenceItem {
   };
 }
 
+// ---- Shared animation config for all card types ----
+
+const cardMotion = {
+  initial: { opacity: 0, y: 6 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.25 },
+} as const;
+
 // ---- Individual Card Components ----
 
 function ThinkingCard({ item }: { item: ReferenceItem }) {
@@ -51,9 +59,7 @@ function ThinkingCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-purple-200/60 dark:border-purple-800/30 bg-purple-50/60 dark:bg-purple-950/20 overflow-hidden"
     >
       <button
