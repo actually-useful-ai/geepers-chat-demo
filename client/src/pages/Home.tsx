@@ -4,7 +4,7 @@
 // Header spans full width; sidebar + chat + panels in content row below
 // ============================================================
 
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { ChevronDown, PanelLeft, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,7 @@ import type { ViewMode, BrainstormNode } from "@/lib/types";
 import { nodeKey } from "@/lib/hexGrid";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel from "@/components/ReferencePanel";
+import { AnimatedSidePanel } from "@/components/ui/AnimatedSidePanel";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 
 export default function Home() {
