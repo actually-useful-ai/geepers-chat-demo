@@ -90,7 +90,7 @@ export default memo(function HexTile({
       <button
         onClick={() => onTap(node)}
         className={`
-          relative w-[124px] h-[144px] flex flex-col items-center justify-center
+          relative flex flex-col items-center justify-center
           transition-all duration-200 cursor-pointer
           ${isSelected ? "scale-110" : "hover:scale-[1.06]"}
           ${isExpanding ? "animate-pulse" : ""}
