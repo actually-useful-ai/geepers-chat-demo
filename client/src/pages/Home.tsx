@@ -26,7 +26,7 @@ import EmptyState from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
-import { nodeKey, hexToPixel } from "@/lib/hexGrid";
+import { nodeKey } from "@/lib/hexGrid";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel from "@/components/ReferencePanel";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
@@ -108,7 +108,6 @@ export default function Home() {
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
   const { expandTile, convertChat, reflect } = useBrainstormGeneration();
-  const canvasPanToRef = useRef<((x: number, y: number) => void) | null>(null);
 
   // Ref to always have latest hex nodes (avoids stale closures)
   const hexNodesRef = useRef(hexNodes);
@@ -145,12 +144,6 @@ export default function Home() {
           type: "SET_HEX_NODES",
           payload: { ...hexNodesRef.current, ...newNodes },
         });
-        // Auto-pan to centroid of new children
-        const childKeys = Object.keys(newNodes);
-        const positions = childKeys.map(k => hexToPixel(newNodes[k].q, newNodes[k].r));
-        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
-        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
-        canvasPanToRef.current?.(cx, cy);
       }
     });
   }, [pendingExpandKey, expandTile, dispatch]);
@@ -449,7 +442,6 @@ export default function Home() {
                     onTileTap={handleTileTap}
                     onTogglePin={handleToggleTilePin}
                     onToggleStar={handleToggleTileStar}
-                    panToRef={canvasPanToRef}
                   />
                   {/* Input at bottom of grid */}
                   <ChatInput onSend={handleGridInput} />
@@ -596,7 +588,7 @@ export default function Home() {
         {peekItem && isMobile && (() => {
           const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
           const peekColors = toolColorClasses(peekMeta.color);
-          const PeekIcon = peekMeta.icon;
+          const PeekIcon = peekItem.type === "thinking" ? null : peekMeta.icon;
           return (
             <motion.button
               initial={{ x: "100%" }}

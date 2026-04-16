@@ -6,7 +6,7 @@
 
 // --- Hex Geometry ---
 
-export const HEX_SIZE = 80;
+export const HEX_SIZE = 72;
 export const HEX_WIDTH = Math.sqrt(3) * HEX_SIZE;
 export const HEX_HEIGHT = 2 * HEX_SIZE;
 
