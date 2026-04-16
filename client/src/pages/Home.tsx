@@ -145,6 +145,12 @@ export default function Home() {
           type: "SET_HEX_NODES",
           payload: { ...hexNodesRef.current, ...newNodes },
         });
+        // Auto-pan to centroid of new children
+        const childKeys = Object.keys(newNodes);
+        const positions = childKeys.map(k => hexToPixel(newNodes[k].q, newNodes[k].r));
+        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        canvasPanToRef.current?.(cx, cy);
       }
     });
   }, [pendingExpandKey, expandTile, dispatch]);
