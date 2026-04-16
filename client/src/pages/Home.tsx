@@ -110,7 +110,7 @@ export default function Home() {
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
-  const { expandTile, convertChat, reflect } = useBrainstormGeneration();
+  const { expandTile, convertChat, reflect, summarizeNodes } = useBrainstormGeneration();
   const { pending, consume } = usePromptChain();
   const [isConverting, setIsConverting] = useState(false);
 
