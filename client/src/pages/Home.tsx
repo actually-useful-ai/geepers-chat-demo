@@ -555,7 +555,7 @@ export default function Home() {
                   transition={{ duration: 0.2 }}
                   className="shrink-0 overflow-hidden border-l border-border"
                 >
-                  <div className="w-80 h-full">
+                  <div className="w-80 h-full overflow-y-auto">
                     <SettingsPanel />
                   </div>
                 </motion.div>
