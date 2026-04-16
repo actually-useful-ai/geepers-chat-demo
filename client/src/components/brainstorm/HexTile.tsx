@@ -16,7 +16,7 @@ import {
   Hexagon,
 } from "lucide-react";
 import type { BrainstormNode, NodeType } from "@/lib/types";
-import { NODE_TYPE_COLORS } from "@/lib/hexConstants";
+import { NODE_TYPE_COLORS, HEX_WIDTH, HEX_HEIGHT } from "@/lib/hexConstants";
 
 const TYPE_ICONS: Record<NodeType | "default", typeof Lightbulb> = {
   root: Hexagon,
