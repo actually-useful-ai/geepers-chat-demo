@@ -49,7 +49,11 @@ export default function BrainstormCanvas({
     onPointerUp,
     attachWheel,
     resetView,
+    panTo,
   } = useBrainstormCanvas();
+
+  // Expose panTo to parent via mutable ref
+  if (panToRef) panToRef.current = panTo;
 
   const wasDragRef = useRef(false);
 
