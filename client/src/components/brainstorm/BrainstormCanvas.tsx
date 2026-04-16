@@ -5,7 +5,7 @@
 
 import { useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ZoomIn, ZoomOut, Locate, Loader2, MessageSquare } from "lucide-react";
+import { ZoomIn, ZoomOut, Locate } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { hexToPixel } from "@/lib/hexGrid";
 import { HEX_SIZE, CLUSTER_COLORS } from "@/lib/hexConstants";
@@ -23,11 +23,9 @@ interface BrainstormCanvasProps {
   nodes: Record<string, BrainstormNode>;
   selectedKey: string | null;
   expandingKey: string | null;
-  isLoading?: boolean;
   onTileTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
-  onSendToChat?: () => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
 }
 
@@ -35,11 +33,9 @@ export default function BrainstormCanvas({
   nodes,
   selectedKey,
   expandingKey,
-  isLoading,
   onTileTap,
   onTogglePin,
   onToggleStar,
-  onSendToChat,
   onViewChange,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -216,16 +212,6 @@ export default function BrainstormCanvas({
         </div>
       )}
 
-      {/* Loading overlay */}
-      {isLoading && Object.keys(nodes).length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center z-30 bg-background/60 backdrop-blur-sm">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="w-5 h-5 animate-spin" />
-            <span className="text-sm font-medium">Converting chat...</span>
-          </div>
-        </div>
-      )}
-
       {/* Zoom controls — bottom right */}
       <div className="absolute bottom-20 right-3 flex flex-col gap-1 z-20">
         <Button
@@ -265,19 +251,6 @@ export default function BrainstormCanvas({
         >
           <Locate className="w-3.5 h-3.5" />
         </Button>
-        {onSendToChat && Object.keys(nodes).length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 w-auto px-2 rounded-lg bg-card/90 backdrop-blur-sm shadow-sm gap-1 mt-1"
-            onClick={onSendToChat}
-            title="Send brainstorm to chat"
-            aria-label="Send brainstorm to chat"
-          >
-            <MessageSquare className="w-3.5 h-3.5" />
-            <span className="text-[10px]">To Chat</span>
-          </Button>
-        )}
       </div>
     </div>
   );
