@@ -517,21 +517,9 @@ export default function Home() {
             </div>
 
             {/* Magic Panel — Desktop */}
-            <AnimatePresence>
-              {state.referencePanelOpen && !isMobile && (
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 320, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="shrink-0 overflow-hidden border-l border-border"
-                >
-                  <div className="w-80 h-full">
-                    <ReferencePanel items={allReferenceItems} {...panelProps} />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <AnimatedSidePanel open={state.referencePanelOpen} isMobile={isMobile}>
+              <ReferencePanel items={allReferenceItems} {...panelProps} />
+            </AnimatedSidePanel>
 
             {/* Magic Panel — Mobile Bottom Sheet */}
             {isMobile && (
