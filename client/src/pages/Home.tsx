@@ -460,6 +460,7 @@ export default function Home() {
                     nodes={hexNodes}
                     selectedKey={selectedTileKey}
                     expandingKey={expandingTileKey}
+                    isLoading={isConverting}
                     onTileTap={handleTileTap}
                     onTogglePin={handleToggleTilePin}
                     onToggleStar={handleToggleTileStar}
