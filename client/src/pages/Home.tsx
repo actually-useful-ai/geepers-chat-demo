@@ -30,6 +30,7 @@ import { nodeKey } from "@/lib/hexGrid";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel from "@/components/ReferencePanel";
 import { AnimatedSidePanel } from "@/components/ui/AnimatedSidePanel";
+import { usePromptChain } from "@/contexts/PromptChainContext";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 
 export default function Home() {
