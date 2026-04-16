@@ -534,21 +534,9 @@ export default function Home() {
             )}
 
             {/* Settings Panel — Desktop */}
-            <AnimatePresence>
-              {state.settingsOpen && !isMobile && (
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 320, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="shrink-0 overflow-hidden border-l border-border"
-                >
-                  <div className="w-80 h-full">
-                    <SettingsPanel />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <AnimatedSidePanel open={state.settingsOpen} isMobile={isMobile}>
+              <SettingsPanel />
+            </AnimatedSidePanel>
 
             {/* Settings Panel — Mobile Sheet */}
             {isMobile && (
