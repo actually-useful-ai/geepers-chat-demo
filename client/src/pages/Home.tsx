@@ -108,6 +108,7 @@ export default function Home() {
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
   const { expandTile, convertChat, reflect } = useBrainstormGeneration();
+  const canvasPanToRef = useRef<((x: number, y: number) => void) | null>(null);
 
   // Ref to always have latest hex nodes (avoids stale closures)
   const hexNodesRef = useRef(hexNodes);
