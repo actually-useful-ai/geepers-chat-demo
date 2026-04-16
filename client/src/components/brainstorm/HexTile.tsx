@@ -99,7 +99,7 @@ export default memo(function HexTile({
         aria-label={`${node.text} (${node.type})`}
       >
         {/* Background fill */}
-        <div className={`absolute inset-0 ${colors.bg} backdrop-blur-sm`} />
+        <div className={`absolute inset-0 ${colors.bg} dark:backdrop-blur-sm`} />
 
         {/* Inner border highlight — gives the raised look */}
         <div
