@@ -28,40 +28,40 @@ export const NODE_TYPE_COLORS: Record<
   { bg: string; border: string; text: string; icon: string }
 > = {
   root: {
-    bg: "bg-amber-500/15",
+    bg: "bg-amber-500/15 dark:bg-amber-500/15",
     border: "border-amber-500/40",
-    text: "text-amber-200",
-    icon: "text-amber-400",
+    text: "text-amber-700 dark:text-amber-200",
+    icon: "text-amber-500 dark:text-amber-400",
   },
   concept: {
-    bg: "bg-sky-500/15",
+    bg: "bg-sky-500/15 dark:bg-sky-500/15",
     border: "border-sky-500/40",
-    text: "text-sky-200",
-    icon: "text-sky-400",
+    text: "text-sky-700 dark:text-sky-200",
+    icon: "text-sky-500 dark:text-sky-400",
   },
   action: {
-    bg: "bg-rose-500/15",
+    bg: "bg-rose-500/15 dark:bg-rose-500/15",
     border: "border-rose-500/40",
-    text: "text-rose-200",
-    icon: "text-rose-400",
+    text: "text-rose-700 dark:text-rose-200",
+    icon: "text-rose-500 dark:text-rose-400",
   },
   technical: {
-    bg: "bg-cyan-500/15",
+    bg: "bg-cyan-500/15 dark:bg-cyan-500/15",
     border: "border-cyan-500/40",
-    text: "text-cyan-200",
-    icon: "text-cyan-400",
+    text: "text-cyan-700 dark:text-cyan-200",
+    icon: "text-cyan-500 dark:text-cyan-400",
   },
   question: {
-    bg: "bg-violet-500/15",
+    bg: "bg-violet-500/15 dark:bg-violet-500/15",
     border: "border-violet-500/40",
-    text: "text-violet-200",
-    icon: "text-violet-400",
+    text: "text-violet-700 dark:text-violet-200",
+    icon: "text-violet-500 dark:text-violet-400",
   },
   risk: {
-    bg: "bg-red-500/15",
+    bg: "bg-red-500/15 dark:bg-red-500/15",
     border: "border-red-500/40",
-    text: "text-red-200",
-    icon: "text-red-400",
+    text: "text-red-700 dark:text-red-200",
+    icon: "text-red-500 dark:text-red-400",
   },
 };
 
