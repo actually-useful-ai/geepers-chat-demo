@@ -235,6 +235,14 @@ export default function Home() {
     [dispatch, hexNodes]
   );
 
+  // Brainstorm → Chat: summarize hex nodes and send as a chat message
+  const handleSendToChat = useCallback(() => {
+    if (Object.keys(hexNodes).length === 0) return;
+    const summary = summarizeNodes(hexNodes);
+    dispatch({ type: "SET_VIEW_MODE", payload: "chat" as ViewMode });
+    sendMessage("Here's what I brainstormed \u2014 help me develop these ideas:\n\n" + summary);
+  }, [hexNodes, summarizeNodes, dispatch, sendMessage]);
+
   const handleModeSelect = useCallback(
     (mode: ViewMode, prompt?: string) => {
       // Create conversation if none exists
