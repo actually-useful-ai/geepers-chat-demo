@@ -246,51 +246,5 @@ export function useBrainstormGeneration() {
     []
   );
 
-  /** Build a structured markdown summary from hex nodes (client-side, no server call). */
-  const summarizeNodes = useCallback(
-    (nodes: Record<string, BrainstormNode>): string => {
-      const nodeList = Object.values(nodes);
-      if (nodeList.length === 0) return "";
-
-      const root = nodeList.find(n => n.type === "root");
-      const starred = nodeList.filter(n => n.isKeyTheme && n.type !== "root");
-      const pinned = nodeList.filter(n => n.pinned && !n.isKeyTheme);
-
-      const lines: string[] = [];
-      if (root) {
-        lines.push(`**Central Theme**: ${root.text}${root.description ? ` \u2014 ${root.description}` : ""}`);
-      }
-      if (starred.length > 0) {
-        lines.push("\n**Key Themes**:");
-        starred.forEach(n => lines.push(`- ${n.text}${n.description ? `: ${n.description}` : ""}`));
-      }
-      if (pinned.length > 0) {
-        lines.push("\n**Pinned Items**:");
-        pinned.forEach(n => lines.push(`- ${n.text}${n.description ? `: ${n.description}` : ""}`));
-      }
-
-      // Group remaining by cluster
-      const clusters = new Map<string, BrainstormNode[]>();
-      nodeList
-        .filter(n => n.type !== "root" && !n.isKeyTheme && !n.pinned)
-        .forEach(n => {
-          const cid = n.clusterId || "other";
-          if (!clusters.has(cid)) clusters.set(cid, []);
-          clusters.get(cid)!.push(n);
-        });
-      if (clusters.size > 0) {
-        lines.push("\n**All Topics**:");
-        clusters.forEach(items => {
-          items.forEach(n =>
-            lines.push(`- [${n.type}] ${n.text}${n.description ? `: ${n.description}` : ""}`)
-          );
-        });
-      }
-
-      return lines.join("\n");
-    },
-    []
-  );
-
-  return { expandTile, isExpanding, error, cancelExpansion, convertChat, reflect, summarizeNodes };
+  return { expandTile, isExpanding, error, cancelExpansion, convertChat, reflect };
 }
