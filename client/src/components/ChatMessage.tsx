@@ -269,11 +269,18 @@ export default function ChatMessage({
                 </div>
               )
             ) : message.isStreaming ? (
-              <div className="flex items-center gap-1.5 py-1">
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-              </div>
+              message.thinking ? (
+                <div className="flex items-center gap-1.5 py-1">
+                  <Loader2 className="w-3 h-3 animate-spin text-purple-400" />
+                  <span className="text-xs text-purple-400 italic">Thinking...</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 py-1">
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                </div>
+              )
             ) : null}
           </div>
         )}

@@ -588,7 +588,7 @@ export default function Home() {
         {peekItem && isMobile && (() => {
           const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
           const peekColors = toolColorClasses(peekMeta.color);
-          const PeekIcon = peekItem.type === "thinking" ? null : peekMeta.icon;
+          const PeekIcon = peekMeta.icon;
           return (
             <motion.button
               initial={{ x: "100%" }}
