@@ -310,10 +310,8 @@ export default function Home() {
     [viewMode, hexNodes, dispatch, sendMessageWithPins, createRootTile]
   );
 
-  // Auto-open reference panel once per conversation (first tool result), auto-close when empty
-
   // Shared props for desktop + mobile ReferencePanel (items differ)
-  const panelProps = {
+  const panelProps = useMemo(() => ({
     pinnedIds,
     onPin: togglePin,
     onDismiss: dismissItem,
@@ -327,7 +325,7 @@ export default function Home() {
     clusters,
     onToggleClusterCollapse: (clusterId: string, collapsed: boolean) =>
       dispatch({ type: "SET_CLUSTER_COLLAPSED" as const, payload: { clusterId, collapsed } }),
-  };
+  }), [pinnedIds, togglePin, dismissItem, dispatch, activeConversation?.plans, clusters]);
 
   return (
     <div
