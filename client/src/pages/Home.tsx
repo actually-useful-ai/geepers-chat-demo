@@ -526,7 +526,7 @@ export default function Home() {
                   transition={{ duration: 0.2 }}
                   className="shrink-0 overflow-hidden border-l border-border"
                 >
-                  <div className="w-80 h-full">
+                  <div className="w-80 h-full overflow-y-auto">
                     <ReferencePanel items={allReferenceItems} {...panelProps} />
                   </div>
                 </motion.div>
@@ -555,7 +555,7 @@ export default function Home() {
                   transition={{ duration: 0.2 }}
                   className="shrink-0 overflow-hidden border-l border-border"
                 >
-                  <div className="w-80 h-full">
+                  <div className="w-80 h-full overflow-y-auto">
                     <SettingsPanel />
                   </div>
                 </motion.div>
@@ -588,7 +588,7 @@ export default function Home() {
         {peekItem && isMobile && (() => {
           const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
           const peekColors = toolColorClasses(peekMeta.color);
-          const PeekIcon = peekItem.type === "thinking" ? null : peekMeta.icon;
+          const PeekIcon = peekMeta.icon;
           return (
             <motion.button
               initial={{ x: "100%" }}

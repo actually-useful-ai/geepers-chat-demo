@@ -6,7 +6,7 @@
 import { useState, useMemo } from "react";
 import { Streamdown } from "streamdown";
 import { motion } from "framer-motion";
-import { User, Copy, Check, AlertCircle, Loader2 } from "lucide-react";
+import { User, Copy, Check, AlertCircle, Loader2, Hexagon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
 import RichEmbed, { extractUrls } from "@/components/RichEmbed";
@@ -16,6 +16,7 @@ import {
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
 import { ToolCard } from "@/components/tool-renderers";
+import { usePromptChain } from "@/contexts/PromptChainContext";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
@@ -99,6 +100,7 @@ export default function ChatMessage({
   onOpenPanel,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const { chain } = usePromptChain();
 
   const isUser = message.role === "user";
   const isTool = message.role === "tool";
@@ -269,11 +271,18 @@ export default function ChatMessage({
                 </div>
               )
             ) : message.isStreaming ? (
-              <div className="flex items-center gap-1.5 py-1">
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-              </div>
+              message.thinking ? (
+                <div className="flex items-center gap-1.5 py-1">
+                  <Loader2 className="w-3 h-3 animate-spin text-purple-400" />
+                  <span className="text-xs text-purple-400 italic">Thinking...</span>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 py-1">
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                </div>
+              )
             ) : null}
           </div>
         )}
@@ -317,6 +326,18 @@ export default function ChatMessage({
               )}
               {copied ? "Copied!" : "Copy"}
             </Button>
+            {isLast && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+                onClick={() => chain({ content: "FULL_CHAT", target: "brainstorm" })}
+                title="Send conversation to brainstorm"
+              >
+                <Hexagon className="w-3.5 h-3.5 mr-1" />
+                Brainstorm
+              </Button>
+            )}
           </div>
         )}
 
