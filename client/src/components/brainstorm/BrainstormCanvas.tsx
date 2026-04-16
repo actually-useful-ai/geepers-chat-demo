@@ -27,6 +27,7 @@ interface BrainstormCanvasProps {
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
+  panToRef?: React.MutableRefObject<((x: number, y: number) => void) | null>;
 }
 
 export default function BrainstormCanvas({
@@ -37,6 +38,7 @@ export default function BrainstormCanvas({
   onTogglePin,
   onToggleStar,
   onViewChange,
+  panToRef,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const {
