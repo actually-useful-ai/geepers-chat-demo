@@ -26,7 +26,7 @@ import EmptyState from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
-import { nodeKey } from "@/lib/hexGrid";
+import { nodeKey, hexToPixel } from "@/lib/hexGrid";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel from "@/components/ReferencePanel";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
