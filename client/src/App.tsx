@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ChatProvider } from "./contexts/ChatContext";
+import { PromptChainProvider } from "./contexts/PromptChainContext";
 import Home from "./pages/Home";
 
 function App() {
@@ -11,8 +12,10 @@ function App() {
       <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <ChatProvider>
-            <Toaster />
-            <Home />
+            <PromptChainProvider>
+              <Toaster />
+              <Home />
+            </PromptChainProvider>
           </ChatProvider>
         </TooltipProvider>
       </ThemeProvider>
