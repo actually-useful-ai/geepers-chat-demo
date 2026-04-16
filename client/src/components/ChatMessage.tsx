@@ -100,6 +100,7 @@ export default function ChatMessage({
   onOpenPanel,
 }: Props) {
   const [copied, setCopied] = useState(false);
+  const { chain } = usePromptChain();
 
   const isUser = message.role === "user";
   const isTool = message.role === "tool";
@@ -318,6 +319,18 @@ export default function ChatMessage({
               )}
               {copied ? "Copied!" : "Copy"}
             </Button>
+            {isLast && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+                onClick={() => chain({ content: "FULL_CHAT", target: "brainstorm" })}
+                title="Send conversation to brainstorm"
+              >
+                <Hexagon className="w-3.5 h-3.5 mr-1" />
+                Brainstorm
+              </Button>
+            )}
           </div>
         )}
 
