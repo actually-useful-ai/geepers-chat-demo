@@ -156,7 +156,7 @@ export default function BrainstormCanvas({
           width="1"
           height="1"
         >
-          {/* Connection lines */}
+          {/* Connection lines — depth-aware thickness */}
           {connections.map((line, i) => (
             <line
               key={`conn-${i}`}
@@ -165,24 +165,26 @@ export default function BrainstormCanvas({
               x2={line.x2}
               y2={line.y2}
               stroke={line.color}
-              strokeWidth={2}
-              strokeOpacity={0.25}
+              strokeWidth={line.depth <= 1 ? 2.5 : 1.5}
+              strokeOpacity={line.depth <= 1 ? 0.35 : 0.2}
             />
           ))}
 
-          {/* Hex outlines */}
+          {/* Hex outlines — dynamic stroke by state */}
           {nodeEntries.map(({ key, x, y, node }) => {
             const colorIdx =
               (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
+            const isKey = node.isKeyTheme;
+            const isSel = key === selectedKey;
             return (
               <polygon
                 key={`hex-${key}`}
                 points={HEX_POINTS}
                 transform={`translate(${x}, ${y})`}
                 fill="none"
-                stroke={CLUSTER_COLORS[colorIdx]}
-                strokeWidth={1.5}
-                strokeOpacity={0.2}
+                stroke={isKey ? "#fbbf24" : CLUSTER_COLORS[colorIdx]}
+                strokeWidth={isKey ? 3 : isSel ? 2.5 : 1.5}
+                strokeOpacity={isKey ? 0.6 : isSel ? 0.5 : 0.2}
               />
             );
           })}
@@ -193,10 +195,15 @@ export default function BrainstormCanvas({
           {nodeEntries.map(({ key, x, y, node }) => (
             <motion.div
               key={key}
-              initial={{ opacity: 0, scale: 0.5 }}
+              initial={{ opacity: 0, scale: 0.4 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.5 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              transition={{
+                type: "spring",
+                stiffness: 300,
+                damping: 22,
+                delay: (siblingIndex[key] ?? 0) * 0.06,
+              }}
               style={{ position: "absolute", left: 0, top: 0 }}
             >
               <HexTile
