@@ -23,9 +23,11 @@ interface BrainstormCanvasProps {
   nodes: Record<string, BrainstormNode>;
   selectedKey: string | null;
   expandingKey: string | null;
+  isLoading?: boolean;
   onTileTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
+  onSendToChat?: () => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
 }
 
@@ -33,9 +35,11 @@ export default function BrainstormCanvas({
   nodes,
   selectedKey,
   expandingKey,
+  isLoading,
   onTileTap,
   onTogglePin,
   onToggleStar,
+  onSendToChat,
   onViewChange,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
