@@ -71,9 +71,11 @@ export default memo(function HexTile({
         className={`absolute inset-0 transition-all duration-300 ${
           isSelected
             ? "scale-[1.15] opacity-100"
-            : hasChildren
-              ? "scale-105 opacity-40"
-              : "scale-100 opacity-0 group-hover:opacity-30 group-hover:scale-105"
+            : node.isKeyTheme
+              ? "scale-110 opacity-60"
+              : hasChildren
+                ? "scale-105 opacity-40"
+                : "scale-100 opacity-0 group-hover:opacity-30 group-hover:scale-105"
         }`}
         style={{
           width: HEX_WIDTH,
@@ -81,7 +83,9 @@ export default memo(function HexTile({
           clipPath: HEX_CLIP,
           background: isSelected
             ? "radial-gradient(ellipse at center, rgba(251,146,60,0.4) 0%, transparent 70%)"
-            : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
+            : node.isKeyTheme
+              ? "radial-gradient(ellipse at center, rgba(251,191,36,0.5) 0%, transparent 70%)"
+              : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
           filter: "blur(8px)",
         }}
       />
