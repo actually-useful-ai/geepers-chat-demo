@@ -241,7 +241,6 @@ export function useReferenceItems({
       referenceItems.length > 0
     ) {
       const latest = referenceItems[referenceItems.length - 1];
-      if (latest.type === "thinking") return;
       setPeekItem(latest);
       const timer = setTimeout(() => setPeekItem(null), 2000);
       prevRefCountRef.current = referenceItems.length;

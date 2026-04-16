@@ -27,7 +27,6 @@ interface BrainstormCanvasProps {
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
-  panToRef?: React.MutableRefObject<((x: number, y: number) => void) | null>;
 }
 
 export default function BrainstormCanvas({
@@ -38,7 +37,6 @@ export default function BrainstormCanvas({
   onTogglePin,
   onToggleStar,
   onViewChange,
-  panToRef,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const {
@@ -49,11 +47,7 @@ export default function BrainstormCanvas({
     onPointerUp,
     attachWheel,
     resetView,
-    panTo,
   } = useBrainstormCanvas();
-
-  // Expose panTo to parent via mutable ref
-  if (panToRef) panToRef.current = panTo;
 
   const wasDragRef = useRef(false);
 
@@ -83,11 +77,14 @@ export default function BrainstormCanvas({
     [nodes]
   );
 
-  // Connection lines (parent → child) with depth-aware styling
+  // Connection lines (parent → child)
   const connections = useMemo(() => {
     const lines: Array<{
-      x1: number; y1: number; x2: number; y2: number;
-      color: string; depth: number; isKeyTheme: boolean;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      color: string;
     }> = [];
     for (const { node } of nodeEntries) {
       if (!node.parentId) continue;
@@ -98,29 +95,15 @@ export default function BrainstormCanvas({
       const colorIdx =
         (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
       lines.push({
-        x1: from.x, y1: from.y, x2: to.x, y2: to.y,
-        color: node.isKeyTheme ? "#fbbf24" : CLUSTER_COLORS[colorIdx],
-        depth: node.depth,
-        isKeyTheme: !!node.isKeyTheme,
+        x1: from.x,
+        y1: from.y,
+        x2: to.x,
+        y2: to.y,
+        color: CLUSTER_COLORS[colorIdx],
       });
     }
     return lines;
   }, [nodeEntries, nodes]);
-
-  // Sibling index map for staggered tile entrance animation
-  const siblingIndex = useMemo(() => {
-    const parentGroups: Record<string, string[]> = {};
-    for (const { key, node } of nodeEntries) {
-      const pid = node.parentId || "__root__";
-      if (!parentGroups[pid]) parentGroups[pid] = [];
-      parentGroups[pid].push(key);
-    }
-    const map: Record<string, number> = {};
-    for (const children of Object.values(parentGroups)) {
-      children.forEach((k, i) => { map[k] = i; });
-    }
-    return map;
-  }, [nodeEntries]);
 
   // Viewport bounds for SVG
   const svgSize = 10000;
@@ -162,7 +145,7 @@ export default function BrainstormCanvas({
           width="1"
           height="1"
         >
-          {/* Connection lines — depth-aware thickness */}
+          {/* Connection lines */}
           {connections.map((line, i) => (
             <line
               key={`conn-${i}`}
@@ -171,26 +154,24 @@ export default function BrainstormCanvas({
               x2={line.x2}
               y2={line.y2}
               stroke={line.color}
-              strokeWidth={line.depth <= 1 ? 2.5 : 1.5}
-              strokeOpacity={line.depth <= 1 ? 0.35 : 0.2}
+              strokeWidth={2}
+              strokeOpacity={0.25}
             />
           ))}
 
-          {/* Hex outlines — dynamic stroke by state */}
+          {/* Hex outlines */}
           {nodeEntries.map(({ key, x, y, node }) => {
             const colorIdx =
               (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
-            const isKey = node.isKeyTheme;
-            const isSel = key === selectedKey;
             return (
               <polygon
                 key={`hex-${key}`}
                 points={HEX_POINTS}
                 transform={`translate(${x}, ${y})`}
                 fill="none"
-                stroke={isKey ? "#fbbf24" : CLUSTER_COLORS[colorIdx]}
-                strokeWidth={isKey ? 3 : isSel ? 2.5 : 1.5}
-                strokeOpacity={isKey ? 0.6 : isSel ? 0.5 : 0.2}
+                stroke={CLUSTER_COLORS[colorIdx]}
+                strokeWidth={1.5}
+                strokeOpacity={0.2}
               />
             );
           })}
@@ -201,15 +182,10 @@ export default function BrainstormCanvas({
           {nodeEntries.map(({ key, x, y, node }) => (
             <motion.div
               key={key}
-              initial={{ opacity: 0, scale: 0.4 }}
+              initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.5 }}
-              transition={{
-                type: "spring",
-                stiffness: 300,
-                damping: 22,
-                delay: (siblingIndex[key] ?? 0) * 0.06,
-              }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
               style={{ position: "absolute", left: 0, top: 0 }}
             >
               <HexTile
