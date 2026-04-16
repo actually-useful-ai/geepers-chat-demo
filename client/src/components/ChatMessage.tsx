@@ -6,7 +6,7 @@
 import { useState, useMemo } from "react";
 import { Streamdown } from "streamdown";
 import { motion } from "framer-motion";
-import { User, Copy, Check, AlertCircle, Loader2 } from "lucide-react";
+import { User, Copy, Check, AlertCircle, Loader2, Hexagon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
 import RichEmbed, { extractUrls } from "@/components/RichEmbed";
