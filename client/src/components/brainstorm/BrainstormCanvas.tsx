@@ -77,14 +77,11 @@ export default function BrainstormCanvas({
     [nodes]
   );
 
-  // Connection lines (parent → child)
+  // Connection lines (parent → child) with depth-aware styling
   const connections = useMemo(() => {
     const lines: Array<{
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-      color: string;
+      x1: number; y1: number; x2: number; y2: number;
+      color: string; depth: number; isKeyTheme: boolean;
     }> = [];
     for (const { node } of nodeEntries) {
       if (!node.parentId) continue;
@@ -95,15 +92,29 @@ export default function BrainstormCanvas({
       const colorIdx =
         (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
       lines.push({
-        x1: from.x,
-        y1: from.y,
-        x2: to.x,
-        y2: to.y,
-        color: CLUSTER_COLORS[colorIdx],
+        x1: from.x, y1: from.y, x2: to.x, y2: to.y,
+        color: node.isKeyTheme ? "#fbbf24" : CLUSTER_COLORS[colorIdx],
+        depth: node.depth,
+        isKeyTheme: !!node.isKeyTheme,
       });
     }
     return lines;
   }, [nodeEntries, nodes]);
+
+  // Sibling index map for staggered tile entrance animation
+  const siblingIndex = useMemo(() => {
+    const parentGroups: Record<string, string[]> = {};
+    for (const { key, node } of nodeEntries) {
+      const pid = node.parentId || "__root__";
+      if (!parentGroups[pid]) parentGroups[pid] = [];
+      parentGroups[pid].push(key);
+    }
+    const map: Record<string, number> = {};
+    for (const children of Object.values(parentGroups)) {
+      children.forEach((k, i) => { map[k] = i; });
+    }
+    return map;
+  }, [nodeEntries]);
 
   // Viewport bounds for SVG
   const svgSize = 10000;
