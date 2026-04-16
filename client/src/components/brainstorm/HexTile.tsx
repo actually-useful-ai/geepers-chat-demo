@@ -16,7 +16,7 @@ import {
   Hexagon,
 } from "lucide-react";
 import type { BrainstormNode, NodeType } from "@/lib/types";
-import { NODE_TYPE_COLORS } from "@/lib/hexConstants";
+import { NODE_TYPE_COLORS, HEX_WIDTH, HEX_HEIGHT } from "@/lib/hexConstants";
 
 const TYPE_ICONS: Record<NodeType | "default", typeof Lightbulb> = {
   root: Hexagon,
@@ -76,8 +76,8 @@ export default memo(function HexTile({
               : "scale-100 opacity-0 group-hover:opacity-30 group-hover:scale-105"
         }`}
         style={{
-          width: 124,
-          height: 144,
+          width: HEX_WIDTH,
+          height: HEX_HEIGHT,
           clipPath: HEX_CLIP,
           background: isSelected
             ? "radial-gradient(ellipse at center, rgba(251,146,60,0.4) 0%, transparent 70%)"
