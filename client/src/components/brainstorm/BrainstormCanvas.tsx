@@ -5,7 +5,7 @@
 
 import { useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ZoomIn, ZoomOut, Locate } from "lucide-react";
+import { ZoomIn, ZoomOut, Locate, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { hexToPixel } from "@/lib/hexGrid";
 import { HEX_SIZE, CLUSTER_COLORS } from "@/lib/hexConstants";

@@ -111,6 +111,27 @@ export default function Home() {
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
   const { expandTile, convertChat, reflect } = useBrainstormGeneration();
+  const { pending, consume } = usePromptChain();
+  const [isConverting, setIsConverting] = useState(false);
+
+  // Chat → Brainstorm: consume chain payloads
+  useEffect(() => {
+    if (!pending || pending.target !== "brainstorm") return;
+    consume();
+    const msgs = messages.map(m => ({ role: m.role, content: m.content }));
+    if (msgs.length === 0) return;
+
+    if (!activeConversation) createConversation();
+    setIsConverting(true);
+    dispatch({ type: "SET_VIEW_MODE", payload: "grid" as ViewMode });
+
+    convertChat(msgs).then(nodes => {
+      setIsConverting(false);
+      if (nodes && Object.keys(nodes).length > 0) {
+        dispatch({ type: "SET_HEX_NODES", payload: nodes });
+      }
+    }).catch(() => setIsConverting(false));
+  }, [pending, consume, messages, activeConversation, createConversation, dispatch, convertChat]);
 
   // Ref to always have latest hex nodes (avoids stale closures)
   const hexNodesRef = useRef(hexNodes);
