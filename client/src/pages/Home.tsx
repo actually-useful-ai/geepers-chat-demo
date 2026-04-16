@@ -51,6 +51,7 @@ export default function Home() {
   });
 
   // Pull-to-refresh
+  const PULL_TO_REFRESH_THRESHOLD = 120;
   const touchStartY = useRef(0);
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     touchStartY.current = e.touches[0].clientY;
@@ -59,7 +60,7 @@ export default function Home() {
     const container = chatContainerRef.current;
     if (!container || container.scrollTop > 0) return;
     const deltaY = e.changedTouches[0].clientY - touchStartY.current;
-    if (deltaY > 120) {
+    if (deltaY > PULL_TO_REFRESH_THRESHOLD) {
       window.location.reload();
     }
   }, []);
@@ -245,7 +246,6 @@ export default function Home() {
     allReferenceItems,
     clusters,
     pinnedIds,
-    dismissedIds,
     togglePin,
     dismissItem,
     peekItem,
