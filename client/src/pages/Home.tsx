@@ -449,6 +449,7 @@ export default function Home() {
                     onTileTap={handleTileTap}
                     onTogglePin={handleToggleTilePin}
                     onToggleStar={handleToggleTileStar}
+                    panToRef={canvasPanToRef}
                   />
                   {/* Input at bottom of grid */}
                   <ChatInput onSend={handleGridInput} />
