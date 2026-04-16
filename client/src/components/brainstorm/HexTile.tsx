@@ -95,7 +95,7 @@ export default memo(function HexTile({
           ${isSelected ? "scale-110" : "hover:scale-[1.06]"}
           ${isExpanding ? "animate-pulse" : ""}
         `}
-        style={{ clipPath: HEX_CLIP }}
+        style={{ width: HEX_WIDTH, height: HEX_HEIGHT, clipPath: HEX_CLIP }}
         aria-label={`${node.text} (${node.type})`}
       >
         {/* Background fill */}
@@ -112,9 +112,9 @@ export default memo(function HexTile({
 
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center justify-center px-3">
-          <Icon className={`w-4 h-4 mb-1.5 ${colors.icon} opacity-70`} />
+          <Icon className={`w-5 h-5 mb-1.5 ${colors.icon}`} />
           <span
-            className={`text-[11px] font-semibold leading-tight text-center line-clamp-3 ${colors.text}`}
+            className={`text-xs font-semibold leading-tight text-center line-clamp-3 ${colors.text}`}
           >
             {node.text}
           </span>
