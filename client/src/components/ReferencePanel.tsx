@@ -111,9 +111,7 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
     >
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -168,9 +166,7 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
     >
       {/* Header */}
@@ -260,9 +256,7 @@ function ImageCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       <a
@@ -294,9 +288,7 @@ function ImageCard({ item }: { item: ReferenceItem }) {
 function MapCard({ item }: { item: ReferenceItem }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -326,9 +318,7 @@ function LinkCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       <a
