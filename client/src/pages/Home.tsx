@@ -109,7 +109,8 @@ export default function Home() {
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
-  const { expandTile, convertChat, reflect, summarizeNodes } = useBrainstormGeneration();
+  const { expandTile, convertChat, reflect, summarizeNodes, regenerateTile } = useBrainstormGeneration();
+  const [regeneratingKey, setRegeneratingKey] = useState<string | null>(null);
   const { pending, consume } = usePromptChain();
   const [isConverting, setIsConverting] = useState(false);
   const canvasPanToRef = useRef<((x: number, y: number) => void) | null>(null);
@@ -237,6 +238,37 @@ export default function Home() {
       }
     }).catch(() => setIsConverting(false));
   }, [pending, consume, messages, activeConversation, createConversation, dispatch, convertChat]);
+
+  // Regenerate a tile + drop its descendants
+  const handleRegenerateTile = useCallback(async (node: BrainstormNode) => {
+    const key = nodeKey(node.q, node.r);
+    setRegeneratingKey(key);
+    try {
+      const replacement = await regenerateTile(node, hexNodesRef.current);
+      if (!replacement) return;
+      // Collect all descendants of this node
+      const descendants = new Set<string>([key]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const [k, n] of Object.entries(hexNodesRef.current)) {
+          if (n.parentId && descendants.has(n.parentId) && !descendants.has(k)) {
+            descendants.add(k);
+            changed = true;
+          }
+        }
+      }
+      descendants.delete(key);
+      const next: Record<string, BrainstormNode> = {};
+      for (const [k, n] of Object.entries(hexNodesRef.current)) {
+        if (!descendants.has(k)) next[k] = n;
+      }
+      next[key] = replacement;
+      dispatch({ type: "SET_HEX_NODES", payload: next });
+    } finally {
+      setRegeneratingKey(null);
+    }
+  }, [regenerateTile, dispatch]);
 
   // Brainstorm → Chat: summarize hex nodes and send as a chat message
   const handleSendToChat = useCallback(() => {
@@ -477,6 +509,8 @@ export default function Home() {
                     onTileTap={handleTileTap}
                     onTogglePin={handleToggleTilePin}
                     onToggleStar={handleToggleTileStar}
+                    onRegenerate={handleRegenerateTile}
+                    regeneratingKey={regeneratingKey}
                     onSendToChat={handleSendToChat}
                     panToRef={canvasPanToRef}
                   />

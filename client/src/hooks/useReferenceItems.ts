@@ -138,6 +138,20 @@ export function useReferenceItems({
       }
     }
 
+    // Pinned hex tiles → reference items (bridges brainstorm into Magic Panel)
+    const hexNodes = activeConversation?.hexState?.nodes || {};
+    for (const [key, node] of Object.entries(hexNodes)) {
+      if (!node.pinned) continue;
+      items.push({
+        id: `hextile-${activeConversation?.id}-${key}`,
+        type: "brainstorm_tile",
+        title: node.text,
+        content: node.description || node.text,
+        timestamp: Date.now(),
+        metadata: { toolName: node.type },
+      });
+    }
+
     return items
       .filter(item => !dismissedIds.has(item.id))
       .sort((a, b) => {
@@ -145,7 +159,30 @@ export function useReferenceItems({
         const bPinned = pinnedIds.has(b.id) ? 0 : 1;
         return aPinned - bPinned;
       });
-  }, [messages, dismissedIds, pinnedIds]);
+  }, [messages, dismissedIds, pinnedIds, activeConversation?.id, activeConversation?.hexState?.nodes]);
+
+  // Auto-sync hex-pinned tiles into pinnedIds (so they flow to chat context)
+  useEffect(() => {
+    const hexNodes = activeConversation?.hexState?.nodes || {};
+    const hexPinnedIds = new Set<string>();
+    for (const [key, node] of Object.entries(hexNodes)) {
+      if (node.pinned) {
+        hexPinnedIds.add(`hextile-${activeConversation?.id}-${key}`);
+      }
+    }
+    setPinnedIds(prev => {
+      const next = new Set(prev);
+      // Add all current hex-pinned
+      hexPinnedIds.forEach(id => next.add(id));
+      // Remove any hextile-* IDs that are no longer pinned
+      Array.from(next).forEach(id => {
+        if (id.startsWith(`hextile-${activeConversation?.id}-`) && !hexPinnedIds.has(id)) {
+          next.delete(id);
+        }
+      });
+      return next;
+    });
+  }, [activeConversation?.id, activeConversation?.hexState?.nodes]);
 
   // --- Reflect items ---
   const toolResultCount = useRef(0);

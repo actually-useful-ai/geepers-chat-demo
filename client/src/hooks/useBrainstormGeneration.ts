@@ -89,6 +89,16 @@ export function useBrainstormGeneration() {
     ): Promise<Record<string, BrainstormNode> | null> => {
       if (isExpanding) return null;
 
+      // Smart expansion: count open neighbor slots first
+      const openDirections: typeof DIRECTIONS[number][] = [];
+      for (const dir of DIRECTIONS) {
+        const q = node.q + dir.q;
+        const r = node.r + dir.r;
+        if (!allNodes[nodeKey(q, r)]) openDirections.push(dir);
+      }
+      if (openDirections.length === 0) return null;
+      const n = openDirections.length;
+
       setIsExpanding(true);
       setError(null);
 
@@ -96,7 +106,32 @@ export function useBrainstormGeneration() {
       abortRef.current = controller;
 
       try {
-        const boardContext = buildBoardContext(node, allNodes);
+        let boardContext = buildBoardContext(node, allNodes);
+
+        // Per-slot neighborhood context
+        const positionLines: string[] = [];
+        openDirections.forEach((dir, idx) => {
+          const q = node.q + dir.q;
+          const r = node.r + dir.r;
+          const ringNeighbors: string[] = [];
+          for (const rdir of DIRECTIONS) {
+            const nq = q + rdir.q;
+            const nr = r + rdir.r;
+            const nkey = nodeKey(nq, nr);
+            if (nkey === nodeKey(node.q, node.r)) continue; // skip parent
+            const ringNode = allNodes[nkey];
+            if (ringNode) {
+              ringNeighbors.push(`[${ringNode.type}] ${ringNode.text}`);
+            }
+          }
+          if (ringNeighbors.length > 0) {
+            positionLines.push(`POSITION ${idx + 1} sits next to: ${ringNeighbors.join(", ")}`);
+          }
+        });
+        if (positionLines.length > 0) {
+          boardContext = `${boardContext}\n\n${positionLines.join("\n")}`;
+        }
+
         const parentKey = nodeKey(node.q, node.r);
 
         const res = await fetch(apiUrl("/api/brainstorm/expand"), {
@@ -107,6 +142,7 @@ export function useBrainstormGeneration() {
             parentType: node.type,
             boardContext: boardContext || undefined,
             creativity: 0.5,
+            count: n,
           }),
           signal: controller.signal,
         });
@@ -122,15 +158,12 @@ export function useBrainstormGeneration() {
         const data = (await res.json()) as { branches: Branch[] };
         const newNodes: Record<string, BrainstormNode> = {};
 
-        for (let i = 0; i < Math.min(data.branches.length, 6); i++) {
-          const dir = DIRECTIONS[i];
+        // Place each branch at the corresponding open direction (by index)
+        for (let i = 0; i < Math.min(data.branches.length, openDirections.length); i++) {
+          const dir = openDirections[i];
           const q = node.q + dir.q;
           const r = node.r + dir.r;
           const key = nodeKey(q, r);
-
-          // Don't overwrite existing nodes
-          if (allNodes[key]) continue;
-
           const branch = data.branches[i];
           newNodes[key] = {
             q,
@@ -281,5 +314,51 @@ export function useBrainstormGeneration() {
     []
   );
 
-  return { expandTile, isExpanding, error, cancelExpansion, convertChat, reflect, summarizeNodes };
+  /** Regenerate a single tile's content (text/description/type). Preserves position. */
+  const regenerateTile = useCallback(
+    async (
+      node: BrainstormNode,
+      allNodes: Record<string, BrainstormNode>
+    ): Promise<BrainstormNode | null> => {
+      try {
+        const parentKey = node.parentId;
+        const parent = parentKey ? allNodes[parentKey] : null;
+        const parentText = parent ? (parent.description || parent.text) : node.text;
+        const parentType = parent?.type;
+
+        // Use the parent's position for context, then tell LLM to avoid current text
+        const contextNode = parent || node;
+        let boardContext = buildBoardContext(contextNode, allNodes);
+        boardContext = `${boardContext}\n\nAVOID: Do not repeat "${node.text}". Generate a different angle that complements the board.`;
+
+        const res = await fetch(apiUrl("/api/brainstorm/expand"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            parentText,
+            parentType,
+            boardContext,
+            creativity: 0.8,
+            count: 1,
+          }),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as { branches: Branch[] };
+        const branch = data.branches?.[0];
+        if (!branch) return null;
+
+        return {
+          ...node,
+          text: branch.title,
+          description: branch.description || "",
+          type: (branch.type as BrainstormNode["type"]) || node.type,
+        };
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  return { expandTile, isExpanding, error, cancelExpansion, convertChat, reflect, summarizeNodes, regenerateTile };
 }

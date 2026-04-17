@@ -21,17 +21,19 @@ import {
   AlertCircle,
   X,
   Pin,
+  Hexagon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 import { formatToolResult } from "@/lib/tool-formatters";
+import { NODE_TYPE_COLORS } from "@/lib/hexConstants";
 import PlansCluster from "@/components/PlansCluster";
 import type { PlanItem } from "@/lib/types";
 // ---- Reference Item Types ----
 
 export interface ReferenceItem {
   id: string;
-  type: "thinking" | "tool_call" | "tool_result" | "image" | "map" | "link";
+  type: "thinking" | "tool_call" | "tool_result" | "image" | "map" | "link" | "brainstorm_tile";
   title: string;
   content: string;
   timestamp: number;
@@ -52,6 +54,33 @@ const cardMotion = {
 } as const;
 
 // ---- Individual Card Components ----
+
+
+function BrainstormTileCard({ item }: { item: ReferenceItem }) {
+  const nodeType = item.metadata?.toolName || "concept";
+  const colors = NODE_TYPE_COLORS[nodeType] || NODE_TYPE_COLORS.concept;
+
+  return (
+    <motion.div
+      {...cardMotion}
+      className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
+    >
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${colors.bg}`}>
+          <Hexagon className={`w-3.5 h-3.5 ${colors.icon}`} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className={`text-xs font-semibold ${colors.text} truncate`}>{item.title}</p>
+          {item.content && item.content !== item.title && (
+            <p className={`text-[11px] ${colors.text} opacity-70 line-clamp-2 mt-0.5`}>
+              {item.content}
+            </p>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
 
 function ThinkingCard({ item }: { item: ReferenceItem }) {
   const [expanded, setExpanded] = useState(false);
@@ -358,6 +387,8 @@ function ReferenceCard({ item }: { item: ReferenceItem }) {
       return <MapCard item={item} />;
     case "link":
       return <LinkCard item={item} />;
+    case "brainstorm_tile":
+      return <BrainstormTileCard item={item} />;
     default:
       return null;
   }

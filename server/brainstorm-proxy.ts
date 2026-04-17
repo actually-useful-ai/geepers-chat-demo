@@ -12,7 +12,7 @@ const BRAINSTORM_MODEL = "gemini-3-flash-preview";
 
 const EXPAND_SYSTEM_PROMPT = `You are a spatial brainstorming engine for a hex mind map.
 
-Given a central idea, generate EXACTLY 6 distinct related concepts as hex neighbors.
+Given a central idea, generate EXACTLY N distinct related concepts as hex neighbors (N is specified per-request, 1-6).
 Each explores a different angle: operational, conceptual, risk, action, technical, or question.
 
 RULES:
@@ -20,6 +20,12 @@ RULES:
 - type: one of concept | action | technical | question | risk
 - description: ONE sentence elaborating the idea (optional but preferred)
 - Return ONLY valid JSON. No commentary, no markdown.
+
+WEIGHTING:
+- When BOARD CONTEXT is provided, tiles tagged (starred) or (pinned) are the user's priorities — let their framing dominate the angles you generate.
+- Adjacent tiles show the local neighborhood; build on them, do not duplicate.
+- POSITION CONTEXT blocks tell you what each new tile will sit next to — generate each tile to fit its own neighborhood.
+- The N branches must be mutually distinct angles — each covers a different axis. Before finalizing, check that no two branches collapse into the same idea.
 
 JSON schema:
 { "branches": [{ "title": "Short Label", "type": "concept", "description": "Brief elaboration." }] }`;
@@ -44,12 +50,14 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
   app.post("/api/brainstorm/expand", async (req: Request, res: Response) => {
     const start = Date.now();
     try {
-      const { parentText, parentType, boardContext, creativity } = req.body as {
+      const { parentText, parentType, boardContext, creativity, count } = req.body as {
         parentText: string;
         parentType?: string;
         boardContext?: string;
         creativity?: number;
+        count?: number;
       };
+      const n = Math.max(1, Math.min(6, count ?? 6));
 
       if (!parentText) {
         res.status(400).json({ error: "Missing parentText" });
@@ -64,7 +72,7 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         systemPrompt += `\n\nBOARD CONTEXT (nearby and starred nodes):\n${boardContext}\n\nConsider these when generating branches — build on existing themes and find connections.`;
       }
 
-      const userPrompt = `Central idea: "${parentText}"${parentType ? ` [${parentType}]` : ""}\n\nGenerate 6 neighbor nodes.`;
+      const userPrompt = `Central idea: "${parentText}"${parentType ? ` [${parentType}]` : ""}\n\nGenerate EXACTLY ${n} neighbor nodes.`;
 
       const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
         method: "POST",
@@ -117,8 +125,8 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         return;
       }
 
-      // Ensure exactly 6 branches, pad if needed
-      const branches = (parsed.branches || []).slice(0, 6);
+      // Ensure exactly N branches, pad if needed
+      const branches = (parsed.branches || []).slice(0, n);
       const validTypes = new Set([
         "concept",
         "action",
@@ -132,8 +140,8 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         description: b.description?.slice(0, 200) || "",
       }));
 
-      // Pad to 6 if LLM returned fewer
-      while (padded.length < 6) {
+      // Pad to N if LLM returned fewer
+      while (padded.length < n) {
         padded.push({
           title: "Explore further",
           type: "concept",
