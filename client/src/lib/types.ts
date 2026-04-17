@@ -261,7 +261,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   topP: 0.9,
   maxTokens: 4096,
   enableTools: true,
-  enableThinking: true,
+  enableThinking: false,
   streamResponses: true,
   enabledToolModules: [],
   enableSmartRouting: false,
