@@ -16,7 +16,7 @@ import {
   Hexagon,
 } from "lucide-react";
 import type { BrainstormNode, NodeType } from "@/lib/types";
-import { NODE_TYPE_COLORS, HEX_WIDTH, HEX_HEIGHT } from "@/lib/hexConstants";
+import { NODE_TYPE_COLORS } from "@/lib/hexConstants";
 
 const TYPE_ICONS: Record<NodeType | "default", typeof Lightbulb> = {
   root: Hexagon,
@@ -71,21 +71,17 @@ export default memo(function HexTile({
         className={`absolute inset-0 transition-all duration-300 ${
           isSelected
             ? "scale-[1.15] opacity-100"
-            : node.isKeyTheme
-              ? "scale-110 opacity-60"
-              : hasChildren
-                ? "scale-105 opacity-40"
-                : "scale-100 opacity-0 group-hover:opacity-30 group-hover:scale-105"
+            : hasChildren
+              ? "scale-105 opacity-40"
+              : "scale-100 opacity-0 group-hover:opacity-30 group-hover:scale-105"
         }`}
         style={{
-          width: HEX_WIDTH,
-          height: HEX_HEIGHT,
+          width: 124,
+          height: 144,
           clipPath: HEX_CLIP,
           background: isSelected
             ? "radial-gradient(ellipse at center, rgba(251,146,60,0.4) 0%, transparent 70%)"
-            : node.isKeyTheme
-              ? "radial-gradient(ellipse at center, rgba(251,191,36,0.5) 0%, transparent 70%)"
-              : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
+            : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
           filter: "blur(8px)",
         }}
       />
@@ -94,16 +90,16 @@ export default memo(function HexTile({
       <button
         onClick={() => onTap(node)}
         className={`
-          relative flex flex-col items-center justify-center
+          relative w-[124px] h-[144px] flex flex-col items-center justify-center
           transition-all duration-200 cursor-pointer
           ${isSelected ? "scale-110" : "hover:scale-[1.06]"}
           ${isExpanding ? "animate-pulse" : ""}
         `}
-        style={{ width: HEX_WIDTH, height: HEX_HEIGHT, clipPath: HEX_CLIP }}
+        style={{ clipPath: HEX_CLIP }}
         aria-label={`${node.text} (${node.type})`}
       >
         {/* Background fill */}
-        <div className={`absolute inset-0 ${colors.bg} dark:backdrop-blur-sm`} />
+        <div className={`absolute inset-0 ${colors.bg} backdrop-blur-sm`} />
 
         {/* Inner border highlight — gives the raised look */}
         <div
@@ -116,9 +112,9 @@ export default memo(function HexTile({
 
         {/* Content */}
         <div className="relative z-10 flex flex-col items-center justify-center px-3">
-          <Icon className={`w-5 h-5 mb-1.5 ${colors.icon}`} />
+          <Icon className={`w-4 h-4 mb-1.5 ${colors.icon} opacity-70`} />
           <span
-            className={`text-xs font-semibold leading-tight text-center line-clamp-3 ${colors.text}`}
+            className={`text-[11px] font-semibold leading-tight text-center line-clamp-3 ${colors.text}`}
           >
             {node.text}
           </span>

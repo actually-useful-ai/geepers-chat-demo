@@ -151,26 +151,8 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
   }, []);
 
   const panTo = useCallback(
-    (targetX: number, targetY: number, duration = 300) => {
-      setView(current => {
-        const startX = current.x;
-        const startY = current.y;
-        const endX = -targetX * current.zoom;
-        const endY = -targetY * current.zoom;
-        const start = performance.now();
-        const step = (now: number) => {
-          const t = Math.min((now - start) / duration, 1);
-          const ease = t * (2 - t);
-          setView(v => ({
-            ...v,
-            x: startX + (endX - startX) * ease,
-            y: startY + (endY - startY) * ease,
-          }));
-          if (t < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-        return current;
-      });
+    (x: number, y: number) => {
+      setView(v => ({ ...v, x: -x * v.zoom, y: -y * v.zoom }));
     },
     []
   );
