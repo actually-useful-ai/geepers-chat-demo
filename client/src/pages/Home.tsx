@@ -5,7 +5,7 @@
 // ============================================================
 
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
-import { ChevronDown, PanelLeft, PanelRight } from "lucide-react";
+import { ChevronDown, ChevronUp, PanelLeft, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -596,7 +596,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Mobile peek card — slides in from right when new reference items arrive */}
+      {/* Mobile peek pill — slides up from bottom when a new reference item arrives */}
       <AnimatePresence>
         {peekItem && isMobile && (() => {
           const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
@@ -604,26 +604,26 @@ export default function Home() {
           const PeekIcon = peekMeta.icon;
           return (
             <motion.button
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "110%" }}
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 40, opacity: 0 }}
               transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              className="fixed right-0 top-1/3 z-40 flex items-center gap-2 pl-3 pr-2 py-2.5 rounded-l-xl bg-card border border-r-0 border-border shadow-lg max-w-[200px]"
+              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px]"
               onClick={() => {
                 setPeekItem(null);
                 dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
               }}
-              aria-label="Open magic panel"
+              aria-label={`Open ${peekItem.title} in reference panel`}
             >
               {PeekIcon && (
-                <div className={`w-6 h-6 rounded-lg ${peekColors.icon} flex items-center justify-center shrink-0`}>
+                <div className={`w-6 h-6 rounded-full ${peekColors.icon} flex items-center justify-center shrink-0`}>
                   <PeekIcon className="w-3.5 h-3.5" />
                 </div>
               )}
               <span className="text-xs font-medium text-foreground truncate">
                 {peekItem.title}
               </span>
-              <PanelRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <ChevronUp className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
             </motion.button>
           );
         })()}
