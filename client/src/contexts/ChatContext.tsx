@@ -1196,6 +1196,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           } else if (raw.includes("Gateway returned")) {
             userMessage =
               "The tool service returned an error. Try again without tools.";
+          } else if (raw.includes("does not support image")) {
+            userMessage =
+              "This model doesn't support images. Switch to a vision model or enable smart routing in settings.";
           } else {
             userMessage = `Something went wrong: ${raw}`;
           }

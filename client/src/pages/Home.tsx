@@ -4,7 +4,7 @@
 // Header spans full width; sidebar + chat + panels in content row below
 // ============================================================
 
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import { ChevronDown, PanelLeft, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +26,11 @@ import EmptyState from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
-import { nodeKey } from "@/lib/hexGrid";
+import { nodeKey, hexToPixel } from "@/lib/hexGrid";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel from "@/components/ReferencePanel";
+import { AnimatedSidePanel } from "@/components/ui/AnimatedSidePanel";
+import { usePromptChain } from "@/contexts/PromptChainContext";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
 
 export default function Home() {
@@ -107,7 +109,10 @@ export default function Home() {
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
-  const { expandTile, convertChat, reflect } = useBrainstormGeneration();
+  const { expandTile, convertChat, reflect, summarizeNodes } = useBrainstormGeneration();
+  const { pending, consume } = usePromptChain();
+  const [isConverting, setIsConverting] = useState(false);
+  const canvasPanToRef = useRef<((x: number, y: number) => void) | null>(null);
 
   // Ref to always have latest hex nodes (avoids stale closures)
   const hexNodesRef = useRef(hexNodes);
@@ -144,6 +149,11 @@ export default function Home() {
           type: "SET_HEX_NODES",
           payload: { ...hexNodesRef.current, ...newNodes },
         });
+        const childKeys = Object.keys(newNodes);
+        const positions = childKeys.map(k => hexToPixel(newNodes[k].q, newNodes[k].r));
+        const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
+        const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
+        canvasPanToRef.current?.(cx, cy);
       }
     });
   }, [pendingExpandKey, expandTile, dispatch]);
@@ -211,6 +221,31 @@ export default function Home() {
     [dispatch, hexNodes]
   );
 
+  // Chat → Brainstorm: consume chain payloads
+  useEffect(() => {
+    if (!pending || pending.target !== "brainstorm") return;
+    consume();
+    const msgs = messages.map(m => ({ role: m.role, content: m.content }));
+    if (msgs.length === 0) return;
+    if (!activeConversation) createConversation();
+    setIsConverting(true);
+    dispatch({ type: "SET_VIEW_MODE", payload: "grid" as ViewMode });
+    convertChat(msgs).then(nodes => {
+      setIsConverting(false);
+      if (nodes && Object.keys(nodes).length > 0) {
+        dispatch({ type: "SET_HEX_NODES", payload: nodes });
+      }
+    }).catch(() => setIsConverting(false));
+  }, [pending, consume, messages, activeConversation, createConversation, dispatch, convertChat]);
+
+  // Brainstorm → Chat: summarize hex nodes and send as a chat message
+  const handleSendToChat = useCallback(() => {
+    if (Object.keys(hexNodes).length === 0) return;
+    const summary = summarizeNodes(hexNodes);
+    dispatch({ type: "SET_VIEW_MODE", payload: "chat" as ViewMode });
+    sendMessage("Here\'s what I brainstormed \u2014 help me develop these ideas:\n\n" + summary);
+  }, [hexNodes, summarizeNodes, dispatch, sendMessage]);
+
   const handleModeSelect = useCallback(
     (mode: ViewMode, prompt?: string) => {
       // Create conversation if none exists
@@ -244,7 +279,6 @@ export default function Home() {
     allReferenceItems,
     clusters,
     pinnedIds,
-    dismissedIds,
     togglePin,
     dismissItem,
     peekItem,
@@ -312,7 +346,7 @@ export default function Home() {
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
 
   // Shared props for desktop + mobile ReferencePanel (items differ)
-  const panelProps = {
+  const panelProps = useMemo(() => ({
     pinnedIds,
     onPin: togglePin,
     onDismiss: dismissItem,
@@ -326,7 +360,7 @@ export default function Home() {
     clusters,
     onToggleClusterCollapse: (clusterId: string, collapsed: boolean) =>
       dispatch({ type: "SET_CLUSTER_COLLAPSED" as const, payload: { clusterId, collapsed } }),
-  };
+  }), [pinnedIds, togglePin, dismissItem, dispatch, activeConversation?.plans, clusters]);
 
   return (
     <div
@@ -439,9 +473,12 @@ export default function Home() {
                     nodes={hexNodes}
                     selectedKey={selectedTileKey}
                     expandingKey={expandingTileKey}
+                    isLoading={isConverting}
                     onTileTap={handleTileTap}
                     onTogglePin={handleToggleTilePin}
                     onToggleStar={handleToggleTileStar}
+                    onSendToChat={handleSendToChat}
+                    panToRef={canvasPanToRef}
                   />
                   {/* Input at bottom of grid */}
                   <ChatInput onSend={handleGridInput} />
@@ -517,21 +554,9 @@ export default function Home() {
             </div>
 
             {/* Magic Panel — Desktop */}
-            <AnimatePresence>
-              {state.referencePanelOpen && !isMobile && (
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 320, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="shrink-0 overflow-hidden border-l border-border"
-                >
-                  <div className="w-80 h-full">
-                    <ReferencePanel items={allReferenceItems} {...panelProps} />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <AnimatedSidePanel open={state.referencePanelOpen} isMobile={isMobile}>
+              <ReferencePanel items={allReferenceItems} {...panelProps} />
+            </AnimatedSidePanel>
 
             {/* Magic Panel — Mobile Bottom Sheet */}
             {isMobile && (
@@ -546,21 +571,9 @@ export default function Home() {
             )}
 
             {/* Settings Panel — Desktop */}
-            <AnimatePresence>
-              {state.settingsOpen && !isMobile && (
-                <motion.div
-                  initial={{ width: 0, opacity: 0 }}
-                  animate={{ width: 320, opacity: 1 }}
-                  exit={{ width: 0, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="shrink-0 overflow-hidden border-l border-border"
-                >
-                  <div className="w-80 h-full">
-                    <SettingsPanel />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <AnimatedSidePanel open={state.settingsOpen} isMobile={isMobile}>
+              <SettingsPanel />
+            </AnimatedSidePanel>
 
             {/* Settings Panel — Mobile Sheet */}
             {isMobile && (
@@ -588,7 +601,7 @@ export default function Home() {
         {peekItem && isMobile && (() => {
           const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
           const peekColors = toolColorClasses(peekMeta.color);
-          const PeekIcon = peekItem.type === "thinking" ? null : peekMeta.icon;
+          const PeekIcon = peekMeta.icon;
           return (
             <motion.button
               initial={{ x: "100%" }}
