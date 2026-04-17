@@ -278,7 +278,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               }
               disabled={!state.isConnected && !isGenerating}
               rows={1}
-              className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full resize-none overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ maxHeight: "200px" }}
             />
           </div>

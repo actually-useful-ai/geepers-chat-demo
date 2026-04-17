@@ -5,7 +5,7 @@
 
 import { useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ZoomIn, ZoomOut, Locate } from "lucide-react";
+import { ZoomIn, ZoomOut, Locate, Loader2, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { hexToPixel } from "@/lib/hexGrid";
 import { HEX_SIZE, CLUSTER_COLORS } from "@/lib/hexConstants";
@@ -23,20 +23,26 @@ interface BrainstormCanvasProps {
   nodes: Record<string, BrainstormNode>;
   selectedKey: string | null;
   expandingKey: string | null;
+  isLoading?: boolean;
   onTileTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
+  onSendToChat?: () => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
+  panToRef?: React.MutableRefObject<((x: number, y: number) => void) | null>;
 }
 
 export default function BrainstormCanvas({
   nodes,
   selectedKey,
   expandingKey,
+  isLoading,
   onTileTap,
   onTogglePin,
   onToggleStar,
+  onSendToChat,
   onViewChange,
+  panToRef,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const {
@@ -47,7 +53,11 @@ export default function BrainstormCanvas({
     onPointerUp,
     attachWheel,
     resetView,
+    panTo,
   } = useBrainstormCanvas();
+
+  // Expose panTo to parent via mutable ref
+  if (panToRef) panToRef.current = panTo;
 
   const wasDragRef = useRef(false);
 
@@ -77,14 +87,11 @@ export default function BrainstormCanvas({
     [nodes]
   );
 
-  // Connection lines (parent → child)
+  // Connection lines (parent → child) with depth-aware styling
   const connections = useMemo(() => {
     const lines: Array<{
-      x1: number;
-      y1: number;
-      x2: number;
-      y2: number;
-      color: string;
+      x1: number; y1: number; x2: number; y2: number;
+      color: string; depth: number; isKeyTheme: boolean;
     }> = [];
     for (const { node } of nodeEntries) {
       if (!node.parentId) continue;
@@ -95,15 +102,29 @@ export default function BrainstormCanvas({
       const colorIdx =
         (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
       lines.push({
-        x1: from.x,
-        y1: from.y,
-        x2: to.x,
-        y2: to.y,
-        color: CLUSTER_COLORS[colorIdx],
+        x1: from.x, y1: from.y, x2: to.x, y2: to.y,
+        color: node.isKeyTheme ? "#fbbf24" : CLUSTER_COLORS[colorIdx],
+        depth: node.depth,
+        isKeyTheme: !!node.isKeyTheme,
       });
     }
     return lines;
   }, [nodeEntries, nodes]);
+
+  // A2: Sibling index map for staggered tile entrance
+  const siblingIndex = useMemo(() => {
+    const parentGroups: Record<string, string[]> = {};
+    for (const { key, node } of nodeEntries) {
+      const pid = node.parentId || "__root__";
+      if (!parentGroups[pid]) parentGroups[pid] = [];
+      parentGroups[pid].push(key);
+    }
+    const map: Record<string, number> = {};
+    for (const children of Object.values(parentGroups)) {
+      children.forEach((k, i) => { map[k] = i; });
+    }
+    return map;
+  }, [nodeEntries]);
 
   // Viewport bounds for SVG
   const svgSize = 10000;
@@ -154,8 +175,8 @@ export default function BrainstormCanvas({
               x2={line.x2}
               y2={line.y2}
               stroke={line.color}
-              strokeWidth={2}
-              strokeOpacity={0.25}
+              strokeWidth={line.depth <= 1 ? 2.5 : 1.5}
+              strokeOpacity={line.depth <= 1 ? 0.35 : 0.2}
             />
           ))}
 
@@ -163,15 +184,17 @@ export default function BrainstormCanvas({
           {nodeEntries.map(({ key, x, y, node }) => {
             const colorIdx =
               (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
+            const isKey = node.isKeyTheme;
+            const isSel = key === selectedKey;
             return (
               <polygon
                 key={`hex-${key}`}
                 points={HEX_POINTS}
                 transform={`translate(${x}, ${y})`}
                 fill="none"
-                stroke={CLUSTER_COLORS[colorIdx]}
-                strokeWidth={1.5}
-                strokeOpacity={0.2}
+                stroke={isKey ? "#fbbf24" : CLUSTER_COLORS[colorIdx]}
+                strokeWidth={isKey ? 3 : isSel ? 2.5 : 1.5}
+                strokeOpacity={isKey ? 0.6 : isSel ? 0.5 : 0.2}
               />
             );
           })}
@@ -182,10 +205,15 @@ export default function BrainstormCanvas({
           {nodeEntries.map(({ key, x, y, node }) => (
             <motion.div
               key={key}
-              initial={{ opacity: 0, scale: 0.5 }}
+              initial={{ opacity: 0, scale: 0.4 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.5 }}
-              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              transition={{
+                type: "spring",
+                stiffness: 300,
+                damping: 22,
+                delay: (siblingIndex[key] ?? 0) * 0.06,
+              }}
               style={{ position: "absolute", left: 0, top: 0 }}
             >
               <HexTile
@@ -209,6 +237,16 @@ export default function BrainstormCanvas({
           <p className="text-sm text-muted-foreground/40 font-medium">
             Type a topic below to start brainstorming
           </p>
+        </div>
+      )}
+
+      {/* Loading overlay */}
+      {isLoading && Object.keys(nodes).length === 0 && (
+        <div className="absolute inset-0 flex items-center justify-center z-30 bg-background/60 backdrop-blur-sm">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-sm font-medium">Converting chat...</span>
+          </div>
         </div>
       )}
 
@@ -251,6 +289,19 @@ export default function BrainstormCanvas({
         >
           <Locate className="w-3.5 h-3.5" />
         </Button>
+        {onSendToChat && Object.keys(nodes).length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 w-auto px-2 rounded-lg bg-card/90 backdrop-blur-sm shadow-sm gap-1 mt-1"
+            onClick={onSendToChat}
+            title="Send brainstorm to chat"
+            aria-label="Send brainstorm to chat"
+          >
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span className="text-[10px]">To Chat</span>
+          </Button>
+        )}
       </div>
     </div>
   );
