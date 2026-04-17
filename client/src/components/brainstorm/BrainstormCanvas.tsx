@@ -23,10 +23,12 @@ interface BrainstormCanvasProps {
   nodes: Record<string, BrainstormNode>;
   selectedKey: string | null;
   expandingKey: string | null;
+  regeneratingKey?: string | null;
   isLoading?: boolean;
   onTileTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
+  onRegenerate?: (node: BrainstormNode) => void;
   onSendToChat?: () => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
   panToRef?: React.MutableRefObject<((x: number, y: number) => void) | null>;
@@ -36,10 +38,12 @@ export default function BrainstormCanvas({
   nodes,
   selectedKey,
   expandingKey,
+  regeneratingKey,
   isLoading,
   onTileTap,
   onTogglePin,
   onToggleStar,
+  onRegenerate,
   onSendToChat,
   onViewChange,
   panToRef,
@@ -222,9 +226,11 @@ export default function BrainstormCanvas({
                 y={y}
                 isSelected={key === selectedKey}
                 isExpanding={key === expandingKey}
+                isRegenerating={key === regeneratingKey}
                 onTap={handleTileTap}
                 onTogglePin={onTogglePin}
                 onToggleStar={onToggleStar}
+                onRegenerate={onRegenerate}
               />
             </motion.div>
           ))}

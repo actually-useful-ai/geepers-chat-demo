@@ -14,6 +14,7 @@ import {
   HelpCircle,
   AlertTriangle,
   Hexagon,
+  RefreshCw,
 } from "lucide-react";
 import type { BrainstormNode, NodeType } from "@/lib/types";
 import { NODE_TYPE_COLORS, HEX_WIDTH, HEX_HEIGHT } from "@/lib/hexConstants";
@@ -37,9 +38,11 @@ interface HexTileProps {
   y: number;
   isSelected: boolean;
   isExpanding: boolean;
+  isRegenerating?: boolean;
   onTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
+  onRegenerate?: (node: BrainstormNode) => void;
 }
 
 export default memo(function HexTile({
@@ -48,9 +51,11 @@ export default memo(function HexTile({
   y,
   isSelected,
   isExpanding,
+  isRegenerating,
   onTap,
   onTogglePin,
   onToggleStar,
+  onRegenerate,
 }: HexTileProps) {
   const colors = NODE_TYPE_COLORS[node.type] || NODE_TYPE_COLORS.concept;
   const Icon = TYPE_ICONS[node.type] || TYPE_ICONS.default;
@@ -124,8 +129,8 @@ export default memo(function HexTile({
           </span>
         </div>
 
-        {/* Loading spinner overlay */}
-        {isExpanding && (
+        {/* Loading spinner overlay (expand or regenerate) */}
+        {(isExpanding || isRegenerating) && (
           <div
             className="absolute inset-0 flex items-center justify-center bg-black/40"
             style={{ clipPath: HEX_CLIP }}
@@ -170,6 +175,24 @@ export default memo(function HexTile({
         >
           <Star className="w-3.5 h-3.5" />
         </button>
+        {onRegenerate && (
+          <button
+            onClick={e => {
+              e.stopPropagation();
+              onRegenerate(node);
+            }}
+            disabled={isRegenerating}
+            className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
+              isRegenerating
+                ? "bg-indigo-500 text-white shadow-indigo-500/30"
+                : "bg-card/95 border border-border text-muted-foreground hover:bg-indigo-500 hover:text-white hover:border-indigo-500 hover:shadow-indigo-500/30"
+            }`}
+            title="Regenerate tile (drops any children)"
+            aria-label="Regenerate tile"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRegenerating ? "animate-spin" : ""}`} />
+          </button>
+        )}
         <button
           onClick={e => {
             e.stopPropagation();
