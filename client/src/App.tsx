@@ -3,6 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ChatProvider } from "./contexts/ChatContext";
+import { PromptChainProvider } from "./contexts/PromptChainContext";
 import Home from "./pages/Home";
 import Brainstorm from "./pages/Brainstorm";
 
@@ -22,8 +23,10 @@ function App() {
       <ThemeProvider defaultTheme="light" switchable>
         <TooltipProvider>
           <ChatProvider>
-            <Toaster />
-            {pickPage()}
+            <PromptChainProvider>
+              <Toaster />
+              {pickPage()}
+            </PromptChainProvider>
           </ChatProvider>
         </TooltipProvider>
       </ThemeProvider>

@@ -1,14 +1,12 @@
 // ============================================================
-// ConnectionStatus — Shows backend connection state
+// ConnectionStatus — Simple connected/disconnected indicator
 // ============================================================
 
 import { useChat } from "@/contexts/ChatContext";
 import { cn } from "@/lib/utils";
-import { BACKEND_DEFAULTS } from "@/lib/types";
 
 export default function ConnectionStatus() {
   const { state } = useChat();
-  const label = BACKEND_DEFAULTS[state.settings.backend]?.label || state.settings.backend;
 
   return (
     <div
@@ -26,7 +24,7 @@ export default function ConnectionStatus() {
         )}
       />
       <span className="font-medium">
-        {label} — {state.isConnected ? "Connected" : "Disconnected"}
+        {state.isConnected ? "Connected" : "Connecting..."}
       </span>
     </div>
   );

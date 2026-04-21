@@ -21,19 +21,19 @@ import {
   AlertCircle,
   X,
   Pin,
+  Hexagon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
-import {
-  extractSummary,
-  extractImageFromResult,
-} from "@/lib/tool-formatters";
-
+import { formatToolResult } from "@/lib/tool-formatters";
+import { NODE_TYPE_COLORS } from "@/lib/hexConstants";
+import PlansCluster from "@/components/PlansCluster";
+import type { PlanItem } from "@/lib/types";
 // ---- Reference Item Types ----
 
 export interface ReferenceItem {
   id: string;
-  type: "thinking" | "tool_call" | "tool_result" | "image" | "map" | "link";
+  type: "thinking" | "tool_call" | "tool_result" | "image" | "map" | "link" | "brainstorm_tile";
   title: string;
   content: string;
   timestamp: number;
@@ -45,18 +45,50 @@ export interface ReferenceItem {
   };
 }
 
-// Tool metadata, colors, and formatters imported from @/lib/tool-meta and @/lib/tool-formatters
+// ---- Shared animation config for all card types ----
+
+const cardMotion = {
+  initial: { opacity: 0, y: 6 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.25 },
+} as const;
 
 // ---- Individual Card Components ----
 
-function ThinkingCard({ item }: { item: ReferenceItem }) {
-  const [expanded, setExpanded] = useState(false);
+
+function BrainstormTileCard({ item }: { item: ReferenceItem }) {
+  const nodeType = item.metadata?.toolName || "concept";
+  const colors = NODE_TYPE_COLORS[nodeType] || NODE_TYPE_COLORS.concept;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
+      className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
+    >
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${colors.bg}`}>
+          <Hexagon className={`w-3.5 h-3.5 ${colors.icon}`} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className={`text-xs font-semibold ${colors.text} truncate`}>{item.title}</p>
+          {item.content && item.content !== item.title && (
+            <p className={`text-[11px] ${colors.text} opacity-70 line-clamp-2 mt-0.5`}>
+              {item.content}
+            </p>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function ThinkingCard({ item }: { item: ReferenceItem }) {
+  const [expanded, setExpanded] = useState(false);
+  const isActive = item.metadata?.status === "running";
+
+  return (
+    <motion.div
+      {...cardMotion}
       className="rounded-xl border border-purple-200/60 dark:border-purple-800/30 bg-purple-50/60 dark:bg-purple-950/20 overflow-hidden"
     >
       <button
@@ -64,10 +96,14 @@ function ThinkingCard({ item }: { item: ReferenceItem }) {
         className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-purple-100/40 dark:hover:bg-purple-900/20 transition-colors"
       >
         <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0">
-          <Brain className="w-3.5 h-3.5 text-purple-500" />
+          {isActive ? (
+            <Loader2 className="w-3.5 h-3.5 text-purple-500 animate-spin" />
+          ) : (
+            <Brain className="w-3.5 h-3.5 text-purple-500" />
+          )}
         </div>
         <span className="text-xs font-semibold text-purple-800 dark:text-purple-300 flex-1">
-          Thinking...
+          {isActive ? "Thinking..." : item.title || "Thoughts"}
         </span>
         {expanded ? (
           <ChevronUp className="w-3.5 h-3.5 text-purple-400" />
@@ -104,9 +140,7 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
     >
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -145,555 +179,23 @@ function ToolCallCard({ item }: { item: ReferenceItem }) {
   );
 }
 
-// ---- Smart result renderers by data shape ----
-
-function NasaApodRenderer({ data }: { data: Record<string, unknown> }) {
-  const imageUrl = (data.hdurl || data.url) as string;
-  const isVideo = data.media_type === "video";
-
-  return (
-    <>
-      {isVideo ? (
-        <div className="aspect-video">
-          <iframe
-            src={imageUrl}
-            className="w-full h-full border-0"
-            allowFullScreen
-            title={data.title as string}
-          />
-        </div>
-      ) : imageUrl ? (
-        <a
-          href={imageUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block"
-        >
-          <img
-            src={imageUrl}
-            alt={data.title as string}
-            className="w-full object-cover"
-            onError={e => {
-              (e.target as HTMLImageElement).style.display = "none";
-            }}
-          />
-        </a>
-      ) : null}
-      <div className="px-3 py-2.5">
-        <p className="text-xs font-semibold text-foreground">
-          {data.title as string}
-        </p>
-        {data.date ? (
-          <p className="text-[10px] text-muted-foreground mt-0.5">
-            {String(data.date)}
-          </p>
-        ) : null}
-        {data.explanation ? (
-          <p className="text-[11px] text-foreground/70 mt-1.5 line-clamp-4 leading-relaxed">
-            {String(data.explanation).slice(0, 300)}
-          </p>
-        ) : null}
-      </div>
-    </>
-  );
-}
-
-function NewsRenderer({ data }: { data: Record<string, unknown> }) {
-  const articles = (data.articles || data.results || []) as Array<
-    Record<string, unknown>
-  >;
-
-  return (
-    <div className="divide-y divide-border/40">
-      {articles.slice(0, 10).map((article, i) => {
-        const imgUrl = article.urlToImage as string;
-        const title = (article.title || article.name || "") as string;
-        const source =
-          ((article.source as Record<string, unknown>)?.name as string) || "";
-        const url = (article.url || article.link) as string;
-
-        return (
-          <a
-            key={i}
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex gap-2.5 px-3 py-2 hover:bg-accent/30 transition-colors"
-          >
-            {imgUrl && (
-              <img
-                src={imgUrl}
-                alt=""
-                className="w-16 h-12 rounded-md object-cover shrink-0"
-                onError={e => {
-                  (e.target as HTMLImageElement).style.display = "none";
-                }}
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium text-foreground line-clamp-2 leading-snug">
-                {title}
-              </p>
-              {source && (
-                <p className="text-[10px] text-muted-foreground mt-0.5">
-                  {source}
-                </p>
-              )}
-            </div>
-          </a>
-        );
-      })}
-    </div>
-  );
-}
-
-function WeatherRenderer({ data }: { data: Record<string, unknown> }) {
-  // Weather data may be nested under 'current' key
-  const current = (data.current ?? data) as Record<string, unknown>;
-  const locData = data.location as Record<string, unknown> | string | undefined;
-  const locStr =
-    typeof locData === "object" && locData
-      ? [locData.city, locData.state].filter(Boolean).join(", ")
-      : typeof locData === "string"
-        ? locData
-        : (data.name as string) || "";
-
-  const temp =
-    current.temperature ?? current.temp ?? data.temperature ?? data.temp;
-  const desc = (current.short_forecast ??
-    current.detailed_forecast ??
-    current.description ??
-    current.conditions ??
-    data.description ??
-    data.weather) as string;
-  const humidity = current.humidity ?? data.humidity;
-  const wind = current.wind_speed ?? current.windSpeed ?? data.wind_speed;
-
-  return (
-    <div className="px-3 py-3">
-      {locStr && (
-        <p className="text-xs font-semibold text-foreground">{locStr}</p>
-      )}
-      <div className="flex items-baseline gap-2 mt-1">
-        {temp != null && (
-          <span className="text-2xl font-bold text-foreground">
-            {String(temp)}&deg;
-          </span>
-        )}
-        {desc && (
-          <span className="text-xs text-muted-foreground">{String(desc)}</span>
-        )}
-      </div>
-      <div className="flex gap-4 mt-2">
-        {humidity != null && (
-          <span className="text-[10px] text-muted-foreground">
-            Humidity: {String(humidity)}%
-          </span>
-        )}
-        {wind != null && (
-          <span className="text-[10px] text-muted-foreground">
-            Wind: {String(wind)}
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ForecastRenderer({ data }: { data: Record<string, unknown> }) {
-  // Check for forecast periods in the data
-  const forecast = data.forecast ?? data.periods;
-  if (!Array.isArray(forecast) || forecast.length === 0) return null;
-
-  return (
-    <div className="divide-y divide-border/30">
-      {(forecast as Array<Record<string, unknown>>)
-        .slice(0, 7)
-        .map((period, i) => (
-          <div key={i} className="flex items-center gap-2 px-3 py-2">
-            <div className="flex-1 min-w-0">
-              <p className="text-[11px] font-medium text-foreground">
-                {String(period.name || `Period ${i + 1}`)}
-              </p>
-              <p className="text-[10px] text-muted-foreground">
-                {String(
-                  period.short_forecast || period.detailed_forecast || ""
-                ).slice(0, 80)}
-              </p>
-            </div>
-            {period.temperature != null && (
-              <span className="text-xs font-bold text-foreground shrink-0">
-                {String(period.temperature)}&deg;
-              </span>
-            )}
-          </div>
-        ))}
-    </div>
-  );
-}
-
-function SearchResultsRenderer({ data }: { data: Record<string, unknown> }) {
-  const results = (data.results || data.search || []) as Array<
-    Record<string, unknown>
-  >;
-  const total = (data.total_count ?? data.count ?? results.length) as number;
-
-  return (
-    <div>
-      <div className="px-3 py-2 border-b border-border/30">
-        <p className="text-[10px] text-muted-foreground">
-          {total} result{total !== 1 ? "s" : ""}
-        </p>
-      </div>
-      <div className="divide-y divide-border/30">
-        {results.slice(0, 5).map((r, i) => {
-          const title = (r.title || r.name || r.query || "Result") as string;
-          const desc = (r.description ||
-            r.snippet ||
-            r.abstract ||
-            "") as string;
-          const url = (r.url || r.link || r.html_url) as string;
-
-          return (
-            <div key={i} className="px-3 py-2">
-              {url ? (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-medium text-primary hover:underline line-clamp-1"
-                >
-                  {title}
-                </a>
-              ) : (
-                <p className="text-[11px] font-medium text-foreground line-clamp-1">
-                  {title}
-                </p>
-              )}
-              {desc && (
-                <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-2">
-                  {desc}
-                </p>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function StockRenderer({ data }: { data: Record<string, unknown> }) {
-  const price = (data.price ?? data.current_price) as number;
-  const change = data.change ?? data.change_percent;
-  const isUp = change != null && Number(change) > 0;
-
-  return (
-    <div className="px-3 py-3">
-      <p className="text-xs font-semibold text-foreground">
-        {data.symbol as string}
-      </p>
-      <div className="flex items-baseline gap-2 mt-1">
-        <span className="text-2xl font-bold text-foreground">${price}</span>
-        {change != null && (
-          <span
-            className={`text-xs font-medium ${isUp ? "text-green-600" : "text-red-600"}`}
-          >
-            {isUp ? "+" : ""}
-            {String(change)}%
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CryptoRenderer({ data }: { data: Record<string, unknown> }) {
-  const price = Number(data.price_usd);
-  const change = data.change_24h_pct as number | undefined;
-  const isUp = change != null && change > 0;
-  const fmt = (n: unknown) => {
-    const v = Number(n);
-    if (!v) return "—";
-    return v >= 1e9
-      ? `$${(v / 1e9).toFixed(1)}B`
-      : v >= 1e6
-        ? `$${(v / 1e6).toFixed(1)}M`
-        : `$${v.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-  };
-
-  return (
-    <div className="px-3 py-3">
-      <p className="text-xs font-semibold text-foreground">
-        {data.name as string}{" "}
-        <span className="text-muted-foreground font-normal">
-          {data.symbol as string}
-        </span>
-      </p>
-      <div className="flex items-baseline gap-2 mt-1">
-        <span className="text-2xl font-bold text-foreground">
-          ${price >= 1 ? price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : price}
-        </span>
-        {change != null && (
-          <span
-            className={`text-xs font-medium ${isUp ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
-          >
-            {isUp ? "+" : ""}
-            {change.toFixed(1)}%
-          </span>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-1 mt-2 text-[10px] text-muted-foreground">
-        <span>Market Cap: {fmt(data.market_cap_usd)}</span>
-        <span>Volume: {fmt(data.total_volume_usd)}</span>
-        <span>24h High: {fmt(data.high_24h_usd)}</span>
-        <span>24h Low: {fmt(data.low_24h_usd)}</span>
-      </div>
-    </div>
-  );
-}
-
-function DictionaryRenderer({ data }: { data: Record<string, unknown> }) {
-  const word = data.word as string;
-  const phonetic =
-    (data.phonetic as string) ||
-    ((data.phonetics as Array<{ text?: string }>)?.[0]?.text ?? "");
-  const meanings = (data.meanings || []) as Array<{
-    partOfSpeech: string;
-    definitions: Array<{ definition: string; example?: string }>;
-    synonyms?: string[];
-  }>;
-
-  return (
-    <div className="px-3 py-3">
-      <div className="flex items-baseline gap-2">
-        <p className="text-base font-bold text-foreground">{word}</p>
-        {phonetic && (
-          <span className="text-xs text-muted-foreground">{phonetic}</span>
-        )}
-      </div>
-      {meanings.slice(0, 2).map((m, mi) => (
-        <div key={mi} className="mt-2">
-          <span className="text-[10px] font-medium text-primary/70 uppercase tracking-wider">
-            {m.partOfSpeech}
-          </span>
-          <ol className="mt-0.5 space-y-1">
-            {m.definitions.slice(0, 3).map((d, di) => (
-              <li key={di} className="text-[11px] text-foreground/80">
-                <span>{di + 1}. {d.definition}</span>
-                {d.example && (
-                  <p className="text-[10px] text-muted-foreground italic mt-0.5 ml-3">
-                    "{d.example}"
-                  </p>
-                )}
-              </li>
-            ))}
-          </ol>
-          {m.synonyms && m.synonyms.length > 0 && (
-            <p className="text-[10px] text-muted-foreground mt-1">
-              Synonyms: {m.synonyms.slice(0, 5).join(", ")}
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function ExchangeRateRenderer({ data }: { data: Record<string, unknown> }) {
-  const rate = Number(data.rate);
-  const from = data.from as string;
-  const to = data.to as string;
-
-  return (
-    <div className="px-3 py-3 text-center">
-      <p className="text-xs text-muted-foreground">1 {from}</p>
-      <p className="text-2xl font-bold text-foreground mt-0.5">
-        {rate.toFixed(4)} <span className="text-base font-normal text-muted-foreground">{to}</span>
-      </p>
-      {typeof data.time_last_update_utc === "string" && (
-        <p className="text-[10px] text-muted-foreground/50 mt-1">
-          Updated {data.time_last_update_utc.slice(0, 16)}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function BooksRenderer({ data }: { data: Record<string, unknown> }) {
-  const books = (data.books || []) as Array<{
-    title: string;
-    author?: string | string[];
-    first_publish_year?: number;
-    cover_id?: number;
-    key?: string;
-  }>;
-
-  return (
-    <div className="px-3 py-2 space-y-2">
-      {books.slice(0, 5).map((b, i) => {
-        const authors = Array.isArray(b.author) ? b.author.join(", ") : b.author || "";
-        const coverUrl = b.cover_id
-          ? `https://covers.openlibrary.org/b/id/${b.cover_id}-S.jpg`
-          : null;
-        const url = b.key ? `https://openlibrary.org${b.key}` : undefined;
-        return (
-          <div key={i} className="flex gap-2">
-            {coverUrl && (
-              <img
-                src={coverUrl}
-                alt=""
-                className="w-8 h-12 rounded object-cover shrink-0"
-                onError={e => { (e.target as HTMLImageElement).style.display = "none"; }}
-              />
-            )}
-            <div className="min-w-0">
-              {url ? (
-                <a
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-medium text-primary hover:underline line-clamp-1"
-                >
-                  {b.title}
-                </a>
-              ) : (
-                <p className="text-[11px] font-medium text-foreground line-clamp-1">{b.title}</p>
-              )}
-              <p className="text-[10px] text-muted-foreground">
-                {authors}{b.first_publish_year ? ` (${b.first_publish_year})` : ""}
-              </p>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function GenericDataRenderer({
-  content,
-  colors,
-}: {
-  content: string;
-  colors: ReturnType<typeof toolColorClasses>;
-}) {
-  const [expanded, setExpanded] = useState(false);
-  const safeContent = content || "";
-  const summary =
-    safeContent.slice(0, 150) + (safeContent.length > 150 ? "..." : "");
-
-  return (
-    <div className="px-3 py-2">
-      <p className={`text-[11px] ${colors.text} opacity-70 line-clamp-3`}>
-        {summary}
-      </p>
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className={`flex items-center gap-1 mt-1 text-[10px] ${colors.text} opacity-40 hover:opacity-70 transition-opacity`}
-      >
-        {expanded ? (
-          <ChevronUp className="w-3 h-3" />
-        ) : (
-          <ChevronDown className="w-3 h-3" />
-        )}
-        {expanded ? "Hide" : "Show"} data
-      </button>
-      <AnimatePresence>
-        {expanded && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden"
-          >
-            <pre className="mt-1.5 bg-white/60 dark:bg-black/20 rounded-lg px-2 py-1.5 whitespace-pre-wrap font-mono text-[10px] text-foreground/60 break-all leading-relaxed max-h-36 overflow-y-auto chat-scroll">
-              {content}
-            </pre>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-/** Pick the best renderer for a tool result based on data shape */
-function detectResultLayout(
-  toolName: string,
-  content: string
-): {
-  renderer: "nasa" | "news" | "weather" | "search" | "stock" | "crypto" | "dictionary" | "exchange" | "books" | "generic";
-  hasForecast: boolean;
-  data: Record<string, unknown> | null;
-} {
-  if (!content) return { renderer: "generic", hasForecast: false, data: null };
-  try {
-    const data = JSON.parse(content) as Record<string, unknown>;
-    const hasForecast =
-      Array.isArray(data.forecast) || Array.isArray(data.periods);
-
-    // NASA APOD — has title + explanation + media_type
-    if (data.title && data.explanation && (data.url || data.hdurl))
-      return { renderer: "nasa", hasForecast: false, data };
-
-    // News — has articles array
-    if (data.articles && Array.isArray(data.articles))
-      return { renderer: "news", hasForecast: false, data };
-
-    // Weather — has temperature/conditions or current/location structure
-    if (
-      toolName.includes("weather") ||
-      data.current ||
-      data.temperature != null ||
-      (data.temp != null && data.description)
-    )
-      return { renderer: "weather", hasForecast, data };
-
-    // Crypto — has price_usd + symbol (check before stock)
-    if (data.price_usd != null && data.symbol)
-      return { renderer: "crypto", hasForecast: false, data };
-
-    // Stock — has symbol + price
-    if (data.symbol && (data.price != null || data.current_price != null))
-      return { renderer: "stock", hasForecast: false, data };
-
-    // Dictionary — has word + meanings array
-    if (data.word && Array.isArray(data.meanings))
-      return { renderer: "dictionary", hasForecast: false, data };
-
-    // Exchange rate — has from + to + rate
-    if (data.from && data.to && data.rate != null)
-      return { renderer: "exchange", hasForecast: false, data };
-
-    // Books — has books array (gateway-wrapped)
-    if (data.books && Array.isArray(data.books))
-      return { renderer: "books", hasForecast: false, data };
-
-    // Search results — has results array
-    if (data.results && Array.isArray(data.results))
-      return { renderer: "search", hasForecast: false, data };
-
-    return { renderer: "generic", hasForecast: false, data };
-  } catch {
-    return { renderer: "generic", hasForecast: false, data: null };
-  }
-}
-
 function ToolResultCard({ item }: { item: ReferenceItem }) {
+  const [showRaw, setShowRaw] = useState(false);
   const toolName = item.metadata?.toolName || "";
   const { icon: Icon, color } = getToolMeta(toolName);
   const colors = toolColorClasses(color);
   const isError = item.metadata?.status === "error";
-  const { renderer, hasForecast, data } = useMemo(
-    () => detectResultLayout(toolName, item.content),
-    [toolName, item.content]
+  const { summary, details } = useMemo(
+    () =>
+      isError
+        ? { summary: item.content.slice(0, 200), details: [] }
+        : formatToolResult(toolName, item.content),
+    [toolName, item.content, isError]
   );
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
     >
       {/* Header */}
@@ -715,139 +217,65 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
         )}
       </div>
 
-      {/* Smart renderer */}
-      {!isError && data && renderer === "nasa" && (
-        <NasaApodRenderer data={data} />
-      )}
-      {!isError && data && renderer === "news" && <NewsRenderer data={data} />}
-      {!isError && data && renderer === "weather" && (
-        <WeatherRenderer data={data} />
-      )}
-      {!isError && data && renderer === "weather" && hasForecast && (
-        <ForecastRenderer data={data} />
-      )}
-      {!isError && data && renderer === "stock" && (
-        <StockRenderer data={data} />
-      )}
-      {!isError && data && renderer === "crypto" && (
-        <CryptoRenderer data={data} />
-      )}
-      {!isError && data && renderer === "dictionary" && (
-        <DictionaryRenderer data={data} />
-      )}
-      {!isError && data && renderer === "exchange" && (
-        <ExchangeRateRenderer data={data} />
-      )}
-      {!isError && data && renderer === "books" && (
-        <BooksRenderer data={data} />
-      )}
-      {!isError && data && renderer === "search" && (
-        <SearchResultsRenderer data={data} />
-      )}
-      {(isError || renderer === "generic") && (
-        <GenericDataRenderer content={item.content} colors={colors} />
+      {/* Summary */}
+      {summary && (
+        <div className="px-3 pb-1.5">
+          <p className={`text-[11px] ${colors.text} opacity-80`}>{summary}</p>
+        </div>
       )}
 
-      {/* PDF embed for academic papers */}
-      {(() => {
-        try {
-          const d = JSON.parse(item.content);
-          const results = d.results || d.papers || [];
-          if (!Array.isArray(results)) return null;
-          const pdfs = results
-            .filter(
-              (r: any) => r.pdf_url || (r.url && r.url.includes("arxiv.org"))
-            )
-            .map((r: any) => ({
-              title: r.title || "Paper",
-              url: r.pdf_url || r.url?.replace("/abs/", "/pdf/") + ".pdf",
-            }))
-            .slice(0, 3);
-          if (pdfs.length === 0) return null;
-          return (
-            <div className="px-3 py-2 border-t border-border/30">
-              <p className="text-[10px] font-semibold text-muted-foreground mb-1">
-                Papers
-              </p>
-              {pdfs.map((p: any, i: number) => (
-                <a
-                  key={i}
-                  href={p.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 py-1 text-[11px] text-primary hover:underline"
-                >
-                  <FileText className="w-3 h-3 shrink-0" />
-                  <span className="truncate">{p.title}</span>
-                </a>
-              ))}
+      {/* Structured details */}
+      {details.length > 0 && (
+        <div className="px-3 pb-2 space-y-1">
+          {details.map((d, i) => (
+            <div key={i} className="flex items-start gap-1.5 text-[10px]">
+              <span
+                className={`font-medium ${colors.text} opacity-70 shrink-0`}
+              >
+                {d.label}:
+              </span>
+              <span
+                className={`${colors.text} opacity-60 flex-1 min-w-0 truncate`}
+              >
+                {d.value}
+                {d.link && (
+                  <a
+                    href={d.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 ml-1 text-primary"
+                  >
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                )}
+              </span>
             </div>
-          );
-        } catch {
-          return null;
-        }
-      })()}
+          ))}
+        </div>
+      )}
 
-      {/* Source links */}
-      {(() => {
-        try {
-          const d = JSON.parse(item.content);
-          const urls: Array<{ title: string; url: string }> = [];
-          // Collect URLs from various data shapes
-          const collect = (obj: any, title?: string) => {
-            if (typeof obj !== "object" || !obj) return;
-            for (const [k, v] of Object.entries(obj)) {
-              if (
-                (k === "url" ||
-                  k === "link" ||
-                  k === "html_url" ||
-                  k === "pdf_url") &&
-                typeof v === "string" &&
-                v.startsWith("http")
-              ) {
-                urls.push({
-                  title: title || obj.title || obj.name || new URL(v).hostname,
-                  url: v,
-                });
-              }
-            }
-          };
-          if (Array.isArray(d.results))
-            d.results.forEach((r: any) => collect(r, r.title));
-          else if (Array.isArray(d.articles))
-            d.articles.forEach((a: any) => collect(a, a.title));
-          else collect(d);
-          if (urls.length === 0) return null;
-          // Deduplicate
-          const seen = new Set<string>();
-          const unique = urls.filter(u => {
-            if (seen.has(u.url)) return false;
-            seen.add(u.url);
-            return true;
-          });
-          return (
-            <div className="px-3 py-2 border-t border-border/30">
-              <p className="text-[10px] font-semibold text-muted-foreground mb-1">
-                Sources
-              </p>
-              {unique.slice(0, 8).map((s, i) => (
-                <a
-                  key={i}
-                  href={s.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 py-0.5 text-[10px] text-primary hover:underline truncate"
-                >
-                  <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                  <span className="truncate">{s.title}</span>
-                </a>
-              ))}
-            </div>
-          );
-        } catch {
-          return null;
-        }
-      })()}
+      {/* Raw data toggle */}
+      {!isError && item.content && (
+        <div className="border-t border-border/30">
+          <button
+            onClick={() => setShowRaw(!showRaw)}
+            className="w-full px-3 py-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors text-left"
+          >
+            {showRaw ? "Hide" : "Show"} raw data
+          </button>
+          {showRaw && (
+            <pre className="px-3 pb-2 text-[9px] text-muted-foreground/70 whitespace-pre-wrap break-all max-h-40 overflow-y-auto chat-scroll font-mono">
+              {(() => {
+                try {
+                  return JSON.stringify(JSON.parse(item.content), null, 2);
+                } catch {
+                  return item.content;
+                }
+              })()}
+            </pre>
+          )}
+        </div>
+      )}
     </motion.div>
   );
 }
@@ -857,9 +285,7 @@ function ImageCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       <a
@@ -891,9 +317,7 @@ function ImageCard({ item }: { item: ReferenceItem }) {
 function MapCard({ item }: { item: ReferenceItem }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       <div className="flex items-center gap-2 px-3 py-2.5">
@@ -923,9 +347,7 @@ function LinkCard({ item }: { item: ReferenceItem }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25 }}
+      {...cardMotion}
       className="rounded-xl border border-border bg-card overflow-hidden"
     >
       <a
@@ -965,9 +387,66 @@ function ReferenceCard({ item }: { item: ReferenceItem }) {
       return <MapCard item={item} />;
     case "link":
       return <LinkCard item={item} />;
+    case "brainstorm_tile":
+      return <BrainstormTileCard item={item} />;
     default:
       return null;
   }
+}
+
+// ---- Reference Item Row (shared by flat + clustered views) ----
+
+function ReferenceItemRow({
+  item,
+  pinnedIds,
+  onPin,
+  onDismiss,
+}: {
+  item: ReferenceItem;
+  pinnedIds?: Set<string>;
+  onPin?: (id: string) => void;
+  onDismiss?: (id: string) => void;
+}) {
+  return (
+    <div className="relative group">
+      {(onPin || onDismiss) && (
+        <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
+          {onPin && (
+            <button
+              onClick={() => onPin(item.id)}
+              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+                pinnedIds?.has(item.id)
+                  ? "bg-primary/20 text-primary"
+                  : "bg-muted/80 text-muted-foreground hover:text-primary"
+              }`}
+              title={
+                pinnedIds?.has(item.id)
+                  ? "Unpin from context"
+                  : "Pin to context"
+              }
+              aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
+            >
+              <Pin className="w-3 h-3" />
+            </button>
+          )}
+          {onDismiss && (
+            <button
+              onClick={() => onDismiss(item.id)}
+              className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
+              title="Dismiss"
+              aria-label="Dismiss from panel"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      )}
+      {pinnedIds?.has(item.id) && (
+        <div className="absolute inset-0 rounded-xl ring-2 ring-primary/30 pointer-events-none" />
+      )}
+      <ReferenceCard item={item} />
+    </div>
+  );
 }
 
 // ---- Main Panel Component ----
@@ -978,6 +457,13 @@ interface ReferencePanelProps {
   onPin?: (id: string) => void;
   onDismiss?: (id: string) => void;
   onClose?: () => void;
+  plans?: PlanItem[];
+  onAddPlan?: (text: string) => void;
+  onUpdatePlan?: (planId: string, updates: Partial<PlanItem>) => void;
+  onDeletePlan?: (planId: string) => void;
+  onTogglePlanPin?: (planId: string) => void;
+  clusters?: import("@/lib/topic-clustering").TopicCluster[];
+  onToggleClusterCollapse?: (clusterId: string, collapsed: boolean) => void;
 }
 
 export default function ReferencePanel({
@@ -986,6 +472,13 @@ export default function ReferencePanel({
   onPin,
   onDismiss,
   onClose,
+  plans,
+  onAddPlan,
+  onUpdatePlan,
+  onDeletePlan,
+  onTogglePlanPin,
+  clusters,
+  onToggleClusterCollapse,
 }: ReferencePanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const prevCountRef = useRef(items.length);
@@ -1015,6 +508,17 @@ export default function ReferencePanel({
             </span>
           )}
         </div>
+        {onClose && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 rounded-full"
+            onClick={onClose}
+            aria-label="Close references panel"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        )}
       </div>
 
       {/* Scrollable card list */}
@@ -1031,47 +535,91 @@ export default function ReferencePanel({
               Tool results and references will appear here
             </p>
           </div>
+        ) : clusters && clusters.length > 1 ? (
+          /* Clustered view — grouped by topic */
+          <div className="space-y-3">
+            {clusters.map(cluster => (
+              <div
+                key={cluster.id}
+                className={`border-l-2 rounded-r-lg`}
+                style={{
+                  borderColor: `var(--color-${cluster.color || "slate"}-400, #94a3b8)`,
+                }}
+              >
+                {/* Cluster header */}
+                {cluster.items.length > 1 && (
+                  <button
+                    onClick={() =>
+                      onToggleClusterCollapse?.(
+                        cluster.id,
+                        !cluster.isCollapsed
+                      )
+                    }
+                    className="flex items-center gap-2 w-full px-3 py-1.5 text-left hover:bg-accent/30 transition-colors"
+                  >
+                    <ChevronDown
+                      className={`w-3 h-3 text-muted-foreground transition-transform ${
+                        cluster.isCollapsed ? "-rotate-90" : ""
+                      }`}
+                    />
+                    <span className="text-[11px] font-semibold text-muted-foreground truncate">
+                      {cluster.label}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/50 ml-auto shrink-0">
+                      {cluster.items.length}
+                    </span>
+                  </button>
+                )}
+                {/* Cluster items */}
+                {!cluster.isCollapsed && (
+                  <div className="space-y-2 px-1 py-1">
+                    <AnimatePresence mode="popLayout">
+                      {cluster.items.map(item => (
+                        <ReferenceItemRow
+                          key={item.id}
+                          item={item}
+                          pinnedIds={pinnedIds}
+                          onPin={onPin}
+                          onDismiss={onDismiss}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         ) : (
+          /* Flat view — when no clusters or single cluster */
           <div className="space-y-2.5">
             <AnimatePresence mode="popLayout">
               {items.map(item => (
-                <div key={item.id} className="relative group">
-                  {/* Pin/dismiss controls */}
-                  <div className="absolute top-1 right-1 flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity z-10">
-                    {onPin && (
-                      <button
-                        onClick={() => onPin(item.id)}
-                        className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
-                          pinnedIds?.has(item.id)
-                            ? "bg-primary/20 text-primary"
-                            : "bg-muted/80 text-muted-foreground hover:text-primary"
-                        }`}
-                        title={pinnedIds?.has(item.id) ? "Unpin from context" : "Pin to context"}
-                        aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
-                      >
-                        <Pin className="w-3 h-3" />
-                      </button>
-                    )}
-                    {onDismiss && (
-                      <button
-                        onClick={() => onDismiss(item.id)}
-                        className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
-                        title="Dismiss"
-                        aria-label="Dismiss from panel"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                  {pinnedIds?.has(item.id) && (
-                    <div className="absolute inset-0 rounded-xl ring-2 ring-primary/30 pointer-events-none" />
-                  )}
-                  <ReferenceCard item={item} />
-                </div>
+                <ReferenceItemRow
+                  key={item.id}
+                  item={item}
+                  pinnedIds={pinnedIds}
+                  onPin={onPin}
+                  onDismiss={onDismiss}
+                />
               ))}
             </AnimatePresence>
           </div>
         )}
+
+        {/* Plans section */}
+        {plans &&
+          onAddPlan &&
+          onUpdatePlan &&
+          onDeletePlan &&
+          onTogglePlanPin && (
+            <PlansCluster
+              plans={plans}
+              onAdd={onAddPlan}
+              onUpdate={onUpdatePlan}
+              onDelete={onDeletePlan}
+              onTogglePin={onTogglePlanPin}
+            />
+          )}
       </div>
     </div>
   );

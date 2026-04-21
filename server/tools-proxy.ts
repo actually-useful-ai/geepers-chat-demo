@@ -354,7 +354,6 @@ const SERVER_SIDE_TOOLS = [
   },
 ];
 
-
 /** Set of curated tool names for quick lookup */
 const CURATED_TOOL_NAMES = new Set(CURATED_GATEWAY_TOOLS.map(t => t.name));
 const SERVER_SIDE_TOOL_NAMES = new Set(SERVER_SIDE_TOOLS.map(t => t.name));

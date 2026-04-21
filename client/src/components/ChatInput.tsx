@@ -1,6 +1,6 @@
 // ============================================================
-// ChatInput — Message input with mode selector, send, and attachments
-// Modes: Chat (default), Research (DreamCascade), Search (DreamSwarm)
+// ChatInput — Message input with mode toggle, send, and attachments
+// Mode toggle sits above the input where research/search pills used to be
 // ============================================================
 
 import { useState, useRef, useCallback, useEffect } from "react";
@@ -10,25 +10,33 @@ import {
   X,
   Image as ImageIcon,
   Loader2,
+  MessageSquare,
+  Hexagon,
+  HelpCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChat } from "@/contexts/ChatContext";
 import { motion, AnimatePresence } from "framer-motion";
+import type { ViewMode } from "@/lib/types";
 
 interface ChatInputProps {
   onSend?: (content: string, images?: string[]) => void;
 }
 
 export default function ChatInput({ onSend }: ChatInputProps = {}) {
-  const { sendMessage, stopGeneration, state, dispatch } = useChat();
+  const { sendMessage, stopGeneration, state, dispatch, activeConversation } =
+    useChat();
   const send = onSend || sendMessage;
   const [input, setInput] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { isGenerating } = state;
+  const viewMode: ViewMode = activeConversation?.viewMode || "chat";
+  const hasHexState = !!activeConversation?.hexState;
 
   // Auto-resize textarea
   useEffect(() => {
@@ -58,7 +66,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
       textareaRef.current.style.height = "auto";
       textareaRef.current.focus();
     }
-  }, [input, images, isGenerating, sendMessage]);
+  }, [input, images, isGenerating, send]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -115,6 +123,40 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
       onDragLeave={handleDragLeave}
     >
       <div className="max-w-3xl mx-auto">
+        {/* Mode toggle — shows when conversation has hex state or is in grid mode */}
+        {activeConversation && (hasHexState || viewMode === "grid") && (
+          <div className="flex items-center justify-center gap-1 mb-2">
+            <div className="flex bg-muted/60 rounded-full p-0.5 gap-0.5">
+              <button
+                onClick={() =>
+                  dispatch({ type: "SET_VIEW_MODE", payload: "chat" })
+                }
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  viewMode === "chat"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <MessageSquare className="w-3 h-3" />
+                Chat
+              </button>
+              <button
+                onClick={() =>
+                  dispatch({ type: "SET_VIEW_MODE", payload: "grid" })
+                }
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                  viewMode === "grid"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Hexagon className="w-3 h-3" />
+                Grid
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Generating indicator */}
         <AnimatePresence>
           {isGenerating && (
@@ -179,6 +221,27 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
 
         {/* Input area */}
         <div className="flex items-end gap-2">
+          {/* Help button */}
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-10 w-10 shrink-0 rounded-full text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted"
+              onClick={() => setShowHelp(!showHelp)}
+              title="Keyboard shortcuts"
+              aria-label="Help"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </Button>
+            {showHelp && (
+              <div className="absolute bottom-12 left-0 bg-popover border border-border rounded-lg px-3 py-2 text-xs text-popover-foreground shadow-lg whitespace-nowrap z-30">
+                <p>Enter to send</p>
+                <p>Shift+Enter for new line</p>
+                <p>Drag & drop images</p>
+              </div>
+            )}
+          </div>
+
           {/* Attachment button */}
           <Button
             variant="ghost"
@@ -208,12 +271,14 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               onKeyDown={handleKeyDown}
               placeholder={
                 state.isConnected
-                  ? "Ask anything..."
-                  : "Waiting for connection to Ollama..."
+                  ? viewMode === "grid"
+                    ? "Type a topic to brainstorm..."
+                    : "Ask anything..."
+                  : "Waiting for connection..."
               }
               disabled={!state.isConnected && !isGenerating}
               rows={1}
-              className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full resize-none overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ maxHeight: "200px" }}
             />
           </div>
@@ -244,13 +309,6 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               <Send className="w-4 h-4" />
             </Button>
           )}
-        </div>
-
-        {/* Helper text — desktop only */}
-        <div className="hidden sm:flex items-center justify-center gap-3 mt-1.5">
-          <p className="text-[11px] text-muted-foreground/40">
-            Enter to send · Shift+Enter for new line · Drag & drop images
-          </p>
         </div>
       </div>
     </div>

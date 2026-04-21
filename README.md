@@ -4,13 +4,15 @@ Research companion with tool calling. Ask a question, it looks things up and cit
 
 This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with GLM-5, connects to 23 tools through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
 
-**Live demo**: [dr.eamer.dev/geepers/](https://dr.eamer.dev/geepers/)
+**Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
 
 ## What it does
 
-You type a question. The model decides which tools to use (weather, Wikipedia, arXiv, GitHub, news, stocks, NASA, census data, YouTube, web search, and more), fetches the data, and synthesizes an answer with citations. Tool results show up in a reference panel alongside the chat.
+You type a question. The model decides which tools to use (weather, Wikipedia, arXiv, GitHub, news, stocks, NASA, census data, YouTube, web search, and more), fetches the data, and synthesizes an answer with citations.
 
-Supports recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
+Tool results feed into a **magic panel** that organizes findings into topic clusters, cross-references related results, and lets you pin items to keep them in the model's context. On mobile, the panel is a draggable bottom sheet that keeps the chat visible above.
+
+Also supports a **brainstorm mode** — a hex-grid mind map where each tile expands into related concepts via LLM generation. Recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
 
 ## Quick start
 
@@ -94,17 +96,26 @@ Browser → Express (port 3461) → Ollama Cloud (chat/stream)
 | `ollama-proxy.ts` | `/api/ollama/*` | Proxies chat, tags, models to Ollama |
 | `tools-proxy.ts` | `/api/tools/*` | Tool schemas + execution relay |
 | `catalog-routes.ts` | `/api/catalog/*` | API catalog search + generic HTTP proxy |
+| `brainstorm-proxy.ts` | `/api/brainstorm/*` | Hex grid tile generation via LLM |
+| `enrich.ts` | `/api/enrich`, `/api/presets` | Tool result enrichment + dynamic presets |
+| `model-discovery.ts` | `/api/models/*` | Multi-backend model discovery |
 
 ### Client architecture
 
 | File | Purpose |
 |------|---------|
-| `contexts/ChatContext.tsx` | State management, recursive tool chain, streaming |
+| `contexts/ChatContext.tsx` | State management, recursive tool chain, streaming, cluster/plan actions |
 | `lib/ollama-client.ts` | SSE streaming client for Ollama |
 | `lib/tool-service.ts` | Builtin tools + remote tool execution |
 | `lib/tool-meta.ts` | Tool icons, colors, labels |
-| `components/ChatMessage.tsx` | Message rendering with tool cards |
-| `components/ReferencePanel.tsx` | Side panel for tool results and links |
+| `lib/topic-clustering.ts` | Groups reference items into topic clusters |
+| `lib/dynamic-presets.ts` | Context-aware suggestion generation |
+| `components/tool-renderers/` | Shared visual renderers for structured data (weather, stocks, etc.) |
+| `components/tool-renderers/ToolCard.tsx` | Unified tool card with full/compact adaptive modes |
+| `components/ChatMessage.tsx` | Message rendering with adaptive tool dedup |
+| `components/ReferencePanel.tsx` | Magic panel with topic clusters and pinning |
+| `components/PlansCluster.tsx` | Plan items with add/edit/pin/complete |
+| `components/ui/BottomSheet.tsx` | Mobile draggable bottom sheet (framer-motion) |
 
 ## Available tools
 
