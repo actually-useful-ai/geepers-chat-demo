@@ -14,7 +14,13 @@ import { registerCatalogRoutes } from "./catalog-routes.js";
 import { registerDiscoveryRoutes } from "./model-discovery.js";
 import { registerBrainstormProxy } from "./brainstorm-proxy.js";
 import { registerEnrichRoutes } from "./enrich.js";
-import { type GeepersConfig, coerceAppConfig } from "./types.js";
+import { registerVoiceRoutes } from "./voice-proxy.js";
+import {
+  type GeepersConfig,
+  type SttProvider,
+  type TtsProvider,
+  coerceAppConfig,
+} from "./types.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -65,6 +71,23 @@ function loadConfig(): GeepersConfig {
       config.api.gatewayUrl = process.env.GATEWAY_URL;
     if (process.env.GATEWAY_KEY)
       config.api.gatewayKey = process.env.GATEWAY_KEY;
+  }
+
+  // Voice config — provider defaults; backends read their own env vars
+  if (!config.voice) config.voice = {};
+  if (!config.voice.stt) config.voice.stt = {};
+  if (!config.voice.tts) config.voice.tts = {};
+  if (process.env.STT_PROVIDER) {
+    config.voice.stt.provider = process.env.STT_PROVIDER as SttProvider;
+  }
+  if (process.env.TTS_PROVIDER) {
+    config.voice.tts.provider = process.env.TTS_PROVIDER as TtsProvider;
+  }
+  if (process.env.GATEWAY_TTS_PROVIDER) {
+    config.voice.tts.gatewayProvider = process.env.GATEWAY_TTS_PROVIDER;
+  }
+  if (process.env.GATEWAY_TTS_VOICE) {
+    config.voice.tts.gatewayVoice = process.env.GATEWAY_TTS_VOICE;
   }
 
   return config;
@@ -171,6 +194,11 @@ app.use("/api/brainstorm", chatLimiter);
 // Enrich routes (tool result enrichment, dynamic presets)
 registerEnrichRoutes(app, config);
 app.use("/api/enrich", chatLimiter);
+
+// Voice routes (TTS + STT proxy with pluggable provider backends)
+app.use("/api/tts", chatLimiter);
+app.use("/api/stt", chatLimiter);
+registerVoiceRoutes(app, config);
 
 // Static files — SPA fallback
 const publicDir = resolve(__dirname, "..", "dist", "public");
