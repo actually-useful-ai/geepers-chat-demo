@@ -2,6 +2,12 @@
 // TTS via the dreamer gateway — POST /v1/llm/speech.
 // Response: { audio_data: <base64 mp3> } — decoded server-side
 // so the browser gets clean audio/mpeg bytes.
+//
+// `gatewayProvider` / `GATEWAY_TTS_PROVIDER` selects which provider
+// the gateway itself should use (e.g. "openai", "elevenlabs"); it is
+// NOT a top-level TtsProvider — from the client's perspective the
+// provider is still "gateway". `gatewayVoice` / `GATEWAY_TTS_VOICE`
+// then picks that provider's voice (e.g. "nova" for openai).
 // ============================================================
 
 import type { GeepersConfig } from "../types.js";
