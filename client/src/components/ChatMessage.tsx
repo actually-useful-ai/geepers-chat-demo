@@ -3,12 +3,25 @@
 // Design: Warm Companion — soft bubbles, friendly avatars
 // ============================================================
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Streamdown } from "streamdown";
 import { motion, AnimatePresence } from "framer-motion";
-import { User, Copy, Check, AlertCircle, Loader2, Hexagon, ChevronUp, ChevronDown } from "lucide-react";
+import {
+  User,
+  Copy,
+  Check,
+  AlertCircle,
+  Loader2,
+  Hexagon,
+  ChevronUp,
+  ChevronDown,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
+import { useChat } from "@/contexts/ChatContext";
+import { useTTS } from "@/hooks/useTTS";
 import RichEmbed, { extractUrls } from "@/components/RichEmbed";
 import {
   getToolMeta,
@@ -165,10 +178,38 @@ export default function ChatMessage({
 }: Props) {
   const [copied, setCopied] = useState(false);
   const { chain } = usePromptChain();
+  const { state: chatState } = useChat();
+  const tts = useTTS();
+  const autoSpokenRef = useRef(false);
 
   const isUser = message.role === "user";
   const isTool = message.role === "tool";
   const isAssistant = message.role === "assistant";
+
+  // Auto-speak: fire exactly once per message when streaming finishes,
+  // the user has auto-speak on, and we haven't already spoken this one.
+  // Ref-guard prevents replay on re-render (state changes don't reset it).
+  useEffect(() => {
+    if (
+      !autoSpokenRef.current &&
+      isAssistant &&
+      !message.isStreaming &&
+      message.content &&
+      chatState.settings.voiceAutoSpeak &&
+      tts.available
+    ) {
+      autoSpokenRef.current = true;
+      tts.speak(message.content).catch(() => {
+        // Silent — useTTS already logs internally.
+      });
+    }
+  }, [
+    isAssistant,
+    message.isStreaming,
+    message.content,
+    chatState.settings.voiceAutoSpeak,
+    tts,
+  ]);
 
   // Extract URLs for rich embeds (only for assistant messages)
   const urls = useMemo(() => {
@@ -387,6 +428,25 @@ export default function ChatMessage({
               )}
               {copied ? "Copied!" : "Copy"}
             </Button>
+            {tts.available && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+                onClick={() =>
+                  tts.speaking ? tts.stop() : tts.speak(message.content)
+                }
+                title={tts.speaking ? "Stop speaking" : "Speak response"}
+                aria-label={tts.speaking ? "Stop speaking" : "Speak response"}
+              >
+                {tts.speaking ? (
+                  <VolumeX className="w-3.5 h-3.5 mr-1" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 mr-1" />
+                )}
+                {tts.speaking ? "Stop" : "Speak"}
+              </Button>
+            )}
             {isLast && (
               <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg" onClick={() => chain({ content: "FULL_CHAT", target: "brainstorm" })} title="Send conversation to brainstorm"><Hexagon className="w-3.5 h-3.5 mr-1" />Brainstorm</Button>
             )}
