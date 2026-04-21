@@ -11,15 +11,15 @@ import {
   HelpCircle,
   ExternalLink,
   Download,
-  Settings,
   Pencil,
+  Settings,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useChat } from "@/contexts/ChatContext";
+import ConnectionStatus from "@/components/ConnectionStatus";
 import { cn } from "@/lib/utils";
 import { formatToolResult } from "@/lib/tool-formatters";
-import ConnectionStatus from "@/components/ConnectionStatus";
 
 interface Props {
   onClose?: () => void;
@@ -203,7 +203,7 @@ export default function Sidebar({ onClose }: Props) {
                     <div className="flex items-center gap-0.5 shrink-0">
                       <Button
                         variant="ghost" size="sm"
-                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent"
+                        className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-accent"
                         onClick={e => { e.stopPropagation(); handleStartRename(conv.id, conv.title); }}
                         title="Rename chat" aria-label="Rename chat"
                       >
@@ -211,7 +211,7 @@ export default function Sidebar({ onClose }: Props) {
                       </Button>
                       <Button
                         variant="ghost" size="sm"
-                        className="h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
+                        className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
                         onClick={e => { e.stopPropagation(); deleteConversation(conv.id); }}
                         title="Delete chat" aria-label="Delete chat"
                       >
@@ -230,10 +230,21 @@ export default function Sidebar({ onClose }: Props) {
       <div className="p-3 border-t border-sidebar-border space-y-2">
         <ConnectionStatus />
         <div className="flex gap-2">
-          <Button variant="outline" className="flex-1 justify-start gap-2 h-10 rounded-xl text-sm font-medium" onClick={handleNewChat}>
-            <Plus className="w-4 h-4" /> New Chat
+          <Button
+            variant="outline"
+            className="flex-1 justify-start gap-2 h-10 rounded-xl text-sm font-medium"
+            onClick={handleNewChat}
+          >
+            <Plus className="w-4 h-4" />
+            New Chat
           </Button>
-          <Button variant="outline" className="h-10 w-10 p-0 rounded-xl shrink-0" onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })} title="Settings" aria-label="Settings">
+          <Button
+            variant="outline"
+            className="h-10 w-10 p-0 rounded-xl shrink-0"
+            onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
+            title="Settings"
+            aria-label="Settings"
+          >
             <Settings className="w-4 h-4" />
           </Button>
         </div>

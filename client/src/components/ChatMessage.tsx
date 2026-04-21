@@ -6,17 +6,7 @@
 import { useState, useMemo } from "react";
 import { Streamdown } from "streamdown";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  User,
-  Sparkles,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Check,
-  AlertCircle,
-  ExternalLink,
-  Loader2,
-} from "lucide-react";
+import { User, Copy, Check, AlertCircle, Loader2, Hexagon, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ChatMessage as ChatMessageType } from "@/lib/types";
 import RichEmbed, { extractUrls } from "@/components/RichEmbed";
@@ -26,6 +16,7 @@ import {
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
 import { ToolCard } from "@/components/tool-renderers";
+import { usePromptChain } from "@/contexts/PromptChainContext";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
@@ -161,15 +152,19 @@ interface Props {
   message: ChatMessageType;
   isLast?: boolean;
   onSuggestionClick?: (suggestion: string) => void;
+  panelOpen?: boolean;
+  onOpenPanel?: () => void;
 }
 
 export default function ChatMessage({
   message,
   isLast,
   onSuggestionClick,
+  panelOpen,
+  onOpenPanel,
 }: Props) {
   const [copied, setCopied] = useState(false);
-  const [thinkingExpanded, setThinkingExpanded] = useState(false);
+  const { chain } = usePromptChain();
 
   const isUser = message.role === "user";
   const isTool = message.role === "tool";
@@ -195,12 +190,30 @@ export default function ChatMessage({
     });
   };
 
-  // Tool result message — hide utility tools, show smart card for others
+  // Tool result message — hide utility tools, show adaptive card for others
   if (isTool) {
     if (message.toolName && HIDDEN_UTILITY_TOOLS.has(message.toolName)) {
       return null;
     }
-    return <ToolResultCard message={message} />;
+    const toolStatus: "success" | "error" =
+      message.toolResults?.[0]?.status === "error" ||
+      message.content.startsWith("Error executing ")
+        ? "error"
+        : "success";
+    return (
+      <div className="flex gap-3 px-4 py-1.5 max-w-3xl mx-auto">
+        <div className="w-8 shrink-0" />
+        <div className="flex-1 min-w-0">
+          <ToolCard
+            toolName={message.toolName || ""}
+            content={message.content}
+            status={toolStatus}
+            mode={panelOpen ? "compact" : "full"}
+            onTap={onOpenPanel}
+          />
+        </div>
+      </div>
+    );
   }
 
   // Hide empty assistant messages that only triggered tool calls
@@ -258,37 +271,7 @@ export default function ChatMessage({
           )}
         </div>
 
-        {/* Thinking block */}
-        {isAssistant && message.thinking && (
-          <div className="mb-2 w-full max-w-lg">
-            <button
-              onClick={() => setThinkingExpanded(!thinkingExpanded)}
-              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-1 group"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-primary/60 thinking-pulse" />
-              <span className="group-hover:underline">
-                {thinkingExpanded ? "Hide" : "Show"} thinking process
-              </span>
-              {thinkingExpanded ? (
-                <ChevronUp className="w-3 h-3" />
-              ) : (
-                <ChevronDown className="w-3 h-3" />
-              )}
-            </button>
-            {thinkingExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="bg-purple-50/50 dark:bg-purple-950/20 rounded-xl px-4 py-3 text-xs text-muted-foreground border border-purple-100/50 dark:border-purple-800/30 max-h-64 overflow-y-auto chat-scroll"
-              >
-                <pre className="whitespace-pre-wrap font-mono leading-relaxed">
-                  {message.thinking}
-                </pre>
-              </motion.div>
-            )}
-          </div>
-        )}
+        {/* Thinking blocks now render only in the Magic Panel */}
 
         {/* Tool calls display — color-coded cards */}
         {isAssistant &&
@@ -352,11 +335,15 @@ export default function ChatMessage({
                 </div>
               )
             ) : message.isStreaming ? (
-              <div className="flex items-center gap-1.5 py-1">
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-                <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
-              </div>
+              message.thinking ? (
+                <div className="flex items-center gap-1.5 py-1"><Loader2 className="w-3 h-3 animate-spin text-purple-400" /><span className="text-xs text-purple-400 italic">Thinking...</span></div>
+              ) : (
+                <div className="flex items-center gap-1.5 py-1">
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                  <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
+                </div>
+              )
             ) : null}
           </div>
         )}
@@ -385,7 +372,7 @@ export default function ChatMessage({
 
         {/* Actions bar for assistant messages */}
         {isAssistant && !message.isStreaming && message.content && (
-          <div className="flex items-center gap-0.5 mt-2 opacity-0 group-hover:opacity-100 hover:!opacity-100 transition-opacity duration-200">
+          <div className="flex items-center gap-0.5 mt-2 md:opacity-0 md:group-hover:opacity-100 md:hover:!opacity-100 transition-opacity duration-200">
             <Button
               variant="ghost"
               size="sm"
@@ -400,6 +387,9 @@ export default function ChatMessage({
               )}
               {copied ? "Copied!" : "Copy"}
             </Button>
+            {isLast && (
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg" onClick={() => chain({ content: "FULL_CHAT", target: "brainstorm" })} title="Send conversation to brainstorm"><Hexagon className="w-3.5 h-3.5 mr-1" />Brainstorm</Button>
+            )}
           </div>
         )}
 

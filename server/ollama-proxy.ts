@@ -13,42 +13,17 @@ import {
   openAIModelsToOllama,
 } from "./mlx-adapter.js";
 
-const OLLAMA_CLOUD_URL = "https://ollama.com";
+import { resolveOllama } from "./ollama-utils.js";
+
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
-
-/**
- * Resolve the target Ollama server URL and auth headers from config.
- */
-function resolveTarget(config: GeepersConfig): {
-  baseUrl: string;
-  headers: Record<string, string>;
-} {
-  const rawUrl = config.ollama.url || "";
-  const keyId = config.ollama.keyId || "";
-  const keySecret = config.ollama.keySecret || "";
-  const apiKey = keyId && keySecret ? `${keyId}.${keySecret}` : "";
-
-  let baseUrl: string;
-  if (!rawUrl || rawUrl === "cloud" || rawUrl === OLLAMA_CLOUD_URL) {
-    baseUrl = OLLAMA_CLOUD_URL;
-  } else {
-    baseUrl = rawUrl.replace(/\/$/, "");
-  }
-
-  const headers: Record<string, string> = {};
-  if (apiKey) {
-    headers["Authorization"] = `Bearer ${apiKey}`;
-  }
-
-  return { baseUrl, headers };
-}
 
 type Backend = "ollama" | "mlx" | "llamacpp" | "lmstudio";
 
 /** Determine backend from request header or config. */
 function getBackend(req: Request, config: GeepersConfig): Backend {
   const h = req.headers["x-backend"] as string;
-  if (h === "mlx" || h === "llamacpp" || h === "ollama" || h === "lmstudio") return h;
+  if (h === "mlx" || h === "llamacpp" || h === "ollama" || h === "lmstudio")
+    return h;
   return config.ollama.backend || "ollama";
 }
 
@@ -56,7 +31,7 @@ function getBackend(req: Request, config: GeepersConfig): Backend {
 function getUpstreamUrl(req: Request, config: GeepersConfig): string {
   const h = req.headers["x-backend-url"] as string;
   if (h) return h.replace(/\/$/, "");
-  return resolveTarget(config).baseUrl;
+  return resolveOllama(config).baseUrl;
 }
 
 /** MLX-LM and llama.cpp both serve OpenAI-compatible APIs. */
@@ -110,11 +85,14 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
       const url = oai ? `${baseUrl}/v1/models` : `${baseUrl}/api/tags`;
 
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
+      const response = await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(15_000),
+      });
       if (!response.ok) {
         const text = await response.text().catch(() => "");
         res.status(response.status).json({
@@ -136,13 +114,15 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
 
       const body = oai
         ? ollamaRequestToOpenAI({ ...req.body, stream: false })
         : { ...req.body, stream: false };
-      const url = oai ? `${baseUrl}/v1/chat/completions` : `${baseUrl}/api/chat`;
+      const url = oai
+        ? `${baseUrl}/v1/chat/completions`
+        : `${baseUrl}/api/chat`;
 
       const response = await fetch(url, {
         method: "POST",
@@ -161,7 +141,11 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       }
 
       const data = await response.json();
-      res.json(oai ? openAIResponseToOllama(data, (req.body.model as string) || "") : data);
+      res.json(
+        oai
+          ? openAIResponseToOllama(data, (req.body.model as string) || "")
+          : data
+      );
     } catch (err) {
       handleProxyError(err, res);
     }
@@ -172,13 +156,15 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
 
       const body = oai
         ? ollamaRequestToOpenAI({ ...req.body, stream: true })
         : { ...req.body, stream: true };
-      const url = oai ? `${baseUrl}/v1/chat/completions` : `${baseUrl}/api/chat`;
+      const url = oai
+        ? `${baseUrl}/v1/chat/completions`
+        : `${baseUrl}/api/chat`;
 
       const controller = new AbortController();
       req.on("close", () => controller.abort());
@@ -211,9 +197,16 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
 
       if (oai) {
         try {
-          await streamOpenAIToOllama(response.body, res, (req.body.model as string) || "");
-        } catch { /* client disconnected */ }
-        finally { res.end(); }
+          await streamOpenAIToOllama(
+            response.body,
+            res,
+            (req.body.model as string) || ""
+          );
+        } catch {
+          /* client disconnected */
+        } finally {
+          res.end();
+        }
       } else {
         try {
           const reader = response.body.getReader();
@@ -229,8 +222,12 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
             for await (const chunk of response.body as any) {
               res.write(typeof chunk === "string" ? chunk : Buffer.from(chunk));
             }
-          } catch { /* disconnected */ }
-        } finally { res.end(); }
+          } catch {
+            /* disconnected */
+          }
+        } finally {
+          res.end();
+        }
       }
     } catch (err) {
       if (!res.headersSent) handleProxyError(err, res);
@@ -242,15 +239,28 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
     try {
       const backend = getBackend(req, config);
       const baseUrl = getUpstreamUrl(req, config);
-      const { headers } = resolveTarget(config);
+      const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
       const url = oai ? `${baseUrl}/v1/models` : `${baseUrl}/api/tags`;
 
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(8_000) });
-      res.json({ connected: response.ok, status: response.status, url: baseUrl, backend });
+      const response = await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(8_000),
+      });
+      res.json({
+        connected: response.ok,
+        status: response.status,
+        url: baseUrl,
+        backend,
+      });
     } catch {
       const backend = getBackend(req, config);
-      res.json({ connected: false, status: 0, url: getUpstreamUrl(req, config), backend });
+      res.json({
+        connected: false,
+        status: 0,
+        url: getUpstreamUrl(req, config),
+        backend,
+      });
     }
   });
 }

@@ -37,6 +37,7 @@ coverage/
 
 # AI tooling
 .claude/
+.superpowers/
 CLAUDE.md
 GEMINI.md
 AGENTS.md

@@ -94,6 +94,9 @@ function validateConfig(config: GeepersConfig) {
 
 const app = express();
 
+// Trust proxy — behind Caddy reverse proxy
+app.set("trust proxy", 1);
+
 // Strip /geepers base path prefix so routes work in both dev and production.
 // In dev, Vite's proxy rewrites /geepers/api → /api before forwarding to Express.
 // In production (or behind a reverse proxy), the frontend sends /geepers/api/...
@@ -109,7 +112,7 @@ app.use(express.json({ limit: "10mb" }));
 
 // Rate limiting — prevent abuse of proxy endpoints
 const toolLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
-const chatLimiter = rateLimit({ windowMs: 60_000, max: 10, standardHeaders: true, legacyHeaders: false });
+const chatLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
 app.use("/api/tools/execute", toolLimiter);
 app.use("/api/call", toolLimiter);
 app.use("/api/ollama/chat", chatLimiter);

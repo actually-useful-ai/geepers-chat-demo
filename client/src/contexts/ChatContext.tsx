@@ -22,6 +22,9 @@ import type {
   OllamaModel,
   DiscoveredModel,
   ToolCall,
+  ViewMode,
+  HexState,
+  BrainstormNode,
 } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
@@ -102,7 +105,36 @@ type ChatAction =
   | { type: "SET_REFERENCE_PANEL"; payload: boolean }
   | { type: "SET_TOOL_REGISTRY"; payload: ToolRegistry }
   | { type: "SET_TOOL_SCHEMAS"; payload: OllamaTool[] }
-  | { type: "SET_DISCOVERED_MODELS"; payload: DiscoveredModel[] };
+  | { type: "SET_DISCOVERED_MODELS"; payload: DiscoveredModel[] }
+  | { type: "SET_VIEW_MODE"; payload: ViewMode }
+  | { type: "UPDATE_HEX_STATE"; payload: Partial<HexState> }
+  | { type: "SET_HEX_NODES"; payload: Record<string, BrainstormNode> }
+  | {
+      type: "MERGE_CLUSTERS";
+      payload: { sourceId: string; targetId: string };
+    }
+  | {
+      type: "CONNECT_CLUSTERS";
+      payload: { id1: string; id2: string };
+    }
+  | {
+      type: "SET_CLUSTER_COLLAPSED";
+      payload: { clusterId: string; collapsed: boolean };
+    }
+  | {
+      type: "SET_CLUSTER_LABEL";
+      payload: { clusterId: string; label: string };
+    }
+  | { type: "ADD_PLAN"; payload: { text: string } }
+  | {
+      type: "UPDATE_PLAN";
+      payload: {
+        planId: string;
+        updates: Partial<import("@/lib/types").PlanItem>;
+      };
+    }
+  | { type: "DELETE_PLAN"; payload: string }
+  | { type: "TOGGLE_PLAN_PIN"; payload: string };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -190,6 +222,211 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, toolSchemas: action.payload };
     case "SET_DISCOVERED_MODELS":
       return { ...state, discoveredModels: action.payload };
+    case "SET_VIEW_MODE": {
+      const activeConv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!activeConv) return state;
+      const updated = {
+        ...activeConv,
+        viewMode: action.payload,
+        hexState: activeConv.hexState || {
+          nodes: {},
+          viewState: { x: 0, y: 0, zoom: 1 },
+        },
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === updated.id ? updated : c
+        ),
+      };
+    }
+    case "UPDATE_HEX_STATE": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? { ...c, hexState: { ...c.hexState!, ...action.payload } }
+            : c
+        ),
+      };
+    }
+    case "SET_HEX_NODES": {
+      const conv2 = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv2?.hexState) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv2.id
+            ? {
+                ...c,
+                hexState: { ...c.hexState!, nodes: action.payload },
+              }
+            : c
+        ),
+      };
+    }
+    // --- Cluster actions ---
+    case "MERGE_CLUSTERS": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      overrides[action.payload.sourceId] = {
+        ...overrides[action.payload.sourceId],
+        mergedInto: action.payload.targetId,
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
+        ),
+      };
+    }
+    case "CONNECT_CLUSTERS": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      const existing1 = overrides[action.payload.id1]?.connectedTo || [];
+      const existing2 = overrides[action.payload.id2]?.connectedTo || [];
+      overrides[action.payload.id1] = {
+        ...overrides[action.payload.id1],
+        connectedTo: [...existing1, action.payload.id2],
+      };
+      overrides[action.payload.id2] = {
+        ...overrides[action.payload.id2],
+        connectedTo: [...existing2, action.payload.id1],
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
+        ),
+      };
+    }
+    case "SET_CLUSTER_COLLAPSED": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      overrides[action.payload.clusterId] = {
+        ...overrides[action.payload.clusterId],
+        collapsed: action.payload.collapsed,
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
+        ),
+      };
+    }
+    case "SET_CLUSTER_LABEL": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      const overrides = { ...(conv.clusterOverrides || {}) };
+      overrides[action.payload.clusterId] = {
+        ...overrides[action.payload.clusterId],
+        label: action.payload.label,
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, clusterOverrides: overrides } : c
+        ),
+      };
+    }
+
+    // --- Plan actions ---
+    case "ADD_PLAN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      const newPlan = {
+        id: crypto.randomUUID(),
+        text: action.payload.text,
+        completed: false,
+        pinned: false,
+        createdAt: Date.now(),
+      };
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id ? { ...c, plans: [...(c.plans || []), newPlan] } : c
+        ),
+      };
+    }
+    case "UPDATE_PLAN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? {
+                ...c,
+                plans: (c.plans || []).map(p =>
+                  p.id === action.payload.planId
+                    ? { ...p, ...action.payload.updates }
+                    : p
+                ),
+              }
+            : c
+        ),
+      };
+    }
+    case "DELETE_PLAN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? {
+                ...c,
+                plans: (c.plans || []).filter(p => p.id !== action.payload),
+              }
+            : c
+        ),
+      };
+    }
+    case "TOGGLE_PLAN_PIN": {
+      const conv = state.conversations.find(
+        c => c.id === state.activeConversationId
+      );
+      if (!conv) return state;
+      return {
+        ...state,
+        conversations: state.conversations.map(c =>
+          c.id === conv.id
+            ? {
+                ...c,
+                plans: (c.plans || []).map(p =>
+                  p.id === action.payload ? { ...p, pinned: !p.pinned } : p
+                ),
+              }
+            : c
+        ),
+      };
+    }
+
     default:
       return state;
   }
@@ -199,7 +436,11 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 interface ChatContextType {
   state: ChatState;
   dispatch: React.Dispatch<ChatAction>;
-  sendMessage: (content: string, images?: string[], pinnedContext?: string) => Promise<void>;
+  sendMessage: (
+    content: string,
+    images?: string[],
+    pinnedContext?: string
+  ) => Promise<void>;
   createConversation: () => string;
   deleteConversation: (id: string) => void;
   stopGeneration: () => void;
@@ -214,7 +455,7 @@ const ChatContext = createContext<ChatContextType | undefined>(undefined);
 // Storage helpers
 const STORAGE_KEY = "ollama-chat-data";
 const SETTINGS_KEY = "ollama-chat-settings";
-const SETTINGS_VERSION = 2; // Bump to invalidate stale localStorage
+const SETTINGS_VERSION = 3; // Bump to invalidate stale localStorage (v3: ollama cloud defaults)
 
 function loadFromStorage(): {
   conversations: Conversation[];
@@ -246,7 +487,10 @@ function saveConversations(conversations: Conversation[]) {
 
 function saveSettings(settings: AppSettings) {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, _v: SETTINGS_VERSION }));
+    localStorage.setItem(
+      SETTINGS_KEY,
+      JSON.stringify({ ...settings, _v: SETTINGS_VERSION })
+    );
   } catch {
     // Storage full or unavailable
   }
@@ -259,18 +503,24 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     ...initialState,
     conversations: stored.conversations,
     settings: stored.settings,
-    activeConversationId: null, // Always start fresh — previous chats available in sidebar
+    activeConversationId: stored.conversations[0]?.id || null,
   });
 
   const abortRef = useRef<AbortController | null>(null);
 
   // Refs for latest state — avoids stale closures in sendMessage
   const conversationsRef = useRef(state.conversations);
-  useEffect(() => { conversationsRef.current = state.conversations; }, [state.conversations]);
+  useEffect(() => {
+    conversationsRef.current = state.conversations;
+  }, [state.conversations]);
   const activeIdRef = useRef(state.activeConversationId);
-  useEffect(() => { activeIdRef.current = state.activeConversationId; }, [state.activeConversationId]);
+  useEffect(() => {
+    activeIdRef.current = state.activeConversationId;
+  }, [state.activeConversationId]);
   const settingsRef = useRef(state.settings);
-  useEffect(() => { settingsRef.current = state.settings; }, [state.settings]);
+  useEffect(() => {
+    settingsRef.current = state.settings;
+  }, [state.settings]);
 
   // Conversations now persist across page reloads via localStorage.
   // Use the "New Chat" button or sidebar to start fresh.
@@ -282,13 +532,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       .then(r => r.json())
       .then((config: GeepersConfig) => {
         // Apply config-file values as defaults for fields not yet in localStorage
-        const backend = (config.ollama as Record<string, unknown>).backend as string || "mlx";
+        const backend =
+          ((config.ollama as Record<string, unknown>).backend as string) ||
+          "mlx";
         dispatch({
           type: "SET_SETTINGS",
           payload: {
             // Only set if not already configured by localStorage
-            ...(state.settings.defaultModel ? {} : { defaultModel: config.ollama.model }),
-            ...(state.settings.systemPrompt ? {} : { systemPrompt: config.app.systemPrompt }),
+            ...(state.settings.defaultModel
+              ? {}
+              : { defaultModel: config.ollama.model }),
+            ...(state.settings.systemPrompt
+              ? {}
+              : { systemPrompt: config.app.systemPrompt }),
             // Always sync these from config (they're the source of truth for server connection)
             enableTools: config.app.enableTools,
           },
@@ -425,7 +681,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       // Auto-title from first message
       if (!currentConv || currentConv.messages.length === 0) {
         // Immediate fallback title
-        const tempTitle = content.slice(0, 50) + (content.length > 50 ? "..." : "");
+        const tempTitle =
+          content.slice(0, 50) + (content.length > 50 ? "..." : "");
         dispatch({
           type: "UPDATE_CONVERSATION",
           payload: { id: convId!, updates: { title: tempTitle } },
@@ -446,7 +703,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             ],
             50
           )
-            .then((smartTitle) => {
+            .then(smartTitle => {
               if (smartTitle && smartTitle.length < 80) {
                 dispatch({
                   type: "UPDATE_CONVERSATION",
@@ -482,11 +739,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const apiMessages = [];
 
       // Add system prompt (with pinned context appended if any)
-      let sysPrompt =
-        currentConv?.systemPrompt || state.settings.systemPrompt;
+      let sysPrompt = currentConv?.systemPrompt || state.settings.systemPrompt;
       if (pinnedContext) {
-        sysPrompt = (sysPrompt ? sysPrompt + "\n\n" : "") +
-          "Pinned references (the user marked these as important):\n" + pinnedContext;
+        sysPrompt =
+          (sysPrompt ? sysPrompt + "\n\n" : "") +
+          "Pinned references (the user marked these as important):\n" +
+          pinnedContext;
       }
       if (sysPrompt) {
         apiMessages.push({ role: "system", content: sysPrompt });
@@ -591,10 +849,23 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 tagBuffer = tagBuffer.slice(openIdx + 7); // 7 = "<think>".length
               }
             }
-          }
+          };
 
           for await (const chunk of ollamaClient.streamChat(request, signal)) {
             const text = chunk.message?.content || "";
+            const nativeThinking = chunk.message?.thinking || "";
+
+            if (nativeThinking) {
+              thinking += nativeThinking;
+              dispatch({
+                type: "UPDATE_MESSAGE",
+                payload: {
+                  conversationId: convId!,
+                  messageId: msgId,
+                  updates: { content, thinking },
+                },
+              });
+            }
 
             if (text) {
               processText(text);
@@ -618,7 +889,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 payload: {
                   conversationId: convId!,
                   messageId: msgId,
-                  updates: { content, toolCalls, ...(thinking ? { thinking } : {}) },
+                  updates: {
+                    content,
+                    toolCalls,
+                    ...(thinking ? { thinking } : {}),
+                  },
                 },
               });
             }
@@ -643,12 +918,70 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         } else {
           const response = await ollamaClient.chat(request, signal);
           content = response.message?.content || "";
+          if (response.message?.thinking) {
+            thinking = response.message.thinking;
+          }
           if (response.message?.tool_calls?.length) {
             toolCalls = response.message.tool_calls;
           }
         }
 
         return { content, thinking, toolCalls, tokenStats };
+      }
+
+      /** Fire non-blocking enrichment call after tool execution */
+      async function fireEnrichment(
+        toolCalls: ToolCall[],
+        toolResults: Array<{ name: string; result: string }>,
+        conversationId: string
+      ) {
+        try {
+          const conv = state.conversations.find(c => c.id === conversationId);
+          const recent = (conv?.messages || []).slice(-10).map(m => ({
+            role: m.role,
+            content: m.content.slice(0, 500),
+          }));
+          const body = {
+            toolResults: toolResults.map((tr, i) => ({
+              name: tr.name,
+              args: toolCalls[i]?.function?.arguments || {},
+              result: (() => {
+                try {
+                  return JSON.parse(tr.result);
+                } catch {
+                  return tr.result;
+                }
+              })(),
+            })),
+            conversationContext: {
+              title: conv?.title || "New Chat",
+              recentMessages: recent,
+              existingClusters: [],
+              pinnedItems: [],
+            },
+          };
+          const { apiUrl } = await import("@/lib/api-base");
+          const res = await fetch(apiUrl("/api/enrich"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            // Update conversation title if enrichment suggests a better one
+            if (data.conversationTitle && conv?.title === "New Chat") {
+              dispatch({
+                type: "UPDATE_CONVERSATION",
+                payload: {
+                  id: conversationId,
+                  updates: { title: data.conversationTitle },
+                },
+              });
+            }
+          }
+        } catch {
+          // Enrichment is best-effort — never block the tool chain
+        }
       }
 
       /** Execute tool calls and dispatch UI messages for each. */
@@ -747,9 +1080,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // Smart model routing — pick best model based on context
         let routedModel: string | undefined;
         if (settingsRef.current.enableSmartRouting && depth === 0) {
-          const hasImages = messages.some((m) => m.images?.length);
+          const hasImages = messages.some(m => m.images?.length);
           const route = selectModel(
-            { hasImages, isResearch: isResearchQuery(messages[messages.length - 1]?.content || "") },
+            {
+              hasImages,
+              isResearch: isResearchQuery(
+                messages[messages.length - 1]?.content || ""
+              ),
+            },
             state.discoveredModels,
             settingsRef.current.defaultModel
           );
@@ -757,7 +1095,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
 
         // Build request — include tools unless we've hit max depth
-        const request = ollamaClient.buildRequest(messages, state.settings, routedModel);
+        const request = ollamaClient.buildRequest(
+          messages,
+          state.settings,
+          routedModel
+        );
         if (
           state.settings.enableTools &&
           currentTools.length > 0 &&
@@ -787,6 +1129,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           });
 
           const toolResults = await executeToolCalls(toolCalls);
+
+          // Fire non-blocking enrichment for magic panel
+          fireEnrichment(toolCalls, toolResults, convId!).catch(() => {});
 
           // Build follow-up messages and recurse
           const nextMessages = [
@@ -838,19 +1183,22 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             err instanceof Error ? err.message : "Something went wrong";
           // Classify error for user-facing message
           let userMessage: string;
-          if (
-            raw.includes("timeout") ||
-            raw.includes("TimeoutError")
-          ) {
-            userMessage = "Response took too long. Try again or simplify your question.";
+          if (raw.includes("timeout") || raw.includes("TimeoutError")) {
+            userMessage =
+              "Response took too long. Try again or simplify your question.";
           } else if (
             raw.includes("ECONNREFUSED") ||
             raw.includes("fetch failed") ||
             raw.includes("Cannot connect")
           ) {
-            userMessage = "Can't reach the language model server. Check that Ollama is running.";
+            userMessage =
+              "Can't reach the language model server. Check that Ollama is running.";
           } else if (raw.includes("Gateway returned")) {
-            userMessage = "The tool service returned an error. Try again without tools.";
+            userMessage =
+              "The tool service returned an error. Try again without tools.";
+          } else if (raw.includes("does not support image")) {
+            userMessage =
+              "This model doesn't support images. Switch to a vision model or enable smart routing in settings.";
           } else {
             userMessage = `Something went wrong: ${raw}`;
           }

@@ -184,6 +184,7 @@ export interface OllamaChatChunk {
   message: {
     role: string;
     content: string;
+    thinking?: string;
     tool_calls?: ToolCall[];
   };
   done: boolean;
@@ -260,7 +261,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   topP: 0.9,
   maxTokens: 4096,
   enableTools: true,
-  enableThinking: false,
+  enableThinking: true,
   streamResponses: true,
   enabledToolModules: [],
   enableSmartRouting: false,
@@ -269,11 +270,30 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backgroundBackendUrl: "http://localhost:11434",
 };
 
-export const BACKEND_DEFAULTS: Record<BackendType, { url: string; label: string; description: string }> = {
-  mlx: { url: "http://localhost:8080", label: "MLX-LM", description: "Apple Silicon native (fastest)" },
-  ollama: { url: "https://ollama.com", label: "Ollama Cloud", description: "Ollama cloud inference" },
-  llamacpp: { url: "http://localhost:8080", label: "llama.cpp", description: "Cross-platform LLM server" },
-  lmstudio: { url: "http://localhost:1234", label: "LM Studio", description: "Local model discovery & serving" },
+export const BACKEND_DEFAULTS: Record<
+  BackendType,
+  { url: string; label: string; description: string }
+> = {
+  mlx: {
+    url: "http://localhost:8080",
+    label: "MLX-LM",
+    description: "Apple Silicon native (fastest)",
+  },
+  ollama: {
+    url: "https://ollama.com",
+    label: "Ollama Cloud",
+    description: "Ollama cloud inference",
+  },
+  llamacpp: {
+    url: "http://localhost:8080",
+    label: "llama.cpp",
+    description: "Cross-platform LLM server",
+  },
+  lmstudio: {
+    url: "http://localhost:1234",
+    label: "LM Studio",
+    description: "Local model discovery & serving",
+  },
 };
 
 // Built-in tools are now defined in tool-service.ts
