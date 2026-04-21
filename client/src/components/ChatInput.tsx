@@ -13,9 +13,13 @@ import {
   MessageSquare,
   Hexagon,
   HelpCircle,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useChat } from "@/contexts/ChatContext";
+import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
+import { useServerSTT } from "@/hooks/useServerSTT";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ViewMode } from "@/lib/types";
 
@@ -34,9 +38,55 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { isGenerating } = state;
+  const { isGenerating, settings, capabilities } = state;
   const viewMode: ViewMode = activeConversation?.viewMode || "chat";
   const hasHexState = !!activeConversation?.hexState;
+
+  // Voice input — pick the right STT hook based on provider setting.
+  // Both hooks are always instantiated (React rules); the unused one
+  // does no work. We only READ from the chosen one.
+  const browserStt = useSpeechRecognition({ lang: settings.voiceLang });
+  const serverStt = useServerSTT({
+    provider: settings.sttProvider !== "browser" ? settings.sttProvider : undefined,
+    language: settings.voiceLang,
+  });
+  const stt = settings.sttProvider === "browser" ? browserStt : serverStt;
+
+  // Track where the latest voice segment began in the input so repeated
+  // interim updates replace only that span (not the user's pre-mic typing).
+  const voiceStartIndexRef = useRef<number | null>(null);
+
+  // Merge interim + final transcript into the input as the user speaks.
+  useEffect(() => {
+    if (!stt.listening && !stt.transcript && !stt.interim) return;
+    if (voiceStartIndexRef.current === null) return;
+    const base = input.slice(0, voiceStartIndexRef.current);
+    const next = base + (stt.transcript || "") + (stt.interim || "");
+    if (next !== input) setInput(next);
+    // Intentionally not depending on `input` — we drive input from stt events.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stt.listening, stt.transcript, stt.interim]);
+
+  // When the mic session ends, commit the voice segment so the next
+  // session appends instead of replacing.
+  useEffect(() => {
+    if (!stt.listening && voiceStartIndexRef.current !== null && !stt.interim) {
+      voiceStartIndexRef.current = null;
+    }
+  }, [stt.listening, stt.interim]);
+
+  const sttAvailable =
+    stt.supported &&
+    (settings.sttProvider === "browser" || capabilities?.stt?.enabled !== false);
+
+  const handleMicToggle = useCallback(() => {
+    if (stt.listening) {
+      stt.stop();
+      return;
+    }
+    voiceStartIndexRef.current = input.length;
+    stt.start();
+  }, [stt, input]);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -282,6 +332,30 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               style={{ maxHeight: "200px" }}
             />
           </div>
+
+          {/* Mic button — STT via settings.sttProvider */}
+          {sttAvailable && !isGenerating && (
+            <Button
+              onClick={handleMicToggle}
+              size="sm"
+              variant={stt.listening ? "destructive" : "outline"}
+              className="h-10 w-10 shrink-0 rounded-full p-0"
+              title={
+                stt.listening
+                  ? "Stop listening"
+                  : stt.error
+                    ? `Voice error: ${stt.error}`
+                    : "Dictate (Voice input)"
+              }
+              aria-label={stt.listening ? "Stop listening" : "Start dictation"}
+            >
+              {stt.listening ? (
+                <MicOff className="w-4 h-4" />
+              ) : (
+                <Mic className="w-4 h-4" />
+              )}
+            </Button>
+          )}
 
           {/* Send / Stop button */}
           {isGenerating ? (

@@ -16,8 +16,10 @@ import {
   Brain,
   Thermometer,
   Zap,
+  Mic,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTTS } from "@/hooks/useTTS";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -34,7 +36,12 @@ import { Separator } from "@/components/ui/separator";
 import { useChat } from "@/contexts/ChatContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { motion } from "framer-motion";
-import type { BackendType, DiscoveredModel } from "@/lib/types";
+import type {
+  BackendType,
+  DiscoveredModel,
+  SttProvider,
+  TtsProvider,
+} from "@/lib/types";
 import { BACKEND_DEFAULTS } from "@/lib/types";
 
 const BACKENDS: { value: BackendType; icon: string }[] = [
@@ -483,6 +490,48 @@ export default function SettingsPanel() {
 
           <Separator />
 
+          {/* Voice — TTS + STT providers, auto-speak, voice name.
+              Only rendered when any engine is available. */}
+          {(() => {
+            const caps = state.capabilities;
+            const hasBrowserTts =
+              typeof window !== "undefined" && "speechSynthesis" in window;
+            const hasBrowserStt =
+              typeof window !== "undefined" &&
+              ("SpeechRecognition" in window ||
+                "webkitSpeechRecognition" in window);
+            const hasAnyVoice =
+              (caps?.stt.enabled ?? false) ||
+              (caps?.tts.enabled ?? false) ||
+              hasBrowserTts ||
+              hasBrowserStt;
+            if (!hasAnyVoice) return null;
+
+            const sttOptions = Array.from(
+              new Set<string>([
+                ...(caps?.stt.providers ?? []),
+                hasBrowserStt ? "browser" : null,
+              ].filter((v): v is string => !!v))
+            ) as SttProvider[];
+            const ttsOptions = Array.from(
+              new Set<string>([
+                ...(caps?.tts.providers ?? []),
+                hasBrowserTts ? "browser" : null,
+              ].filter((v): v is string => !!v))
+            ) as TtsProvider[];
+
+            return (
+              <VoiceSection
+                settings={settings}
+                updateSetting={updateSetting}
+                sttOptions={sttOptions}
+                ttsOptions={ttsOptions}
+              />
+            );
+          })()}
+
+          <Separator />
+
           {/* Appearance */}
           <section>
             <div className="flex items-center gap-2 mb-3">
@@ -518,5 +567,136 @@ export default function SettingsPanel() {
         </div>
       </ScrollArea>
     </motion.div>
+  );
+}
+
+// ============================================================
+// VoiceSection — TTS/STT provider pickers, auto-speak, voice name
+// Split out so the useTTS hook can fire a preview on voice-name change
+// without rerunning the whole SettingsPanel for every keystroke.
+// ============================================================
+
+interface VoiceSectionProps {
+  settings: import("@/lib/types").AppSettings;
+  updateSetting: (key: string, value: unknown) => void;
+  sttOptions: SttProvider[];
+  ttsOptions: TtsProvider[];
+}
+
+function VoiceSection({
+  settings,
+  updateSetting,
+  sttOptions,
+  ttsOptions,
+}: VoiceSectionProps) {
+  const tts = useTTS();
+  const [voiceDraft, setVoiceDraft] = useState(settings.voiceName);
+
+  // Debounced preview — 800 ms after the last keystroke, speak a sample
+  // in the new voice so the user hears the change.
+  useEffect(() => {
+    if (voiceDraft === settings.voiceName) return;
+    const t = setTimeout(() => {
+      updateSetting("voiceName", voiceDraft);
+      if (tts.available) {
+        tts.speak("Testing one two", voiceDraft).catch(() => {});
+      }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [voiceDraft, settings.voiceName, updateSetting, tts]);
+
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-3">
+        <Mic className="w-4 h-4 text-primary" />
+        <h3 className="font-semibold text-sm">Voice</h3>
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">
+            Speech-to-text provider
+          </Label>
+          <Select
+            value={settings.sttProvider}
+            onValueChange={(v) => updateSetting("sttProvider", v as SttProvider)}
+          >
+            <SelectTrigger className="text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {sttOptions.map((id) => (
+                <SelectItem key={id} value={id}>
+                  {id}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">
+            Text-to-speech provider
+          </Label>
+          <Select
+            value={settings.ttsProvider}
+            onValueChange={(v) => updateSetting("ttsProvider", v as TtsProvider)}
+          >
+            <SelectTrigger className="text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {ttsOptions.map((id) => (
+                <SelectItem key={id} value={id}>
+                  {id}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div>
+            <Label className="text-sm font-medium">Auto-speak replies</Label>
+            <p className="text-xs text-muted-foreground/60">
+              Read assistant responses aloud when they finish
+            </p>
+          </div>
+          <Switch
+            checked={settings.voiceAutoSpeak}
+            onCheckedChange={(v) => updateSetting("voiceAutoSpeak", v)}
+          />
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">
+            Voice name
+          </Label>
+          <Input
+            value={voiceDraft}
+            onChange={(e) => setVoiceDraft(e.target.value)}
+            placeholder="nova / alloy / rachel / voice id"
+            className="text-sm"
+          />
+          <p className="text-[11px] text-muted-foreground/60 mt-1">
+            OpenAI: nova / alloy / echo / fable / onyx / shimmer.
+            ElevenLabs: same aliases map to fleet voices; any ElevenLabs voice
+            id works literally.
+          </p>
+        </div>
+
+        <div>
+          <Label className="text-xs text-muted-foreground mb-1 block">
+            Language (BCP-47)
+          </Label>
+          <Input
+            value={settings.voiceLang}
+            onChange={(e) => updateSetting("voiceLang", e.target.value)}
+            placeholder="en-US"
+            className="text-sm"
+          />
+        </div>
+      </div>
+    </section>
   );
 }
