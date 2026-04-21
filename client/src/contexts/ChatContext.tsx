@@ -25,6 +25,9 @@ import type {
   ViewMode,
   HexState,
   BrainstormNode,
+  VoiceCapabilities,
+  SttProvider,
+  TtsProvider,
 } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
@@ -52,6 +55,7 @@ interface ChatState {
   toolRegistry: ToolRegistry | null;
   toolSchemas: OllamaTool[];
   discoveredModels: DiscoveredModel[];
+  capabilities: VoiceCapabilities | null;
 }
 
 const initialState: ChatState = {
@@ -68,6 +72,7 @@ const initialState: ChatState = {
   toolRegistry: null,
   toolSchemas: [],
   discoveredModels: [],
+  capabilities: null,
 };
 
 // Actions
@@ -134,7 +139,8 @@ type ChatAction =
       };
     }
   | { type: "DELETE_PLAN"; payload: string }
-  | { type: "TOGGLE_PLAN_PIN"; payload: string };
+  | { type: "TOGGLE_PLAN_PIN"; payload: string }
+  | { type: "SET_CAPABILITIES"; payload: VoiceCapabilities };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -426,6 +432,8 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ),
       };
     }
+    case "SET_CAPABILITIES":
+      return { ...state, capabilities: action.payload };
 
     default:
       return state;
@@ -552,6 +560,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         setConfigLoaded(true);
       })
       .catch(() => setConfigLoaded(true)); // Use defaults on failure
+  }, []);
+
+  // Fetch voice capabilities on mount — orthogonal to /api/config. The
+  // UI gates mic/speaker affordances on this; missing providers simply
+  // don't appear in the Settings dropdowns. See server/voice-proxy.ts.
+  useEffect(() => {
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+    fetch(`${base}/api/voice/capabilities`)
+      .then(r => (r.ok ? r.json() : null))
+      .then((caps: VoiceCapabilities | null) => {
+        if (caps) dispatch({ type: "SET_CAPABILITIES", payload: caps });
+      })
+      .catch(() => {
+        // Silent — capabilities stay null, hooks fall back to browser engines.
+      });
   }, []);
 
   // Persist conversations
