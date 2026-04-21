@@ -245,6 +245,45 @@ export interface AppSettings {
   backgroundModel: string;
   backgroundBackend: BackendType;
   backgroundBackendUrl: string;
+  // Voice — TTS / STT providers + auto-speak + language + voice name
+  sttProvider: SttProvider;
+  ttsProvider: TtsProvider;
+  voiceAutoSpeak: boolean;
+  voiceLang: string;
+  voiceName: string;
+}
+
+// Voice provider ids mirror the server's server/voice/types.ts unions.
+// "browser" is the client-side fallback (Web Speech API / SpeechSynthesis)
+// advertised always; server-hosted providers are surfaced via
+// /api/voice/capabilities based on which env keys are present.
+export type SttProvider =
+  | "browser"
+  | "local"
+  | "openai"
+  | "elevenlabs"
+  | "forge";
+export type TtsProvider =
+  | "browser"
+  | "gateway"
+  | "openai"
+  | "elevenlabs"
+  | "piper";
+
+// Shape of /api/voice/capabilities — fetched once on mount by ChatContext.
+export interface VoiceCapabilities {
+  stt: {
+    enabled: boolean;
+    providers: string[];
+    defaultProvider: string;
+  };
+  tts: {
+    enabled: boolean;
+    providers: string[];
+    defaultProvider: string;
+    gatewayProvider?: string;
+    gatewayVoice?: string;
+  };
 }
 
 export const OLLAMA_CLOUD_URL = "https://ollama.com";
@@ -268,6 +307,15 @@ export const DEFAULT_SETTINGS: AppSettings = {
   backgroundModel: "",
   backgroundBackend: "ollama",
   backgroundBackendUrl: "http://localhost:11434",
+  // Voice defaults — browser-native everywhere so the app still works
+  // offline / without server keys. ChatContext's config-load effect
+  // upgrades these when capabilities advertise a server provider and
+  // localStorage hasn't pinned a user choice.
+  sttProvider: "browser",
+  ttsProvider: "browser",
+  voiceAutoSpeak: false,
+  voiceLang: "en-US",
+  voiceName: "nova",
 };
 
 export const BACKEND_DEFAULTS: Record<
