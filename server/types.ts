@@ -28,6 +28,20 @@ export interface GeepersAppConfig {
   enableTools: boolean;
 }
 
+export type SttProvider = "browser" | "local" | "openai" | "elevenlabs" | "forge";
+export type TtsProvider = "gateway" | "openai" | "elevenlabs" | "piper" | "browser";
+
+export interface VoiceConfig {
+  stt?: {
+    provider?: SttProvider;
+  };
+  tts?: {
+    provider?: TtsProvider;
+    gatewayProvider?: string; // e.g. "openai" inside the dreamer gateway
+    gatewayVoice?: string; // voice name for gateway provider
+  };
+}
+
 export interface GeepersConfig {
   ollama: {
     url: string;
@@ -42,6 +56,7 @@ export interface GeepersConfig {
     gatewayKey: string;
     allowedDomains: string[];
   };
+  voice?: VoiceConfig;
 }
 
 export type BackendType = "ollama" | "mlx" | "llamacpp" | "lmstudio";
