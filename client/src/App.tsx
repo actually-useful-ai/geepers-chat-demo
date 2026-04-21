@@ -6,14 +6,16 @@ import { ChatProvider } from "./contexts/ChatContext";
 import { PromptChainProvider } from "./contexts/PromptChainContext";
 import Home from "./pages/Home";
 import Brainstorm from "./pages/Brainstorm";
+import Voice from "./pages/Voice";
 
-// Minimal path-based routing: /geepers/brainstorm/* → Brainstorm, else → Home.
+// Minimal path-based routing: /geepers/voice/* → Voice,
+// /geepers/brainstorm/* → Brainstorm, else → Home.
 function pickPage() {
   if (typeof window === "undefined") return <Home />;
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-  if (window.location.pathname.startsWith(`${base}/brainstorm`)) {
-    return <Brainstorm />;
-  }
+  const path = window.location.pathname;
+  if (path.startsWith(`${base}/voice`)) return <Voice />;
+  if (path.startsWith(`${base}/brainstorm`)) return <Brainstorm />;
   return <Home />;
 }
 
