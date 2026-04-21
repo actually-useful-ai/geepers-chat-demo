@@ -4,6 +4,17 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ChatProvider } from "./contexts/ChatContext";
 import Home from "./pages/Home";
+import Brainstorm from "./pages/Brainstorm";
+
+// Minimal path-based routing: /geepers/brainstorm/* → Brainstorm, else → Home.
+function pickPage() {
+  if (typeof window === "undefined") return <Home />;
+  const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
+  if (window.location.pathname.startsWith(`${base}/brainstorm`)) {
+    return <Brainstorm />;
+  }
+  return <Home />;
+}
 
 function App() {
   return (
@@ -12,7 +23,7 @@ function App() {
         <TooltipProvider>
           <ChatProvider>
             <Toaster />
-            <Home />
+            {pickPage()}
           </ChatProvider>
         </TooltipProvider>
       </ThemeProvider>

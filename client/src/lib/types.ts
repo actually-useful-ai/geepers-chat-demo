@@ -62,6 +62,57 @@ export interface ChatMessage {
   };
 }
 
+export type ViewMode = "chat" | "grid";
+
+export type NodeType =
+  | "root"
+  | "concept"
+  | "action"
+  | "technical"
+  | "question"
+  | "risk";
+
+export interface BrainstormNode {
+  q: number;
+  r: number;
+  text: string;
+  description?: string;
+  type: NodeType;
+  depth: number;
+  parentId?: string | null; // "q,r" format
+  pinned: boolean;
+  isKeyTheme?: boolean;
+  wasInteracted?: boolean;
+  clusterId?: string;
+  isClusterRoot?: boolean;
+}
+
+export interface HexViewState {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+export interface HexState {
+  nodes: Record<string, BrainstormNode>;
+  viewState: HexViewState;
+}
+
+export interface PlanItem {
+  id: string;
+  text: string;
+  completed: boolean;
+  pinned: boolean;
+  createdAt: number;
+}
+
+export interface ClusterOverride {
+  mergedInto?: string;
+  label?: string;
+  connectedTo?: string[];
+  collapsed?: boolean;
+}
+
 export interface Conversation {
   id: string;
   title: string;
@@ -70,6 +121,10 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   systemPrompt?: string;
+  viewMode?: ViewMode;
+  hexState?: HexState;
+  plans?: PlanItem[];
+  clusterOverrides?: Record<string, ClusterOverride>;
 }
 
 export interface OllamaModel {
@@ -195,10 +250,10 @@ export const OLLAMA_CLOUD_URL = "https://ollama.com";
 
 export const DEFAULT_SETTINGS: AppSettings = {
   provider: "ollama",
-  backend: "mlx",
-  backendUrl: "http://localhost:8080",
+  backend: "ollama",
+  backendUrl: "http://localhost:11434",
   connectionMode: "local",
-  ollamaUrl: "http://localhost:8080",
+  ollamaUrl: "http://localhost:11434",
   defaultModel: "",
   systemPrompt: "",
   temperature: 0.85,
@@ -210,8 +265,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   enabledToolModules: [],
   enableSmartRouting: false,
   backgroundModel: "",
-  backgroundBackend: "mlx",
-  backgroundBackendUrl: "http://localhost:8080",
+  backgroundBackend: "ollama",
+  backgroundBackendUrl: "http://localhost:11434",
 };
 
 export const BACKEND_DEFAULTS: Record<BackendType, { url: string; label: string; description: string }> = {

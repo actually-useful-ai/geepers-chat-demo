@@ -25,33 +25,22 @@ import {
   toolColorClasses,
   HIDDEN_UTILITY_TOOLS,
 } from "@/lib/tool-meta";
-import { formatToolResult } from "@/lib/tool-formatters";
+import { ToolCard } from "@/components/tool-renderers";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
 // --- Tool Result Card (for tool role messages) ---
+// Uses typed renderers from tool-renderers/ with a preserved raw-data toggle.
 function ToolResultCard({ message }: { message: ChatMessageType }) {
   const [expanded, setExpanded] = useState(false);
-  const meta = getToolMeta(message.toolName || "");
+  const toolName = message.toolName || "";
   const isError =
     message.toolResults?.[0]?.status === "error" ||
     message.content.startsWith("Error executing ");
+  const meta = getToolMeta(toolName);
   const colors = isError
     ? toolColorClasses("red")
     : toolColorClasses(meta.color);
-  const Icon = isError ? AlertCircle : meta.icon;
-  const { summary, details } = useMemo(
-    () =>
-      isError
-        ? {
-            summary: message.content
-              .replace(/^Error executing \S+:\s*/, "")
-              .slice(0, 200),
-            details: [],
-          }
-        : formatToolResult(message.toolName || "", message.content),
-    [message.toolName, message.content, isError]
-  );
 
   return (
     <motion.div
@@ -62,102 +51,15 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
     >
       <div className="w-8 shrink-0" />
       <div className="flex-1 min-w-0">
-        <div
-          className={`${colors.bg} border ${colors.border} rounded-xl overflow-hidden`}
-        >
-          {/* Header */}
-          <div className="flex items-center gap-2.5 px-4 py-2.5">
-            <div
-              className={`w-7 h-7 rounded-lg ${colors.icon} flex items-center justify-center shrink-0`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className={`text-sm font-semibold ${colors.text}`}>
-                {meta.label}
-              </span>
-            </div>
-            {isError ? (
-              <span className="text-[11px] text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
-                Failed
-              </span>
-            ) : (
-              <span className="text-[11px] text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950/40 px-2 py-0.5 rounded-full font-medium shrink-0">
-                Done
-              </span>
-            )}
-          </div>
-
-          {/* Summary */}
-          {summary && (
-            <div className="px-4 pb-2">
-              <p className={`text-sm ${colors.text} opacity-80`}>{summary}</p>
-            </div>
-          )}
-
-          {/* Structured details */}
-          {details.length > 0 && (
-            <div className="px-4 pb-2 space-y-1.5">
-              {details.map((d, i) => (
-                <div key={i} className="flex items-start gap-2 text-xs">
-                  <span
-                    className={`font-medium ${colors.text} opacity-70 shrink-0 min-w-[80px]`}
-                  >
-                    {d.label}
-                  </span>
-                  <span className={`${colors.text} opacity-60 flex-1 min-w-0`}>
-                    {d.value}
-                    {d.link && (
-                      <a
-                        href={d.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-0.5 ml-1 text-blue-500 hover:text-blue-600 dark:text-blue-400"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Inline image — render when tool result has explicit image fields */}
-          {(() => {
-            try {
-              const d = JSON.parse(message.content);
-              // Look for explicit image fields (hdurl, image_url, media_type)
-              const imageUrl =
-                d.hdurl ||
-                d.image_url ||
-                (d.media_type === "image" && d.url) ||
-                (d.url && /\.(jpg|jpeg|png|gif|webp|svg)(\?|$)/i.test(d.url) && d.url);
-              if (!imageUrl) return null;
-              return (
-                <div className="px-4 pb-3">
-                  <a
-                    href={d.hdurl || imageUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <img
-                      src={imageUrl}
-                      alt={d.title || ""}
-                      className="w-full rounded-lg max-h-64 object-cover"
-                      onError={e => {
-                        (e.target as HTMLImageElement).style.display = "none";
-                      }}
-                    />
-                  </a>
-                </div>
-              );
-            } catch {}
-            return null;
-          })()}
-
-          {/* Expandable raw data (hide for errors — nothing useful to show) */}
-          {!isError && <div className="px-4 pb-2">
+        <ToolCard
+          toolName={toolName}
+          content={message.content}
+          status={isError ? "error" : "success"}
+          mode="full"
+        />
+        {/* Raw-data toggle — preserved from beast's original card */}
+        {!isError && (
+          <div className="px-4 py-1">
             <button
               onClick={() => setExpanded(!expanded)}
               className={`flex items-center gap-1 text-[11px] ${colors.text} opacity-50 hover:opacity-80 transition-opacity`}
@@ -184,8 +86,8 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
                 </motion.div>
               )}
             </AnimatePresence>
-          </div>}
-        </div>
+          </div>
+        )}
       </div>
     </motion.div>
   );
