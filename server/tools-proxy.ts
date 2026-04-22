@@ -329,7 +329,7 @@ const SERVER_SIDE_TOOLS = [
         symbol: {
           type: "string",
           description:
-            'Stock ticker symbol (e.g. AAPL, MSFT, TSLA, GOOGL, BRK-B)',
+            "Stock ticker symbol (e.g. AAPL, MSFT, TSLA, GOOGL, BRK-B)",
         },
       },
       required: ["symbol"],
@@ -346,7 +346,7 @@ const SERVER_SIDE_TOOLS = [
         coin: {
           type: "string",
           description:
-            'Coin ID (e.g. bitcoin, ethereum, solana, dogecoin) or symbol (e.g. BTC, ETH)',
+            "Coin ID (e.g. bitcoin, ethereum, solana, dogecoin) or symbol (e.g. BTC, ETH)",
         },
       },
       required: ["coin"],
@@ -462,7 +462,8 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         return;
       }
 
-      DEBUG && console.log(`[tools] executing ${name}`, args ? Object.keys(args) : []);
+      DEBUG &&
+        console.log(`[tools] executing ${name}`, args ? Object.keys(args) : []);
 
       // ----- Geocode weather location if needed -----
       if (
@@ -489,9 +490,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
 
             // Non-US locations: use Open-Meteo (free, global, no key)
             if (!isLikelyUS(lat, lon)) {
-              DEBUG && console.log(
-                `[tools] ${name}: non-US location (${lat},${lon}), using Open-Meteo`
-              );
+              DEBUG &&
+                console.log(
+                  `[tools] ${name}: non-US location (${lat},${lon}), using Open-Meteo`
+                );
               const omParams = new URLSearchParams({
                 latitude: String(lat),
                 longitude: String(lon),
@@ -506,10 +508,13 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
               );
               if (omRes.ok) {
                 const data = (await omRes.json()) as Record<string, unknown>;
-                const cw = data.current_weather as Record<string, unknown> | undefined;
-                DEBUG && console.log(
-                  `[tools] ${name} -> 200 (Open-Meteo) ${Date.now() - start}ms`
-                );
+                const cw = data.current_weather as
+                  | Record<string, unknown>
+                  | undefined;
+                DEBUG &&
+                  console.log(
+                    `[tools] ${name} -> 200 (Open-Meteo) ${Date.now() - start}ms`
+                  );
                 res.json({
                   result: {
                     location: geoData[0].display_name,
@@ -526,9 +531,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
                 return;
               }
               // Fall through to gateway on Open-Meteo failure
-              DEBUG && console.log(
-                `[tools] ${name}: Open-Meteo failed (${omRes.status}), trying gateway`
-              );
+              DEBUG &&
+                console.log(
+                  `[tools] ${name}: Open-Meteo failed (${omRes.status}), trying gateway`
+                );
             }
 
             // US locations: set coordinates for NWS via gateway
@@ -555,9 +561,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           String(args?.query || ""),
           args?.category as string | undefined
         );
-        DEBUG && console.log(
-          `[tools] ${name} -> ${result.count} results ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] ${name} -> ${result.count} results ${Date.now() - start}ms`
+          );
         res.json({ result });
         return;
       }
@@ -575,9 +582,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
             args?.params as Record<string, string> | undefined,
             args?.body as Record<string, unknown> | undefined
           );
-          DEBUG && console.log(
-            `[tools] ${name} -> ${result.status} ${Date.now() - start}ms`
-          );
+          DEBUG &&
+            console.log(
+              `[tools] ${name} -> ${result.status} ${Date.now() - start}ms`
+            );
           res.json({ result });
         } catch (err) {
           const msg = err instanceof Error ? err.message : "API call failed";
@@ -599,7 +607,9 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           return;
         }
         const count = Math.min(Number(args?.count) || 5, 10);
-        const searchUrl = new URL("https://api.search.brave.com/res/v1/web/search");
+        const searchUrl = new URL(
+          "https://api.search.brave.com/res/v1/web/search"
+        );
         searchUrl.searchParams.set("q", String(args?.query || ""));
         searchUrl.searchParams.set("count", String(count));
         const searchRes = await fetch(searchUrl.toString(), {
@@ -610,9 +620,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           signal: AbortSignal.timeout(10_000),
         });
         if (!searchRes.ok) {
-          DEBUG && console.log(
-            `[tools] web_search failed: Brave ${searchRes.status} ${Date.now() - start}ms`
-          );
+          DEBUG &&
+            console.log(
+              `[tools] web_search failed: Brave ${searchRes.status} ${Date.now() - start}ms`
+            );
           res.status(searchRes.status).json({
             error: `Search API returned ${searchRes.status}`,
           });
@@ -621,7 +632,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         const searchData = (await searchRes.json()) as Record<string, unknown>;
         const stripHtml = (s: unknown) =>
           typeof s === "string"
-            ? s.replace(/<[^>]*>/g, "").replace(/&[a-z]+;/gi, " ").trim()
+            ? s
+                .replace(/<[^>]*>/g, "")
+                .replace(/&[a-z]+;/gi, " ")
+                .trim()
             : "";
         const webResults = (
           (searchData.web as Record<string, unknown>)?.results as Array<
@@ -632,9 +646,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           url: r.url,
           description: stripHtml(r.description),
         }));
-        DEBUG && console.log(
-          `[tools] web_search -> ${webResults?.length ?? 0} results ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] web_search -> ${webResults?.length ?? 0} results ${Date.now() - start}ms`
+          );
         res.json({ result: { query: args?.query, results: webResults || [] } });
         return;
       }
@@ -647,19 +662,23 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           { signal: AbortSignal.timeout(10_000) }
         );
         if (!dictRes.ok) {
-          DEBUG && console.log(
-            `[tools] dictionary_lookup failed: ${dictRes.status} ${Date.now() - start}ms`
-          );
+          DEBUG &&
+            console.log(
+              `[tools] dictionary_lookup failed: ${dictRes.status} ${Date.now() - start}ms`
+            );
           res.json({
             result: `No dictionary entry found for "${args?.word}".`,
           });
           return;
         }
-        const entries = (await dictRes.json()) as Array<Record<string, unknown>>;
+        const entries = (await dictRes.json()) as Array<
+          Record<string, unknown>
+        >;
         const entry = entries[0];
-        DEBUG && console.log(
-          `[tools] dictionary_lookup -> found ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] dictionary_lookup -> found ${Date.now() - start}ms`
+          );
         res.json({ result: entry });
         return;
       }
@@ -668,23 +687,24 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
       if (name === "exchange_rate") {
         const from = String(args?.from || "USD").toUpperCase();
         const to = String(args?.to || "EUR").toUpperCase();
-        const fxRes = await fetch(
-          `https://open.er-api.com/v6/latest/${from}`,
-          { signal: AbortSignal.timeout(10_000) }
-        );
+        const fxRes = await fetch(`https://open.er-api.com/v6/latest/${from}`, {
+          signal: AbortSignal.timeout(10_000),
+        });
         if (!fxRes.ok) {
-          DEBUG && console.log(
-            `[tools] exchange_rate failed: ${fxRes.status} ${Date.now() - start}ms`
-          );
+          DEBUG &&
+            console.log(
+              `[tools] exchange_rate failed: ${fxRes.status} ${Date.now() - start}ms`
+            );
           res.json({ result: `Could not fetch exchange rate for ${from}.` });
           return;
         }
         const fxData = (await fxRes.json()) as Record<string, unknown>;
         const rates = fxData.rates as Record<string, number> | undefined;
         const rate = rates?.[to];
-        DEBUG && console.log(
-          `[tools] exchange_rate -> ${from}/${to}=${rate} ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] exchange_rate -> ${from}/${to}=${rate} ${Date.now() - start}ms`
+          );
         res.json({
           result: {
             from,
@@ -706,9 +726,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           signal: AbortSignal.timeout(10_000),
         });
         if (!yRes.ok) {
-          DEBUG && console.log(
-            `[tools] stock_quote failed: Yahoo ${yRes.status} ${Date.now() - start}ms`
-          );
+          DEBUG &&
+            console.log(
+              `[tools] stock_quote failed: Yahoo ${yRes.status} ${Date.now() - start}ms`
+            );
           res.json({ result: `Could not find stock data for "${symbol}".` });
           return;
         }
@@ -716,9 +737,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         const chart = yData.chart as Record<string, unknown> | undefined;
         const results = (chart?.result as Array<Record<string, unknown>>) || [];
         const meta = (results[0]?.meta as Record<string, unknown>) || {};
-        DEBUG && console.log(
-          `[tools] stock_quote -> ${symbol} $${meta.regularMarketPrice} ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] stock_quote -> ${symbol} $${meta.regularMarketPrice} ${Date.now() - start}ms`
+          );
         res.json({
           result: {
             symbol: meta.symbol,
@@ -760,9 +782,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
           { signal: AbortSignal.timeout(10_000) }
         );
         if (!cgRes.ok) {
-          DEBUG && console.log(
-            `[tools] crypto_price failed: CoinGecko ${cgRes.status} ${Date.now() - start}ms`
-          );
+          DEBUG &&
+            console.log(
+              `[tools] crypto_price failed: CoinGecko ${cgRes.status} ${Date.now() - start}ms`
+            );
           res.json({
             result: `Could not find crypto data for "${args?.coin}". Try the full name (e.g. "bitcoin" not "BTC").`,
           });
@@ -771,9 +794,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         const cgData = (await cgRes.json()) as Record<string, unknown>;
         const md = cgData.market_data as Record<string, unknown> | undefined;
         const price = (md?.current_price as Record<string, number>)?.usd;
-        DEBUG && console.log(
-          `[tools] crypto_price -> ${cgData.name} $${price} ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] crypto_price -> ${cgData.name} $${price} ${Date.now() - start}ms`
+          );
         res.json({
           result: {
             name: cgData.name,
@@ -811,9 +835,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
 
       if (!response.ok) {
         const text = await response.text().catch(() => "");
-        DEBUG && console.log(
-          `[tools] ${name} failed: gateway ${response.status} ${Date.now() - start}ms`
-        );
+        DEBUG &&
+          console.log(
+            `[tools] ${name} failed: gateway ${response.status} ${Date.now() - start}ms`
+          );
         res.status(response.status).json({
           error: `Gateway returned ${response.status}`,
           details: sanitizeErrorDetail(text),
@@ -827,9 +852,10 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Tool execution failed";
-      DEBUG && console.log(
-        `[tools] ${req.body?.name || "unknown"} error: ${message} ${Date.now() - start}ms`
-      );
+      DEBUG &&
+        console.log(
+          `[tools] ${req.body?.name || "unknown"} error: ${message} ${Date.now() - start}ms`
+        );
 
       if (message.includes("timeout") || message.includes("TimeoutError")) {
         res.status(504).json({ error: "Tool execution timed out" });

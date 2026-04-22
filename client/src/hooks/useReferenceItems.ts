@@ -159,7 +159,13 @@ export function useReferenceItems({
         const bPinned = pinnedIds.has(b.id) ? 0 : 1;
         return aPinned - bPinned;
       });
-  }, [messages, dismissedIds, pinnedIds, activeConversation?.id, activeConversation?.hexState?.nodes]);
+  }, [
+    messages,
+    dismissedIds,
+    pinnedIds,
+    activeConversation?.id,
+    activeConversation?.hexState?.nodes,
+  ]);
 
   // Auto-sync hex-pinned tiles into pinnedIds (so they flow to chat context)
   useEffect(() => {
@@ -176,7 +182,10 @@ export function useReferenceItems({
       hexPinnedIds.forEach(id => next.add(id));
       // Remove any hextile-* IDs that are no longer pinned
       Array.from(next).forEach(id => {
-        if (id.startsWith(`hextile-${activeConversation?.id}-`) && !hexPinnedIds.has(id)) {
+        if (
+          id.startsWith(`hextile-${activeConversation?.id}-`) &&
+          !hexPinnedIds.has(id)
+        ) {
           next.delete(id);
         }
       });

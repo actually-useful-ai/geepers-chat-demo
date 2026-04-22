@@ -18,18 +18,18 @@ export function selectModel(
   discoveredModels: DiscoveredModel[],
   currentModel: string
 ): { model: string; reason: string } | null {
-  const running = discoveredModels.filter((m) => m.isRunning);
+  const running = discoveredModels.filter(m => m.isRunning);
   if (running.length === 0) return null;
 
   if (context.hasImages) {
     const visionModel = running.find(
-      (m) => m.capabilities.includes("vision") && m.name !== currentModel
+      m => m.capabilities.includes("vision") && m.name !== currentModel
     );
     if (visionModel) {
       return { model: visionModel.name, reason: "vision" };
     }
     // Current model might support vision too — check
-    const current = running.find((m) => m.name === currentModel);
+    const current = running.find(m => m.name === currentModel);
     if (current?.capabilities.includes("vision")) return null;
     // No vision model available — proceed with current
     return null;
@@ -37,8 +37,7 @@ export function selectModel(
 
   if (context.isResearch) {
     const reasoningModel = running.find(
-      (m) =>
-        m.capabilities.includes("reasoning") && m.name !== currentModel
+      m => m.capabilities.includes("reasoning") && m.name !== currentModel
     );
     if (reasoningModel) {
       return { model: reasoningModel.name, reason: "reasoning" };
@@ -57,5 +56,5 @@ export function isResearchQuery(content: string): boolean {
     /\bexplain\b.*\bin.detail\b/i,
     /\bdeep[\s-]dive\b/i,
   ];
-  return patterns.some((p) => p.test(content));
+  return patterns.some(p => p.test(content));
 }

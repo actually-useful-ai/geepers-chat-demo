@@ -56,7 +56,9 @@ function buildBoardContext(
   if (neighbors.length > 0) {
     lines.push("Adjacent tiles (build on these):");
     for (const { node } of neighbors) {
-      lines.push(`- [${node.type}] ${node.text}${node.description ? `: ${node.description.slice(0, 80)}` : ""}`);
+      lines.push(
+        `- [${node.type}] ${node.text}${node.description ? `: ${node.description.slice(0, 80)}` : ""}`
+      );
     }
   }
   if (weighted.length > 0) {
@@ -65,7 +67,9 @@ function buildBoardContext(
       const tags: string[] = [];
       if (node.isKeyTheme) tags.push("starred");
       if (node.pinned) tags.push("pinned");
-      lines.push(`- [${node.type}] ${node.text}${tags.length ? ` (${tags.join(", ")})` : ""}`);
+      lines.push(
+        `- [${node.type}] ${node.text}${tags.length ? ` (${tags.join(", ")})` : ""}`
+      );
     }
   }
   return lines.join("\n");
@@ -90,7 +94,7 @@ export function useBrainstormGeneration() {
       if (isExpanding) return null;
 
       // Smart expansion: count open neighbor slots first
-      const openDirections: typeof DIRECTIONS[number][] = [];
+      const openDirections: (typeof DIRECTIONS)[number][] = [];
       for (const dir of DIRECTIONS) {
         const q = node.q + dir.q;
         const r = node.r + dir.r;
@@ -125,7 +129,9 @@ export function useBrainstormGeneration() {
             }
           }
           if (ringNeighbors.length > 0) {
-            positionLines.push(`POSITION ${idx + 1} sits next to: ${ringNeighbors.join(", ")}`);
+            positionLines.push(
+              `POSITION ${idx + 1} sits next to: ${ringNeighbors.join(", ")}`
+            );
           }
         });
         if (positionLines.length > 0) {
@@ -159,7 +165,11 @@ export function useBrainstormGeneration() {
         const newNodes: Record<string, BrainstormNode> = {};
 
         // Place each branch at the corresponding open direction (by index)
-        for (let i = 0; i < Math.min(data.branches.length, openDirections.length); i++) {
+        for (
+          let i = 0;
+          i < Math.min(data.branches.length, openDirections.length);
+          i++
+        ) {
           const dir = openDirections[i];
           const q = node.q + dir.q;
           const r = node.r + dir.r;
@@ -211,7 +221,11 @@ export function useBrainstormGeneration() {
 
         const data = (await res.json()) as {
           root: { title: string; type?: string; description?: string };
-          branches: Array<{ title: string; type?: string; description?: string }>;
+          branches: Array<{
+            title: string;
+            type?: string;
+            description?: string;
+          }>;
         };
 
         const nodes: Record<string, BrainstormNode> = {};
@@ -288,25 +302,38 @@ export function useBrainstormGeneration() {
       const starred = nodeList.filter(n => n.isKeyTheme && n.type !== "root");
       const pinned = nodeList.filter(n => n.pinned && !n.isKeyTheme);
       const lines: string[] = [];
-      if (root) lines.push(`**Central Theme**: ${root.text}${root.description ? " \u2014 " + root.description : ""}`);
+      if (root)
+        lines.push(
+          `**Central Theme**: ${root.text}${root.description ? " \u2014 " + root.description : ""}`
+        );
       if (starred.length > 0) {
         lines.push("\n**Key Themes**:");
-        starred.forEach(n => lines.push(`- ${n.text}${n.description ? ": " + n.description : ""}`));
+        starred.forEach(n =>
+          lines.push(`- ${n.text}${n.description ? ": " + n.description : ""}`)
+        );
       }
       if (pinned.length > 0) {
         lines.push("\n**Pinned Items**:");
-        pinned.forEach(n => lines.push(`- ${n.text}${n.description ? ": " + n.description : ""}`));
+        pinned.forEach(n =>
+          lines.push(`- ${n.text}${n.description ? ": " + n.description : ""}`)
+        );
       }
       const clusters = new Map<string, BrainstormNode[]>();
-      nodeList.filter(n => n.type !== "root" && !n.isKeyTheme && !n.pinned).forEach(n => {
-        const cid = n.clusterId || "other";
-        if (!clusters.has(cid)) clusters.set(cid, []);
-        clusters.get(cid)!.push(n);
-      });
+      nodeList
+        .filter(n => n.type !== "root" && !n.isKeyTheme && !n.pinned)
+        .forEach(n => {
+          const cid = n.clusterId || "other";
+          if (!clusters.has(cid)) clusters.set(cid, []);
+          clusters.get(cid)!.push(n);
+        });
       if (clusters.size > 0) {
         lines.push("\n**All Topics**:");
         clusters.forEach(items => {
-          items.forEach(n => lines.push(`- [${n.type}] ${n.text}${n.description ? ": " + n.description : ""}`));
+          items.forEach(n =>
+            lines.push(
+              `- [${n.type}] ${n.text}${n.description ? ": " + n.description : ""}`
+            )
+          );
         });
       }
       return lines.join("\n");
@@ -323,7 +350,9 @@ export function useBrainstormGeneration() {
       try {
         const parentKey = node.parentId;
         const parent = parentKey ? allNodes[parentKey] : null;
-        const parentText = parent ? (parent.description || parent.text) : node.text;
+        const parentText = parent
+          ? parent.description || parent.text
+          : node.text;
         const parentType = parent?.type;
 
         // Use the parent's position for context, then tell LLM to avoid current text
@@ -360,5 +389,14 @@ export function useBrainstormGeneration() {
     []
   );
 
-  return { expandTile, isExpanding, error, cancelExpansion, convertChat, reflect, summarizeNodes, regenerateTile };
+  return {
+    expandTile,
+    isExpanding,
+    error,
+    cancelExpansion,
+    convertChat,
+    reflect,
+    summarizeNodes,
+    regenerateTile,
+  };
 }

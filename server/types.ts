@@ -74,7 +74,9 @@ export interface DiscoveredModel {
 }
 
 /** Coerce and validate app config values after parsing JSON. */
-export function coerceAppConfig(raw: Record<string, unknown>): GeepersAppConfig {
+export function coerceAppConfig(
+  raw: Record<string, unknown>
+): GeepersAppConfig {
   return {
     temperature: Math.min(2, Math.max(0, Number(raw.temperature) || 0.85)),
     topP: Math.min(1, Math.max(0, Number(raw.topP) || 0.9)),

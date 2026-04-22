@@ -33,8 +33,8 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
     const locData = data.location;
     const locStr =
       typeof locData === "object" && locData
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ? [(locData as any).city, (locData as any).state]
+        ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          [(locData as any).city, (locData as any).state]
             .filter(Boolean)
             .join(", ")
         : typeof locData === "string"
@@ -51,8 +51,7 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
     const summary =
       `${locStr}${locStr ? ": " : ""}${temp != null ? `${temp}°` : ""} ${desc || ""}`.trim() ||
       "Weather data retrieved";
-    if (temp != null)
-      details.push({ label: "Temperature", value: `${temp}°` });
+    if (temp != null) details.push({ label: "Temperature", value: `${temp}°` });
     if (desc) details.push({ label: "Conditions", value: String(desc) });
     if (wind != null) details.push({ label: "Wind", value: String(wind) });
     if (humidity != null)
@@ -158,7 +157,9 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
   // Books (gateway-wrapped format)
   if (data.books && Array.isArray(data.books)) {
     for (const b of data.books.slice(0, 3)) {
-      const authors = Array.isArray(b.author) ? b.author.join(", ") : b.author || "Unknown author";
+      const authors = Array.isArray(b.author)
+        ? b.author.join(", ")
+        : b.author || "Unknown author";
       details.push({
         label: b.title || "Book",
         value: `${authors}${b.first_publish_year ? ` (${b.first_publish_year})` : ""}`,
@@ -174,14 +175,26 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
   if (data.price_usd != null && data.symbol) {
     const price = Number(data.price_usd);
     const change = data.change_24h_pct;
-    const fmt = price >= 1 ? price.toLocaleString("en-US", { maximumFractionDigits: 2 }) : price.toString();
+    const fmt =
+      price >= 1
+        ? price.toLocaleString("en-US", { maximumFractionDigits: 2 })
+        : price.toString();
     details.push({ label: "Price", value: `$${fmt}` });
     if (change != null)
-      details.push({ label: "24h Change", value: `${change > 0 ? "+" : ""}${Number(change).toFixed(1)}%` });
+      details.push({
+        label: "24h Change",
+        value: `${change > 0 ? "+" : ""}${Number(change).toFixed(1)}%`,
+      });
     if (data.market_cap_usd)
-      details.push({ label: "Market Cap", value: `$${(Number(data.market_cap_usd) / 1e9).toFixed(1)}B` });
+      details.push({
+        label: "Market Cap",
+        value: `$${(Number(data.market_cap_usd) / 1e9).toFixed(1)}B`,
+      });
     if (data.total_volume_usd)
-      details.push({ label: "Volume", value: `$${(Number(data.total_volume_usd) / 1e9).toFixed(1)}B` });
+      details.push({
+        label: "Volume",
+        value: `$${(Number(data.total_volume_usd) / 1e9).toFixed(1)}B`,
+      });
     return {
       summary: `${data.name || data.symbol}: $${fmt}${change != null ? ` (${change > 0 ? "+" : ""}${Number(change).toFixed(1)}%)` : ""}`,
       details,
@@ -193,13 +206,26 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
     const firstMeaning = data.meanings[0];
     const firstDef = firstMeaning?.definitions?.[0]?.definition || "";
     const phonetic = data.phonetic || data.phonetics?.[0]?.text || "";
-    details.push({ label: "Part of speech", value: firstMeaning?.partOfSpeech || "unknown" });
+    details.push({
+      label: "Part of speech",
+      value: firstMeaning?.partOfSpeech || "unknown",
+    });
     for (const def of firstMeaning?.definitions?.slice(0, 2) || []) {
-      details.push({ label: "Definition", value: def.definition?.slice(0, 120) || "" });
-      if (def.example) details.push({ label: "Example", value: `"${def.example.slice(0, 100)}"` });
+      details.push({
+        label: "Definition",
+        value: def.definition?.slice(0, 120) || "",
+      });
+      if (def.example)
+        details.push({
+          label: "Example",
+          value: `"${def.example.slice(0, 100)}"`,
+        });
     }
     if (firstMeaning?.synonyms?.length) {
-      details.push({ label: "Synonyms", value: firstMeaning.synonyms.slice(0, 5).join(", ") });
+      details.push({
+        label: "Synonyms",
+        value: firstMeaning.synonyms.slice(0, 5).join(", "),
+      });
     }
     return {
       summary: `${data.word}${phonetic ? ` ${phonetic}` : ""} — ${firstDef.slice(0, 80)}`,
@@ -209,9 +235,15 @@ function formatParsedResult(toolName: string, data: any): FormattedResult {
 
   // Exchange rate
   if (data.from && data.to && data.rate != null) {
-    details.push({ label: "Rate", value: `1 ${data.from} = ${Number(data.rate).toFixed(4)} ${data.to}` });
+    details.push({
+      label: "Rate",
+      value: `1 ${data.from} = ${Number(data.rate).toFixed(4)} ${data.to}`,
+    });
     if (data.time_last_update_utc) {
-      details.push({ label: "Updated", value: String(data.time_last_update_utc).slice(0, 25) });
+      details.push({
+        label: "Updated",
+        value: String(data.time_last_update_utc).slice(0, 25),
+      });
     }
     return {
       summary: `1 ${data.from} = ${Number(data.rate).toFixed(4)} ${data.to}`,

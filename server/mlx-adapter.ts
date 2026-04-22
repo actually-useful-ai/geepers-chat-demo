@@ -42,7 +42,9 @@ export function openAIResponseToOllama(
     message: {
       role: message?.role || "assistant",
       content: message?.content || "",
-      ...(message?.tool_calls ? { tool_calls: translateToolCalls(message.tool_calls as unknown[]) } : {}),
+      ...(message?.tool_calls
+        ? { tool_calls: translateToolCalls(message.tool_calls as unknown[]) }
+        : {}),
     },
     done: true,
     ...(usage
@@ -118,14 +120,22 @@ export async function streamOpenAIToOllama(
         try {
           const json = JSON.parse(trimmed.slice(6));
           const choices = json.choices as Array<Record<string, unknown>>;
-          const delta = choices?.[0]?.delta as Record<string, unknown> | undefined;
+          const delta = choices?.[0]?.delta as
+            | Record<string, unknown>
+            | undefined;
           const finishReason = choices?.[0]?.finish_reason;
 
           if (!delta) continue;
 
           // Buffer tool call fragments
-          const rawToolCalls = delta.tool_calls as Array<Record<string, unknown>> | undefined;
-          if (rawToolCalls && rawToolCalls.length > 0 && rawToolCalls[0].function) {
+          const rawToolCalls = delta.tool_calls as
+            | Array<Record<string, unknown>>
+            | undefined;
+          if (
+            rawToolCalls &&
+            rawToolCalls.length > 0 &&
+            rawToolCalls[0].function
+          ) {
             for (const tc of rawToolCalls) {
               const idx = (tc.index as number) ?? 0;
               const fn = tc.function as Record<string, string> | undefined;
@@ -199,11 +209,11 @@ export async function streamOpenAIToOllama(
 // Model list translation: OpenAI → Ollama
 // ---------------------------------------------------------------------------
 
-export function openAIModelsToOllama(
-  data: { data: Array<{ id: string; [k: string]: unknown }> }
-): { models: Array<Record<string, unknown>> } {
+export function openAIModelsToOllama(data: {
+  data: Array<{ id: string; [k: string]: unknown }>;
+}): { models: Array<Record<string, unknown>> } {
   return {
-    models: data.data.map((m) => ({
+    models: data.data.map(m => ({
       name: m.id,
       model: m.id,
       modified_at: new Date().toISOString(),
@@ -227,7 +237,7 @@ export function openAIModelsToOllama(
 function translateToolCalls(
   toolCalls: unknown[]
 ): Array<{ function: { name: string; arguments: Record<string, unknown> } }> {
-  return (toolCalls as Array<Record<string, unknown>>).map((tc) => {
+  return (toolCalls as Array<Record<string, unknown>>).map(tc => {
     const fn = tc.function as Record<string, unknown>;
     let args: Record<string, unknown> = {};
     if (typeof fn.arguments === "string") {
@@ -251,7 +261,7 @@ function translateToolCalls(
 function flushToolCallBuffers(
   buffers: Map<number, { id: string; name: string; args: string }>
 ): Array<{ function: { name: string; arguments: Record<string, unknown> } }> {
-  const result = Array.from(buffers.values()).map((buf) => {
+  const result = Array.from(buffers.values()).map(buf => {
     let args: Record<string, unknown> = {};
     try {
       args = JSON.parse(buf.args);

@@ -41,7 +41,8 @@ export class OllamaClient {
     if (settings.apiKey !== undefined) this.apiKey = settings.apiKey;
     if (settings.connectionMode) this.connectionMode = settings.connectionMode;
     if (settings.backend) this.backend = settings.backend;
-    if (settings.backendUrl) this.backendUrl = settings.backendUrl.replace(/\/$/, "");
+    if (settings.backendUrl)
+      this.backendUrl = settings.backendUrl.replace(/\/$/, "");
   }
 
   setBaseUrl(url: string) {
@@ -154,9 +155,7 @@ export class OllamaClient {
         .json()
         .catch(() => ({ error: `HTTP ${res.status}` }));
       const detail = data.details ? `: ${data.details}` : "";
-      throw new Error(
-        (data.error || `Ollama error (${res.status})`) + detail
-      );
+      throw new Error((data.error || `Ollama error (${res.status})`) + detail);
     }
 
     const reader = res.body?.getReader();
@@ -215,9 +214,7 @@ export class OllamaClient {
         .json()
         .catch(() => ({ error: `HTTP ${res.status}` }));
       const detail = data.details ? `: ${data.details}` : "";
-      throw new Error(
-        (data.error || `Ollama error (${res.status})`) + detail
-      );
+      throw new Error((data.error || `Ollama error (${res.status})`) + detail);
     }
 
     return res.json();

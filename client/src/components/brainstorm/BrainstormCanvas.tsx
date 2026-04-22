@@ -94,8 +94,13 @@ export default function BrainstormCanvas({
   // Connection lines (parent → child) with depth-aware styling
   const connections = useMemo(() => {
     const lines: Array<{
-      x1: number; y1: number; x2: number; y2: number;
-      color: string; depth: number; isKeyTheme: boolean;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      color: string;
+      depth: number;
+      isKeyTheme: boolean;
     }> = [];
     for (const { node } of nodeEntries) {
       if (!node.parentId) continue;
@@ -106,7 +111,10 @@ export default function BrainstormCanvas({
       const colorIdx =
         (node.clusterId?.charCodeAt(0) ?? 0) % CLUSTER_COLORS.length;
       lines.push({
-        x1: from.x, y1: from.y, x2: to.x, y2: to.y,
+        x1: from.x,
+        y1: from.y,
+        x2: to.x,
+        y2: to.y,
         color: node.isKeyTheme ? "#fbbf24" : CLUSTER_COLORS[colorIdx],
         depth: node.depth,
         isKeyTheme: !!node.isKeyTheme,
@@ -125,7 +133,9 @@ export default function BrainstormCanvas({
     }
     const map: Record<string, number> = {};
     for (const children of Object.values(parentGroups)) {
-      children.forEach((k, i) => { map[k] = i; });
+      children.forEach((k, i) => {
+        map[k] = i;
+      });
     }
     return map;
   }, [nodeEntries]);
@@ -135,7 +145,12 @@ export default function BrainstormCanvas({
 
   return (
     <div
-      ref={(el) => { (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = el; attachWheel(el); }}
+      ref={el => {
+        (
+          containerRef as React.MutableRefObject<HTMLDivElement | null>
+        ).current = el;
+        attachWheel(el);
+      }}
       data-canvas
       className="relative flex-1 overflow-hidden bg-background cursor-grab active:cursor-grabbing touch-none"
       onPointerDown={onPointerDown}

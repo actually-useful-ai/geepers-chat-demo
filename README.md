@@ -71,14 +71,14 @@ The server runs on port 3461 by default.
 
 These override values in `geepers.config.json`:
 
-| Variable | Overrides |
-|----------|-----------|
-| `OLLAMA_URL` | `ollama.url` |
-| `OLLAMA_MODEL` | `ollama.model` |
-| `OLLAMA_KEY_ID` | `ollama.keyId` |
+| Variable            | Overrides          |
+| ------------------- | ------------------ |
+| `OLLAMA_URL`        | `ollama.url`       |
+| `OLLAMA_MODEL`      | `ollama.model`     |
+| `OLLAMA_KEY_ID`     | `ollama.keyId`     |
 | `OLLAMA_KEY_SECRET` | `ollama.keySecret` |
-| `GATEWAY_URL` | `api.gatewayUrl` |
-| `GATEWAY_KEY` | `api.gatewayKey` |
+| `GATEWAY_URL`       | `api.gatewayUrl`   |
+| `GATEWAY_KEY`       | `api.gatewayKey`   |
 
 ## Architecture
 
@@ -91,31 +91,31 @@ Browser → Express (port 3461) → Ollama Cloud (chat/stream)
 
 ### Server modules
 
-| Module | Route | Purpose |
-|--------|-------|---------|
-| `ollama-proxy.ts` | `/api/ollama/*` | Proxies chat, tags, models to Ollama |
-| `tools-proxy.ts` | `/api/tools/*` | Tool schemas + execution relay |
-| `catalog-routes.ts` | `/api/catalog/*` | API catalog search + generic HTTP proxy |
-| `brainstorm-proxy.ts` | `/api/brainstorm/*` | Hex grid tile generation via LLM |
-| `enrich.ts` | `/api/enrich`, `/api/presets` | Tool result enrichment + dynamic presets |
-| `model-discovery.ts` | `/api/models/*` | Multi-backend model discovery |
+| Module                | Route                         | Purpose                                  |
+| --------------------- | ----------------------------- | ---------------------------------------- |
+| `ollama-proxy.ts`     | `/api/ollama/*`               | Proxies chat, tags, models to Ollama     |
+| `tools-proxy.ts`      | `/api/tools/*`                | Tool schemas + execution relay           |
+| `catalog-routes.ts`   | `/api/catalog/*`              | API catalog search + generic HTTP proxy  |
+| `brainstorm-proxy.ts` | `/api/brainstorm/*`           | Hex grid tile generation via LLM         |
+| `enrich.ts`           | `/api/enrich`, `/api/presets` | Tool result enrichment + dynamic presets |
+| `model-discovery.ts`  | `/api/models/*`               | Multi-backend model discovery            |
 
 ### Client architecture
 
-| File | Purpose |
-|------|---------|
-| `contexts/ChatContext.tsx` | State management, recursive tool chain, streaming, cluster/plan actions |
-| `lib/ollama-client.ts` | SSE streaming client for Ollama |
-| `lib/tool-service.ts` | Builtin tools + remote tool execution |
-| `lib/tool-meta.ts` | Tool icons, colors, labels |
-| `lib/topic-clustering.ts` | Groups reference items into topic clusters |
-| `lib/dynamic-presets.ts` | Context-aware suggestion generation |
-| `components/tool-renderers/` | Shared visual renderers for structured data (weather, stocks, etc.) |
-| `components/tool-renderers/ToolCard.tsx` | Unified tool card with full/compact adaptive modes |
-| `components/ChatMessage.tsx` | Message rendering with adaptive tool dedup |
-| `components/ReferencePanel.tsx` | Magic panel with topic clusters and pinning |
-| `components/PlansCluster.tsx` | Plan items with add/edit/pin/complete |
-| `components/ui/BottomSheet.tsx` | Mobile draggable bottom sheet (framer-motion) |
+| File                                     | Purpose                                                                 |
+| ---------------------------------------- | ----------------------------------------------------------------------- |
+| `contexts/ChatContext.tsx`               | State management, recursive tool chain, streaming, cluster/plan actions |
+| `lib/ollama-client.ts`                   | SSE streaming client for Ollama                                         |
+| `lib/tool-service.ts`                    | Builtin tools + remote tool execution                                   |
+| `lib/tool-meta.ts`                       | Tool icons, colors, labels                                              |
+| `lib/topic-clustering.ts`                | Groups reference items into topic clusters                              |
+| `lib/dynamic-presets.ts`                 | Context-aware suggestion generation                                     |
+| `components/tool-renderers/`             | Shared visual renderers for structured data (weather, stocks, etc.)     |
+| `components/tool-renderers/ToolCard.tsx` | Unified tool card with full/compact adaptive modes                      |
+| `components/ChatMessage.tsx`             | Message rendering with adaptive tool dedup                              |
+| `components/ReferencePanel.tsx`          | Magic panel with topic clusters and pinning                             |
+| `components/PlansCluster.tsx`            | Plan items with add/edit/pin/complete                                   |
+| `components/ui/BottomSheet.tsx`          | Mobile draggable bottom sheet (framer-motion)                           |
 
 ## Available tools
 
@@ -148,11 +148,11 @@ npm install @geepers/chat
 ```
 
 ```javascript
-import { ChatUI } from '@geepers/chat';
-const chat = new ChatUI('#app', {
-  gateway: 'https://api.dr.eamer.dev/v1',
-  apiKey: 'sk_...',
-  provider: 'anthropic',
+import { ChatUI } from "@geepers/chat";
+const chat = new ChatUI("#app", {
+  gateway: "https://api.dr.eamer.dev/v1",
+  apiKey: "sk_...",
+  provider: "anthropic",
 });
 ```
 
@@ -184,6 +184,7 @@ pnpm run ci       # check + lint combined
 ```
 
 Manual testing:
+
 1. Send a chat message, confirm streaming response
 2. Ask about weather in a city, confirm tool call + synthesis
 3. Switch to Research mode, ask a question, confirm streaming synthesis

@@ -54,10 +54,14 @@ const BACKENDS: { value: BackendType; icon: string }[] = [
 function formatSize(bytes: number): string {
   if (bytes === 0) return "";
   const gb = bytes / (1024 * 1024 * 1024);
-  return gb >= 1 ? `${gb.toFixed(1)}GB` : `${(bytes / (1024 * 1024)).toFixed(0)}MB`;
+  return gb >= 1
+    ? `${gb.toFixed(1)}GB`
+    : `${(bytes / (1024 * 1024)).toFixed(0)}MB`;
 }
 
-function groupModelsBySource(models: DiscoveredModel[]): Record<string, DiscoveredModel[]> {
+function groupModelsBySource(
+  models: DiscoveredModel[]
+): Record<string, DiscoveredModel[]> {
   const groups: Record<string, DiscoveredModel[]> = {};
   for (const m of models) {
     (groups[m.source] ??= []).push(m);
@@ -67,21 +71,31 @@ function groupModelsBySource(models: DiscoveredModel[]): Record<string, Discover
 
 function sourceLabel(source: string): string {
   switch (source) {
-    case "ollama": return "Ollama";
-    case "mlx-server": return "MLX-LM (running)";
-    case "hf-cache": return "Downloaded (HF Cache)";
-    case "lmstudio": return "LM Studio";
-    default: return source;
+    case "ollama":
+      return "Ollama";
+    case "mlx-server":
+      return "MLX-LM (running)";
+    case "hf-cache":
+      return "Downloaded (HF Cache)";
+    case "lmstudio":
+      return "LM Studio";
+    default:
+      return source;
   }
 }
 
 function capColor(cap: string): string {
   switch (cap) {
-    case "vision": return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
-    case "tools": return "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300";
-    case "reasoning": return "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300";
-    case "fast": return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
-    default: return "bg-gray-100 text-gray-600";
+    case "vision":
+      return "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300";
+    case "tools":
+      return "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300";
+    case "reasoning":
+      return "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300";
+    case "fast":
+      return "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
+    default:
+      return "bg-gray-100 text-gray-600";
   }
 }
 
@@ -140,11 +154,13 @@ export default function SettingsPanel() {
     return () => clearTimeout(t);
   }, [settings.backend, settings.backendUrl]);
 
-  const modelNames = models.map((m) => m.name);
+  const modelNames = models.map(m => m.name);
 
   // Filter small/fast models for background tasks (< 10GB or tagged "fast")
   const smallModels = discoveredModels.filter(
-    (m) => m.capabilities.includes("fast") || (m.sizeBytes > 0 && m.sizeBytes < 10 * 1024 * 1024 * 1024)
+    m =>
+      m.capabilities.includes("fast") ||
+      (m.sizeBytes > 0 && m.sizeBytes < 10 * 1024 * 1024 * 1024)
   );
 
   return (
@@ -160,7 +176,9 @@ export default function SettingsPanel() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => dispatch({ type: "SET_SETTINGS_OPEN", payload: false })}
+          onClick={() =>
+            dispatch({ type: "SET_SETTINGS_OPEN", payload: false })
+          }
           className="h-8 w-8 p-0 rounded-full"
         >
           <X className="w-4 h-4" />
@@ -169,7 +187,6 @@ export default function SettingsPanel() {
 
       <ScrollArea className="flex-1">
         <div className="p-4 space-y-5">
-
           {/* Backend Selection */}
           <section>
             <div className="flex items-center gap-2 mb-3">
@@ -187,7 +204,7 @@ export default function SettingsPanel() {
             </div>
 
             <div className="space-y-2">
-              {BACKENDS.map((b) => {
+              {BACKENDS.map(b => {
                 const info = BACKEND_DEFAULTS[b.value];
                 const selected = settings.backend === b.value;
                 return (
@@ -202,12 +219,18 @@ export default function SettingsPanel() {
                   >
                     <span className="text-lg w-6 text-center">{b.icon}</span>
                     <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-semibold ${selected ? "text-primary" : ""}`}>
+                      <p
+                        className={`text-sm font-semibold ${selected ? "text-primary" : ""}`}
+                      >
                         {info.label}
                       </p>
-                      <p className="text-xs text-muted-foreground/60">{info.description}</p>
+                      <p className="text-xs text-muted-foreground/60">
+                        {info.description}
+                      </p>
                     </div>
-                    {selected && <div className="w-2 h-2 rounded-full bg-primary shrink-0" />}
+                    {selected && (
+                      <div className="w-2 h-2 rounded-full bg-primary shrink-0" />
+                    )}
                   </button>
                 );
               })}
@@ -215,10 +238,12 @@ export default function SettingsPanel() {
 
             {/* Server URL */}
             <div className="mt-3">
-              <Label className="text-xs text-muted-foreground mb-1 block">Server URL</Label>
+              <Label className="text-xs text-muted-foreground mb-1 block">
+                Server URL
+              </Label>
               <Input
                 value={settings.backendUrl}
-                onChange={(e) => {
+                onChange={e => {
                   updateSetting("backendUrl", e.target.value);
                   updateSetting("ollamaUrl", e.target.value);
                 }}
@@ -234,7 +259,9 @@ export default function SettingsPanel() {
               disabled={testing}
               className="w-full gap-2 mt-2"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${testing ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${testing ? "animate-spin" : ""}`}
+              />
               {testing ? "Testing..." : "Test Connection"}
             </Button>
           </section>
@@ -255,62 +282,72 @@ export default function SettingsPanel() {
 
             {discoveredModels.length > 0 ? (
               <div className="space-y-1.5 max-h-64 overflow-y-auto">
-                {Object.entries(groupModelsBySource(discoveredModels)).map(([source, models]) => (
-                  <div key={source}>
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-semibold mb-1 mt-2">
-                      {sourceLabel(source)}
-                    </p>
-                    {models.map((m) => {
-                      const selected = settings.defaultModel === m.name;
-                      return (
-                        <button
-                          key={m.id}
-                          onClick={() => handleDiscoveredModelSelect(m)}
-                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left transition-all text-sm ${
-                            selected
-                              ? "bg-primary/10 border border-primary/30"
-                              : "hover:bg-accent/30 border border-transparent"
-                          }`}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className={`text-xs font-medium truncate ${selected ? "text-primary" : ""}`}>
-                              {m.name.replace(/^(mlx-community|unsloth)\//, "")}
-                            </p>
-                            <div className="flex items-center gap-1 mt-0.5">
-                              {m.sizeBytes > 0 && (
-                                <span className="text-[10px] text-muted-foreground/50">
-                                  {formatSize(m.sizeBytes)}
-                                </span>
-                              )}
-                              {m.capabilities.map((cap) => (
-                                <span
-                                  key={cap}
-                                  className={`text-[9px] px-1 py-0 rounded ${capColor(cap)}`}
-                                >
-                                  {cap}
-                                </span>
-                              ))}
+                {Object.entries(groupModelsBySource(discoveredModels)).map(
+                  ([source, models]) => (
+                    <div key={source}>
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-semibold mb-1 mt-2">
+                        {sourceLabel(source)}
+                      </p>
+                      {models.map(m => {
+                        const selected = settings.defaultModel === m.name;
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => handleDiscoveredModelSelect(m)}
+                            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left transition-all text-sm ${
+                              selected
+                                ? "bg-primary/10 border border-primary/30"
+                                : "hover:bg-accent/30 border border-transparent"
+                            }`}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p
+                                className={`text-xs font-medium truncate ${selected ? "text-primary" : ""}`}
+                              >
+                                {m.name.replace(
+                                  /^(mlx-community|unsloth)\//,
+                                  ""
+                                )}
+                              </p>
+                              <div className="flex items-center gap-1 mt-0.5">
+                                {m.sizeBytes > 0 && (
+                                  <span className="text-[10px] text-muted-foreground/50">
+                                    {formatSize(m.sizeBytes)}
+                                  </span>
+                                )}
+                                {m.capabilities.map(cap => (
+                                  <span
+                                    key={cap}
+                                    className={`text-[9px] px-1 py-0 rounded ${capColor(cap)}`}
+                                  >
+                                    {cap}
+                                  </span>
+                                ))}
+                              </div>
                             </div>
-                          </div>
-                          {m.isRunning && (
-                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0" title="Running" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+                            {m.isRunning && (
+                              <span
+                                className="w-1.5 h-1.5 rounded-full bg-green-500 shrink-0"
+                                title="Running"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
               </div>
             ) : modelNames.length > 0 ? (
               <Select
                 value={settings.defaultModel}
-                onValueChange={(v) => updateSetting("defaultModel", v)}
+                onValueChange={v => updateSetting("defaultModel", v)}
               >
                 <SelectTrigger className="text-sm">
                   <SelectValue placeholder="Select a model" />
                 </SelectTrigger>
                 <SelectContent>
-                  {modelNames.map((name) => (
+                  {modelNames.map(name => (
                     <SelectItem key={name} value={name} className="text-sm">
                       {name}
                     </SelectItem>
@@ -320,7 +357,7 @@ export default function SettingsPanel() {
             ) : (
               <Input
                 value={settings.defaultModel}
-                onChange={(e) => updateSetting("defaultModel", e.target.value)}
+                onChange={e => updateSetting("defaultModel", e.target.value)}
                 placeholder="Model name..."
                 className="text-sm"
               />
@@ -339,7 +376,9 @@ export default function SettingsPanel() {
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <Label className="text-sm text-muted-foreground">Temperature</Label>
+                  <Label className="text-sm text-muted-foreground">
+                    Temperature
+                  </Label>
                   <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">
                     {settings.temperature.toFixed(1)}
                   </span>
@@ -359,7 +398,9 @@ export default function SettingsPanel() {
 
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <Label className="text-sm text-muted-foreground">Max Tokens</Label>
+                  <Label className="text-sm text-muted-foreground">
+                    Max Tokens
+                  </Label>
                   <span className="text-xs font-mono text-muted-foreground bg-muted px-2 py-0.5 rounded">
                     {settings.maxTokens}
                   </span>
@@ -398,7 +439,7 @@ export default function SettingsPanel() {
                 </div>
                 <Switch
                   checked={settings.enableTools}
-                  onCheckedChange={(v) => updateSetting("enableTools", v)}
+                  onCheckedChange={v => updateSetting("enableTools", v)}
                 />
               </div>
 
@@ -411,20 +452,22 @@ export default function SettingsPanel() {
                 </div>
                 <Switch
                   checked={settings.enableThinking}
-                  onCheckedChange={(v) => updateSetting("enableThinking", v)}
+                  onCheckedChange={v => updateSetting("enableThinking", v)}
                 />
               </div>
 
               <div className="flex items-center justify-between">
                 <div>
-                  <Label className="text-sm font-medium">Stream Responses</Label>
+                  <Label className="text-sm font-medium">
+                    Stream Responses
+                  </Label>
                   <p className="text-xs text-muted-foreground/60">
                     See words as they're generated
                   </p>
                 </div>
                 <Switch
                   checked={settings.streamResponses}
-                  onCheckedChange={(v) => updateSetting("streamResponses", v)}
+                  onCheckedChange={v => updateSetting("streamResponses", v)}
                 />
               </div>
 
@@ -437,7 +480,7 @@ export default function SettingsPanel() {
                 </div>
                 <Switch
                   checked={settings.enableSmartRouting}
-                  onCheckedChange={(v) => updateSetting("enableSmartRouting", v)}
+                  onCheckedChange={v => updateSetting("enableSmartRouting", v)}
                 />
               </div>
             </div>
@@ -457,12 +500,16 @@ export default function SettingsPanel() {
             {smallModels.length > 0 ? (
               <Select
                 value={settings.backgroundModel}
-                onValueChange={(v) => {
-                  const m = discoveredModels.find((dm) => dm.name === v);
+                onValueChange={v => {
+                  const m = discoveredModels.find(dm => dm.name === v);
                   updateSetting("backgroundModel", v);
                   if (m) {
                     updateSetting("backgroundBackend", m.servingBackend);
-                    updateSetting("backgroundBackendUrl", BACKEND_DEFAULTS[m.servingBackend]?.url || "http://localhost:8080");
+                    updateSetting(
+                      "backgroundBackendUrl",
+                      BACKEND_DEFAULTS[m.servingBackend]?.url ||
+                        "http://localhost:8080"
+                    );
                   }
                 }}
               >
@@ -470,7 +517,7 @@ export default function SettingsPanel() {
                   <SelectValue placeholder="None (use truncation)" />
                 </SelectTrigger>
                 <SelectContent>
-                  {smallModels.map((m) => (
+                  {smallModels.map(m => (
                     <SelectItem key={m.id} value={m.name} className="text-sm">
                       {m.name.replace(/^(mlx-community|unsloth)\//, "")}
                       {m.sizeBytes > 0 ? ` (${formatSize(m.sizeBytes)})` : ""}
@@ -481,7 +528,7 @@ export default function SettingsPanel() {
             ) : (
               <Input
                 value={settings.backgroundModel}
-                onChange={(e) => updateSetting("backgroundModel", e.target.value)}
+                onChange={e => updateSetting("backgroundModel", e.target.value)}
                 placeholder="Small model name (optional)"
                 className="text-sm"
               />

@@ -42,7 +42,7 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
         lastUsedTools: [],
         isConnected: state.isConnected,
       }),
-    [hour, state.conversations, state.isConnected],
+    [hour, state.conversations, state.isConnected]
   );
 
   const handleSuggestion = (prompt: string) => {
@@ -134,9 +134,11 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
           className="mt-5 max-w-md mx-auto"
         >
           <form
-            onSubmit={(e) => {
+            onSubmit={e => {
               e.preventDefault();
-              const input = (e.target as HTMLFormElement).elements.namedItem("q") as HTMLInputElement;
+              const input = (e.target as HTMLFormElement).elements.namedItem(
+                "q"
+              ) as HTMLInputElement;
               const val = input?.value.trim();
               if (val && state.isConnected) {
                 handleSuggestion(val);

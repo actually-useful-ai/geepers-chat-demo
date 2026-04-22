@@ -22,7 +22,7 @@ export default defineConfig({
       "/api": "http://localhost:3461",
       "/geepers/api": {
         target: "http://localhost:3461",
-        rewrite: (path) => path.replace(/^\/geepers/, ""),
+        rewrite: path => path.replace(/^\/geepers/, ""),
       },
     },
   },
