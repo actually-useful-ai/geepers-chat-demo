@@ -17,6 +17,7 @@ import {
   MicOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { useChat } from "@/contexts/ChatContext";
 import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { useServerSTT } from "@/hooks/useServerSTT";
@@ -79,14 +80,37 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
     stt.supported &&
     (settings.sttProvider === "browser" || capabilities?.stt?.enabled !== false);
 
+  // Surface STT errors as toasts — the tooltip-only error is invisible on mobile
+  useEffect(() => {
+    if (!stt.error) return;
+    const err = stt.error;
+    if (err === "not-allowed" || err.includes("not-allowed") || err.includes("denied")) {
+      toast.error("Microphone permission denied. Allow mic access in browser settings.");
+    } else if (err === "no-speech") {
+      toast.info("No speech detected. Try again.");
+    } else if (err === "audio-capture" || err.includes("NotFound")) {
+      toast.error("No microphone found.");
+    } else {
+      toast.error(`Voice input: ${err}`);
+    }
+  }, [stt.error]);
+
   const handleMicToggle = useCallback(() => {
+    if (!stt.supported) {
+      toast.error(
+        settings.sttProvider === "browser"
+          ? "Voice input not supported in this browser. Try Chrome/Safari, or switch to a server provider in Settings."
+          : "Voice recording not supported in this browser."
+      );
+      return;
+    }
     if (stt.listening) {
       stt.stop();
       return;
     }
     voiceStartIndexRef.current = input.length;
     stt.start();
-  }, [stt, input]);
+  }, [stt, input, settings.sttProvider]);
 
   // Auto-resize textarea
   useEffect(() => {
