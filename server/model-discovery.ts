@@ -13,7 +13,8 @@ import { detectCapabilities, type ModelCapability } from "./model-registry.js";
 export type { DiscoveredModel };
 
 // Cache for discovery results
-let cachedResult: { models: DiscoveredModel[]; timestamp: number } | null = null;
+let cachedResult: { models: DiscoveredModel[]; timestamp: number } | null =
+  null;
 const CACHE_TTL = 30_000; // 30 seconds
 
 // ---------------------------------------------------------------------------
@@ -32,7 +33,7 @@ async function scanOllama(): Promise<DiscoveredModel[]> {
       size?: number;
       details?: Record<string, unknown>;
     }>;
-    return models.map((m) => ({
+    return models.map(m => ({
       id: `ollama:${m.name}`,
       name: m.name,
       source: "ollama" as const,
@@ -55,7 +56,7 @@ async function scanMlxServer(): Promise<DiscoveredModel[]> {
     if (!res.ok) return [];
     const data = await res.json();
     const translated = openAIModelsToOllama(data);
-    return translated.models.map((m) => ({
+    return translated.models.map(m => ({
       id: `mlx-server:${m.name}`,
       name: String(m.name),
       source: "mlx-server" as const,
@@ -76,9 +77,7 @@ function scanHfCache(): DiscoveredModel[] {
   if (!existsSync(cacheDir)) return models;
 
   try {
-    const entries = readdirSync(cacheDir).filter((e) =>
-      e.startsWith("models--")
-    );
+    const entries = readdirSync(cacheDir).filter(e => e.startsWith("models--"));
 
     for (const entry of entries) {
       const modelDir = join(cacheDir, entry);
@@ -133,9 +132,13 @@ function scanHfCache(): DiscoveredModel[] {
             for (const blob of readdirSync(blobsDir)) {
               try {
                 totalSize += statSync(join(blobsDir, blob)).size;
-              } catch { /* skip */ }
+              } catch {
+                /* skip */
+              }
             }
-          } catch { /* skip */ }
+          } catch {
+            /* skip */
+          }
         }
       }
 
@@ -173,23 +176,23 @@ function scanLmStudio(): DiscoveredModel[] {
       const entries = readdirSync(dir);
       // Check if this directory contains model files
       const hasModel = entries.some(
-        (e) =>
+        e =>
           e.endsWith(".gguf") ||
           e.endsWith(".safetensors") ||
           e === "config.json"
       );
 
       if (hasModel) {
-        const name = dir
-          .replace(lmsDir + "/", "")
-          .replace(/\//g, "/");
+        const name = dir.replace(lmsDir + "/", "").replace(/\//g, "/");
         let totalSize = 0;
         for (const file of entries) {
           try {
             totalSize += statSync(join(dir, file)).size;
-          } catch { /* skip */ }
+          } catch {
+            /* skip */
+          }
         }
-        const isGguf = entries.some((e) => e.endsWith(".gguf"));
+        const isGguf = entries.some(e => e.endsWith(".gguf"));
         models.push({
           id: `lmstudio:${name}`,
           name,
@@ -210,9 +213,13 @@ function scanLmStudio(): DiscoveredModel[] {
           if (statSync(fullPath).isDirectory()) {
             walkDir(fullPath, depth + 1);
           }
-        } catch { /* skip */ }
+        } catch {
+          /* skip */
+        }
       }
-    } catch { /* skip */ }
+    } catch {
+      /* skip */
+    }
   }
 
   walkDir(lmsDir);
@@ -241,7 +248,12 @@ export function registerDiscoveryRoutes(app: Express, _config: GeepersConfig) {
       const lmsModels = scanLmStudio();
 
       // Combine and deduplicate — prefer running instances over cache entries
-      const allModels = [...ollamaModels, ...mlxModels, ...hfModels, ...lmsModels];
+      const allModels = [
+        ...ollamaModels,
+        ...mlxModels,
+        ...hfModels,
+        ...lmsModels,
+      ];
 
       // Deduplicate: if a model is both in cache and running, mark the running one
       const seen = new Map<string, DiscoveredModel>();

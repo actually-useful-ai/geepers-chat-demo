@@ -60,7 +60,7 @@ const EXCLUDED_KEYWORDS = [
 
 function isExcluded(text: string): boolean {
   const lower = text.toLowerCase();
-  return EXCLUDED_KEYWORDS.some((kw) => lower.includes(kw));
+  return EXCLUDED_KEYWORDS.some(kw => lower.includes(kw));
 }
 
 // -----------------------------------------------------------
@@ -152,7 +152,8 @@ const TIME_PRESETS: Record<TimeSlot, DynamicPreset[]> = {
     {
       icon: Search,
       label: "Review findings",
-      prompt: "What were the biggest scientific discoveries reported this week?",
+      prompt:
+        "What were the biggest scientific discoveries reported this week?",
       iconColor: "text-rose-500",
       bgColor: "bg-rose-50 dark:bg-rose-950/30",
     },
@@ -234,9 +235,7 @@ const RESEARCH_WORDS = [
   "explore",
 ];
 
-function extractHistoryPresets(
-  conversations: Conversation[],
-): DynamicPreset[] {
+function extractHistoryPresets(conversations: Conversation[]): DynamicPreset[] {
   const recent = conversations.slice(0, 3);
   const presets: DynamicPreset[] = [];
 
@@ -249,7 +248,7 @@ function extractHistoryPresets(
     if (isExcluded(lower)) continue;
 
     // Check for location / weather references
-    const hasLocation = LOCATION_WORDS.some((w) => lower.includes(w));
+    const hasLocation = LOCATION_WORDS.some(w => lower.includes(w));
     if (hasLocation) {
       // Try to extract a location name (words after "in" or "for")
       const locMatch = title.match(/(?:in|for|at)\s+([A-Z][a-zA-Z\s]{2,20})/);
@@ -273,7 +272,7 @@ function extractHistoryPresets(
       tickerMatch &&
       tickerMatch[1].length >= 2 &&
       !["THE", "AND", "FOR", "BUT", "NOT", "ARE", "WAS", "HAS", "NEW"].includes(
-        tickerMatch[1],
+        tickerMatch[1]
       )
     ) {
       const symbol = tickerMatch[1];
@@ -289,7 +288,7 @@ function extractHistoryPresets(
     }
 
     // Check for research topics — offer a follow-up
-    const hasResearchWord = RESEARCH_WORDS.some((w) => lower.includes(w));
+    const hasResearchWord = RESEARCH_WORDS.some(w => lower.includes(w));
     if (hasResearchWord && title.length > 10) {
       // Use the title itself as topic context
       const topic = title.length > 50 ? title.slice(0, 50) + "..." : title;
@@ -324,7 +323,7 @@ export function generatePresets(context: PresetContext): DynamicPreset[] {
   // Pick time-based presets (shuffle deterministically by hour so they vary)
   const shuffled = [...timePool].sort(
     (a, b) =>
-      hashCode(a.label + context.hour) - hashCode(b.label + context.hour),
+      hashCode(a.label + context.hour) - hashCode(b.label + context.hour)
   );
   const timePicks = shuffled.slice(0, timeCount);
 
@@ -332,7 +331,7 @@ export function generatePresets(context: PresetContext): DynamicPreset[] {
   const result = [...historyPresets.slice(0, historyCount), ...timePicks];
 
   // Final ethical filter
-  return result.filter((p) => !isExcluded(p.prompt)).slice(0, 4);
+  return result.filter(p => !isExcluded(p.prompt)).slice(0, 4);
 }
 
 // Simple string hash for deterministic shuffle

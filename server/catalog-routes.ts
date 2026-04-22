@@ -83,7 +83,12 @@ export function buildAllowedDomains(
 export function searchCatalog(
   query: string,
   category?: string
-): { query: string; category: string | null; results: CatalogEntry[]; count: number } {
+): {
+  query: string;
+  category: string | null;
+  results: CatalogEntry[];
+  count: number;
+} {
   const catalog = loadCatalog();
   const q = query.toLowerCase();
 
@@ -102,7 +107,12 @@ export function searchCatalog(
     return q.split(/\s+/).every(term => searchable.includes(term));
   });
 
-  return { query, category: category || null, results: matches, count: matches.length };
+  return {
+    query,
+    category: category || null,
+    results: matches,
+    count: matches.length,
+  };
 }
 
 /**

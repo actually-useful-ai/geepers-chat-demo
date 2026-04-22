@@ -546,10 +546,7 @@ export async function executeRemoteTool(
 
     if (!res.ok) {
       const errorDetail = data.error || data.details || "";
-      if (
-        String(errorDetail).includes("timed out") ||
-        res.status === 504
-      ) {
+      if (String(errorDetail).includes("timed out") || res.status === 504) {
         return `Error executing ${toolLabel}: request timed out — try again`;
       }
       if (

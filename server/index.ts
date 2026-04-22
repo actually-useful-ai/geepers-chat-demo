@@ -134,8 +134,18 @@ app.use((req, _res, next) => {
 app.use(express.json({ limit: "10mb" }));
 
 // Rate limiting — prevent abuse of proxy endpoints
-const toolLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
-const chatLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
+const toolLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+const chatLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 app.use("/api/tools/execute", toolLimiter);
 app.use("/api/call", toolLimiter);
 app.use("/api/ollama/chat", chatLimiter);

@@ -2,7 +2,13 @@
 // useBrainstormCanvas — Pan/zoom/touch interaction for hex grid
 // ============================================================
 
-import { useState, useRef, useCallback, useEffect, type RefObject } from "react";
+import {
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+  type RefObject,
+} from "react";
 import type { HexViewState } from "@/lib/types";
 
 const MIN_ZOOM = 0.3;
@@ -44,27 +50,21 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
     [view.x, view.y]
   );
 
-  const onPointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      const start = pointerRef.current;
-      if (!start) return;
+  const onPointerMove = useCallback((e: React.PointerEvent) => {
+    const start = pointerRef.current;
+    if (!start) return;
 
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
 
-      if (
-        !isDragging.current &&
-        Math.sqrt(dx * dx + dy * dy) > TAP_DISTANCE
-      ) {
-        isDragging.current = true;
-      }
+    if (!isDragging.current && Math.sqrt(dx * dx + dy * dy) > TAP_DISTANCE) {
+      isDragging.current = true;
+    }
 
-      if (isDragging.current) {
-        setView(v => ({ ...v, x: start.viewX + dx, y: start.viewY + dy }));
-      }
-    },
-    []
-  );
+    if (isDragging.current) {
+      setView(v => ({ ...v, x: start.viewX + dx, y: start.viewY + dy }));
+    }
+  }, []);
 
   const onPointerUp = useCallback(() => {
     const wasDrag = isDragging.current;
@@ -118,7 +118,10 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
         pinchStartDist = Math.sqrt(dx * dx + dy * dy);
         pinchStartZoom = setViewRef.current === setView ? 1 : 1; // read from ref
         // Read current zoom
-        setViewRef.current(v => { pinchStartZoom = v.zoom; return v; });
+        setViewRef.current(v => {
+          pinchStartZoom = v.zoom;
+          return v;
+        });
       }
     };
 
@@ -129,7 +132,10 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
         const dy = e.touches[0].clientY - e.touches[1].clientY;
         const dist = Math.sqrt(dx * dx + dy * dy);
         const scale = dist / pinchStartDist;
-        const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinchStartZoom * scale));
+        const newZoom = Math.min(
+          MAX_ZOOM,
+          Math.max(MIN_ZOOM, pinchStartZoom * scale)
+        );
         setViewRef.current(v => ({ ...v, zoom: newZoom }));
       }
     };

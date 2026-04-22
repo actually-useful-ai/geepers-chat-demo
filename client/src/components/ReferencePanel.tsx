@@ -33,7 +33,14 @@ import type { PlanItem } from "@/lib/types";
 
 export interface ReferenceItem {
   id: string;
-  type: "thinking" | "tool_call" | "tool_result" | "image" | "map" | "link" | "brainstorm_tile";
+  type:
+    | "thinking"
+    | "tool_call"
+    | "tool_result"
+    | "image"
+    | "map"
+    | "link"
+    | "brainstorm_tile";
   title: string;
   content: string;
   timestamp: number;
@@ -55,7 +62,6 @@ const cardMotion = {
 
 // ---- Individual Card Components ----
 
-
 function BrainstormTileCard({ item }: { item: ReferenceItem }) {
   const nodeType = item.metadata?.toolName || "concept";
   const colors = NODE_TYPE_COLORS[nodeType] || NODE_TYPE_COLORS.concept;
@@ -66,13 +72,19 @@ function BrainstormTileCard({ item }: { item: ReferenceItem }) {
       className={`rounded-xl border ${colors.border} ${colors.bg} overflow-hidden`}
     >
       <div className="flex items-center gap-2 px-3 py-2.5">
-        <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${colors.bg}`}>
+        <div
+          className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${colors.bg}`}
+        >
           <Hexagon className={`w-3.5 h-3.5 ${colors.icon}`} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className={`text-xs font-semibold ${colors.text} truncate`}>{item.title}</p>
+          <p className={`text-xs font-semibold ${colors.text} truncate`}>
+            {item.title}
+          </p>
           {item.content && item.content !== item.title && (
-            <p className={`text-[11px] ${colors.text} opacity-70 line-clamp-2 mt-0.5`}>
+            <p
+              className={`text-[11px] ${colors.text} opacity-70 line-clamp-2 mt-0.5`}
+            >
               {item.content}
             </p>
           )}

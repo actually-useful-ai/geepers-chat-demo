@@ -50,13 +50,14 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
   app.post("/api/brainstorm/expand", async (req: Request, res: Response) => {
     const start = Date.now();
     try {
-      const { parentText, parentType, boardContext, creativity, count } = req.body as {
-        parentText: string;
-        parentType?: string;
-        boardContext?: string;
-        creativity?: number;
-        count?: number;
-      };
+      const { parentText, parentType, boardContext, creativity, count } =
+        req.body as {
+          parentText: string;
+          parentType?: string;
+          boardContext?: string;
+          creativity?: number;
+          count?: number;
+        };
       const n = Math.max(1, Math.min(6, count ?? 6));
 
       if (!parentText) {
@@ -95,12 +96,10 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
         console.log(
           `[brainstorm] expand failed: ${ollamaRes.status} ${Date.now() - start}ms`
         );
-        res
-          .status(ollamaRes.status)
-          .json({
-            error: `LLM returned ${ollamaRes.status}`,
-            details: text.slice(0, 200),
-          });
+        res.status(ollamaRes.status).json({
+          error: `LLM returned ${ollamaRes.status}`,
+          details: text.slice(0, 200),
+        });
         return;
       }
 

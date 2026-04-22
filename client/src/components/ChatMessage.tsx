@@ -377,7 +377,12 @@ export default function ChatMessage({
               )
             ) : message.isStreaming ? (
               message.thinking ? (
-                <div className="flex items-center gap-1.5 py-1"><Loader2 className="w-3 h-3 animate-spin text-purple-400" /><span className="text-xs text-purple-400 italic">Thinking...</span></div>
+                <div className="flex items-center gap-1.5 py-1">
+                  <Loader2 className="w-3 h-3 animate-spin text-purple-400" />
+                  <span className="text-xs text-purple-400 italic">
+                    Thinking...
+                  </span>
+                </div>
               ) : (
                 <div className="flex items-center gap-1.5 py-1">
                   <div className="typing-dot w-2 h-2 rounded-full bg-primary/40" />
@@ -448,7 +453,18 @@ export default function ChatMessage({
               </Button>
             )}
             {isLast && (
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg" onClick={() => chain({ content: "FULL_CHAT", target: "brainstorm" })} title="Send conversation to brainstorm"><Hexagon className="w-3.5 h-3.5 mr-1" />Brainstorm</Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+                onClick={() =>
+                  chain({ content: "FULL_CHAT", target: "brainstorm" })
+                }
+                title="Send conversation to brainstorm"
+              >
+                <Hexagon className="w-3.5 h-3.5 mr-1" />
+                Brainstorm
+              </Button>
             )}
           </div>
         )}

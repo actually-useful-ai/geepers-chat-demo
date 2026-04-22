@@ -25,8 +25,10 @@ import SettingsPanel from "@/components/SettingsPanel";
 import EmptyState from "@/components/EmptyState";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import BrainstormCanvas from "@/components/brainstorm/BrainstormCanvas";
+import { toast } from "sonner";
 import type { ViewMode, BrainstormNode } from "@/lib/types";
 import { nodeKey, hexToPixel } from "@/lib/hexGrid";
+import { DIRECTIONS } from "@/lib/hexConstants";
 import { useBrainstormGeneration } from "@/hooks/useBrainstormGeneration";
 import ReferencePanel from "@/components/ReferencePanel";
 import { AnimatedSidePanel } from "@/components/ui/AnimatedSidePanel";
@@ -109,7 +111,8 @@ export default function Home() {
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
-  const { expandTile, convertChat, reflect, summarizeNodes, regenerateTile } = useBrainstormGeneration();
+  const { expandTile, convertChat, reflect, summarizeNodes, regenerateTile } =
+    useBrainstormGeneration();
   const [regeneratingKey, setRegeneratingKey] = useState<string | null>(null);
   const { pending, consume } = usePromptChain();
   const [isConverting, setIsConverting] = useState(false);
@@ -140,6 +143,18 @@ export default function Home() {
       return;
     }
 
+    // Check if any neighbor positions are open
+    const openCount = DIRECTIONS.filter(
+      d => !nodes[nodeKey(node.q + d.q, node.r + d.r)]
+    ).length;
+    if (openCount === 0) {
+      toast.info(
+        "This tile is surrounded. Try regenerating it or a neighbor to free a slot."
+      );
+      setPendingExpandKey(null);
+      return;
+    }
+
     setExpandingTileKey(pendingExpandKey);
     setPendingExpandKey(null);
 
@@ -151,10 +166,14 @@ export default function Home() {
           payload: { ...hexNodesRef.current, ...newNodes },
         });
         const childKeys = Object.keys(newNodes);
-        const positions = childKeys.map(k => hexToPixel(newNodes[k].q, newNodes[k].r));
+        const positions = childKeys.map(k =>
+          hexToPixel(newNodes[k].q, newNodes[k].r)
+        );
         const cx = positions.reduce((s, p) => s + p.x, 0) / positions.length;
         const cy = positions.reduce((s, p) => s + p.y, 0) / positions.length;
         canvasPanToRef.current?.(cx, cy);
+      } else {
+        toast.error("Couldn't expand this tile. Try again in a moment.");
       }
     });
   }, [pendingExpandKey, expandTile, dispatch]);
@@ -231,51 +250,74 @@ export default function Home() {
     if (!activeConversation) createConversation();
     setIsConverting(true);
     dispatch({ type: "SET_VIEW_MODE", payload: "grid" as ViewMode });
-    convertChat(msgs).then(nodes => {
-      setIsConverting(false);
-      if (nodes && Object.keys(nodes).length > 0) {
-        dispatch({ type: "SET_HEX_NODES", payload: nodes });
-      }
-    }).catch(() => setIsConverting(false));
-  }, [pending, consume, messages, activeConversation, createConversation, dispatch, convertChat]);
+    convertChat(msgs)
+      .then(nodes => {
+        setIsConverting(false);
+        if (nodes && Object.keys(nodes).length > 0) {
+          dispatch({ type: "SET_HEX_NODES", payload: nodes });
+        }
+      })
+      .catch(() => setIsConverting(false));
+  }, [
+    pending,
+    consume,
+    messages,
+    activeConversation,
+    createConversation,
+    dispatch,
+    convertChat,
+  ]);
 
   // Regenerate a tile + drop its descendants
-  const handleRegenerateTile = useCallback(async (node: BrainstormNode) => {
-    const key = nodeKey(node.q, node.r);
-    setRegeneratingKey(key);
-    try {
-      const replacement = await regenerateTile(node, hexNodesRef.current);
-      if (!replacement) return;
-      // Collect all descendants of this node
-      const descendants = new Set<string>([key]);
-      let changed = true;
-      while (changed) {
-        changed = false;
-        for (const [k, n] of Object.entries(hexNodesRef.current)) {
-          if (n.parentId && descendants.has(n.parentId) && !descendants.has(k)) {
-            descendants.add(k);
-            changed = true;
+  const handleRegenerateTile = useCallback(
+    async (node: BrainstormNode) => {
+      const key = nodeKey(node.q, node.r);
+      setRegeneratingKey(key);
+      try {
+        const replacement = await regenerateTile(node, hexNodesRef.current);
+        if (!replacement) {
+          toast.error("Regenerate failed. Try again.");
+          return;
+        }
+        // Collect all descendants of this node
+        const descendants = new Set<string>([key]);
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const [k, n] of Object.entries(hexNodesRef.current)) {
+            if (
+              n.parentId &&
+              descendants.has(n.parentId) &&
+              !descendants.has(k)
+            ) {
+              descendants.add(k);
+              changed = true;
+            }
           }
         }
+        descendants.delete(key);
+        const next: Record<string, BrainstormNode> = {};
+        for (const [k, n] of Object.entries(hexNodesRef.current)) {
+          if (!descendants.has(k)) next[k] = n;
+        }
+        next[key] = replacement;
+        dispatch({ type: "SET_HEX_NODES", payload: next });
+      } finally {
+        setRegeneratingKey(null);
       }
-      descendants.delete(key);
-      const next: Record<string, BrainstormNode> = {};
-      for (const [k, n] of Object.entries(hexNodesRef.current)) {
-        if (!descendants.has(k)) next[k] = n;
-      }
-      next[key] = replacement;
-      dispatch({ type: "SET_HEX_NODES", payload: next });
-    } finally {
-      setRegeneratingKey(null);
-    }
-  }, [regenerateTile, dispatch]);
+    },
+    [regenerateTile, dispatch]
+  );
 
   // Brainstorm → Chat: summarize hex nodes and send as a chat message
   const handleSendToChat = useCallback(() => {
     if (Object.keys(hexNodes).length === 0) return;
     const summary = summarizeNodes(hexNodes);
     dispatch({ type: "SET_VIEW_MODE", payload: "chat" as ViewMode });
-    sendMessage("Here\'s what I brainstormed \u2014 help me develop these ideas:\n\n" + summary);
+    sendMessage(
+      "Here\'s what I brainstormed \u2014 help me develop these ideas:\n\n" +
+        summary
+    );
   }, [hexNodes, summarizeNodes, dispatch, sendMessage]);
 
   const handleModeSelect = useCallback(
@@ -378,21 +420,44 @@ export default function Home() {
   // Auto-open reference panel once per conversation (first tool result), auto-close when empty
 
   // Shared props for desktop + mobile ReferencePanel (items differ)
-  const panelProps = useMemo(() => ({
-    pinnedIds,
-    onPin: togglePin,
-    onDismiss: dismissItem,
-    onClose: () => dispatch({ type: "SET_REFERENCE_PANEL" as const, payload: false }),
-    plans: activeConversation?.plans || [],
-    onAddPlan: (text: string) => dispatch({ type: "ADD_PLAN" as const, payload: { text } }),
-    onUpdatePlan: (planId: string, updates: Partial<import("@/lib/types").PlanItem>) =>
-      dispatch({ type: "UPDATE_PLAN" as const, payload: { planId, updates } }),
-    onDeletePlan: (planId: string) => dispatch({ type: "DELETE_PLAN" as const, payload: planId }),
-    onTogglePlanPin: (planId: string) => dispatch({ type: "TOGGLE_PLAN_PIN" as const, payload: planId }),
-    clusters,
-    onToggleClusterCollapse: (clusterId: string, collapsed: boolean) =>
-      dispatch({ type: "SET_CLUSTER_COLLAPSED" as const, payload: { clusterId, collapsed } }),
-  }), [pinnedIds, togglePin, dismissItem, dispatch, activeConversation?.plans, clusters]);
+  const panelProps = useMemo(
+    () => ({
+      pinnedIds,
+      onPin: togglePin,
+      onDismiss: dismissItem,
+      onClose: () =>
+        dispatch({ type: "SET_REFERENCE_PANEL" as const, payload: false }),
+      plans: activeConversation?.plans || [],
+      onAddPlan: (text: string) =>
+        dispatch({ type: "ADD_PLAN" as const, payload: { text } }),
+      onUpdatePlan: (
+        planId: string,
+        updates: Partial<import("@/lib/types").PlanItem>
+      ) =>
+        dispatch({
+          type: "UPDATE_PLAN" as const,
+          payload: { planId, updates },
+        }),
+      onDeletePlan: (planId: string) =>
+        dispatch({ type: "DELETE_PLAN" as const, payload: planId }),
+      onTogglePlanPin: (planId: string) =>
+        dispatch({ type: "TOGGLE_PLAN_PIN" as const, payload: planId }),
+      clusters,
+      onToggleClusterCollapse: (clusterId: string, collapsed: boolean) =>
+        dispatch({
+          type: "SET_CLUSTER_COLLAPSED" as const,
+          payload: { clusterId, collapsed },
+        }),
+    }),
+    [
+      pinnedIds,
+      togglePin,
+      dismissItem,
+      dispatch,
+      activeConversation?.plans,
+      clusters,
+    ]
+  );
 
   return (
     <div
@@ -588,7 +653,10 @@ export default function Home() {
             </div>
 
             {/* Magic Panel — Desktop */}
-            <AnimatedSidePanel open={state.referencePanelOpen} isMobile={isMobile}>
+            <AnimatedSidePanel
+              open={state.referencePanelOpen}
+              isMobile={isMobile}
+            >
               <ReferencePanel items={allReferenceItems} {...panelProps} />
             </AnimatedSidePanel>
 
@@ -617,7 +685,10 @@ export default function Home() {
                   dispatch({ type: "SET_SETTINGS_OPEN", payload: open })
                 }
               >
-                <SheetContent side="right" className="p-0 w-[calc(100vw-3rem)] sm:w-96">
+                <SheetContent
+                  side="right"
+                  className="p-0 w-[calc(100vw-3rem)] sm:w-96"
+                >
                   <SheetTitle className="sr-only">Settings</SheetTitle>
                   <SheetDescription className="sr-only">
                     Configure your chat settings
@@ -632,35 +703,39 @@ export default function Home() {
 
       {/* Mobile peek pill — slides up from bottom when a new reference item arrives */}
       <AnimatePresence>
-        {peekItem && isMobile && (() => {
-          const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
-          const peekColors = toolColorClasses(peekMeta.color);
-          const PeekIcon = peekMeta.icon;
-          return (
-            <motion.button
-              initial={{ y: 40, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 40, opacity: 0 }}
-              transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px]"
-              onClick={() => {
-                setPeekItem(null);
-                dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
-              }}
-              aria-label={`Open ${peekItem.title} in reference panel`}
-            >
-              {PeekIcon && (
-                <div className={`w-6 h-6 rounded-full ${peekColors.icon} flex items-center justify-center shrink-0`}>
-                  <PeekIcon className="w-3.5 h-3.5" />
-                </div>
-              )}
-              <span className="text-xs font-medium text-foreground truncate">
-                {peekItem.title}
-              </span>
-              <ChevronUp className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-            </motion.button>
-          );
-        })()}
+        {peekItem &&
+          isMobile &&
+          (() => {
+            const peekMeta = getToolMeta(peekItem.metadata?.toolName || "");
+            const peekColors = toolColorClasses(peekMeta.color);
+            const PeekIcon = peekMeta.icon;
+            return (
+              <motion.button
+                initial={{ y: 40, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 40, opacity: 0 }}
+                transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px]"
+                onClick={() => {
+                  setPeekItem(null);
+                  dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
+                }}
+                aria-label={`Open ${peekItem.title} in reference panel`}
+              >
+                {PeekIcon && (
+                  <div
+                    className={`w-6 h-6 rounded-full ${peekColors.icon} flex items-center justify-center shrink-0`}
+                  >
+                    <PeekIcon className="w-3.5 h-3.5" />
+                  </div>
+                )}
+                <span className="text-xs font-medium text-foreground truncate">
+                  {peekItem.title}
+                </span>
+                <ChevronUp className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              </motion.button>
+            );
+          })()}
       </AnimatePresence>
     </div>
   );

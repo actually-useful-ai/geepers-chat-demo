@@ -30,7 +30,8 @@ const TYPE_ICONS: Record<NodeType | "default", typeof Lightbulb> = {
 };
 
 // Pointy-top hex clip path
-const HEX_CLIP = "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)";
+const HEX_CLIP =
+  "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)";
 
 interface HexTileProps {
   node: BrainstormNode;
@@ -108,14 +109,17 @@ export default memo(function HexTile({
         aria-label={`${node.text} (${node.type})`}
       >
         {/* Background fill */}
-        <div className={`absolute inset-0 ${colors.bg} dark:backdrop-blur-sm`} />
+        <div
+          className={`absolute inset-0 ${colors.bg} dark:backdrop-blur-sm`}
+        />
 
         {/* Inner border highlight — gives the raised look */}
         <div
           className="absolute inset-[2px] opacity-20"
           style={{
             clipPath: HEX_CLIP,
-            background: "linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 50%, rgba(0,0,0,0.15) 100%)",
+            background:
+              "linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 50%, rgba(0,0,0,0.15) 100%)",
           }}
         />
 
@@ -157,9 +161,11 @@ export default memo(function HexTile({
       )}
 
       {/* Action buttons — visible on hover (desktop) or when selected (mobile) */}
-      <div className={`absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 transition-all duration-200 z-20 ${
-        isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-      }`}>
+      <div
+        className={`absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 transition-all duration-200 z-20 ${
+          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+        }`}
+      >
         <button
           onClick={e => {
             e.stopPropagation();
@@ -190,7 +196,9 @@ export default memo(function HexTile({
             title="Regenerate tile (drops any children)"
             aria-label="Regenerate tile"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isRegenerating ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${isRegenerating ? "animate-spin" : ""}`}
+            />
           </button>
         )}
         <button
@@ -212,9 +220,11 @@ export default memo(function HexTile({
 
       {/* Description tooltip — appears below on hover */}
       {node.description && (
-        <div className={`absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 transition-opacity duration-200 pointer-events-none z-30 ${
-          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-        }`}>
+        <div
+          className={`absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 transition-opacity duration-200 pointer-events-none z-30 ${
+            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          }`}
+        >
           <div className="bg-popover/95 backdrop-blur-md border border-border rounded-lg px-3 py-2.5 text-[11px] text-popover-foreground min-w-40 max-w-xs sm:max-w-sm shadow-xl leading-relaxed whitespace-normal">
             {node.description}
           </div>
