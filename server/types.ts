@@ -28,8 +28,18 @@ export interface GeepersAppConfig {
   enableTools: boolean;
 }
 
-export type SttProvider = "browser" | "local" | "openai" | "elevenlabs" | "forge";
-export type TtsProvider = "gateway" | "openai" | "elevenlabs" | "piper" | "browser";
+export type SttProvider =
+  | "browser"
+  | "local"
+  | "openai"
+  | "elevenlabs"
+  | "forge";
+export type TtsProvider =
+  | "gateway"
+  | "openai"
+  | "elevenlabs"
+  | "piper"
+  | "browser";
 
 export interface VoiceConfig {
   stt?: {

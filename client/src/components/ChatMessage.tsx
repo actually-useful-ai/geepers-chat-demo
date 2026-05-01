@@ -39,8 +39,7 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
   const [expanded, setExpanded] = useState(false);
   const toolName = message.toolName || "";
   const isError =
-    message.toolResults?.[0]?.status === "error" ||
-    message.content.startsWith("Error executing ");
+    message.isError === true || message.toolResults?.[0]?.status === "error";
   const meta = getToolMeta(toolName);
   const colors = isError
     ? toolColorClasses("red")
@@ -237,8 +236,7 @@ export default function ChatMessage({
       return null;
     }
     const toolStatus: "success" | "error" =
-      message.toolResults?.[0]?.status === "error" ||
-      message.content.startsWith("Error executing ")
+      message.isError === true || message.toolResults?.[0]?.status === "error"
         ? "error"
         : "success";
     return (
@@ -404,17 +402,12 @@ export default function ChatMessage({
         )}
 
         {/* Error indicator */}
-        {isAssistant &&
-          message.content &&
-          (message.content.startsWith("Something went wrong") ||
-            message.content.startsWith("Can't reach") ||
-            message.content.startsWith("Response took too long") ||
-            message.content.startsWith("The tool service")) && (
-            <div className="flex items-center gap-1.5 mt-1.5 text-xs text-destructive">
-              <AlertCircle className="w-3.5 h-3.5" />
-              <span>There was an issue getting a response</span>
-            </div>
-          )}
+        {isAssistant && message.isError && message.content && (
+          <div className="flex items-center gap-1.5 mt-1.5 text-xs text-destructive">
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>There was an issue getting a response</span>
+          </div>
+        )}
 
         {/* Actions bar for assistant messages */}
         {isAssistant && !message.isStreaming && message.content && (

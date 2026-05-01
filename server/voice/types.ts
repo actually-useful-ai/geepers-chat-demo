@@ -18,5 +18,8 @@ export interface SttBackend {
 export interface TtsBackend {
   id: TtsProvider;
   enabled(): boolean;
-  speak(text: string, voice?: string): Promise<{ audio: Buffer; mimeType: string }>;
+  speak(
+    text: string,
+    voice?: string
+  ): Promise<{ audio: Buffer; mimeType: string }>;
 }

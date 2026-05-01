@@ -69,13 +69,16 @@ export function useTTS(): TTSState {
       const selectedVoice = voice ?? settings.voiceName;
 
       if (provider === "browser") {
-        if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+        if (typeof window === "undefined" || !("speechSynthesis" in window))
+          return;
         const utter = new SpeechSynthesisUtterance(clean);
         if (settings.voiceLang) utter.lang = settings.voiceLang;
         // Best-effort voice match by name substring (browser voices vary).
         const match = window.speechSynthesis
           .getVoices()
-          .find((v) => v.name.toLowerCase().includes(selectedVoice.toLowerCase()));
+          .find(v =>
+            v.name.toLowerCase().includes(selectedVoice.toLowerCase())
+          );
         if (match) utter.voice = match;
         utter.onstart = () => setSpeaking(true);
         utter.onend = () => setSpeaking(false);

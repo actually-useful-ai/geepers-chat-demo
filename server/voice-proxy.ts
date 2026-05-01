@@ -17,17 +17,15 @@ const MAX_TTS_CHARS = 4000;
 export function registerVoiceRoutes(app: Express, config: GeepersConfig): void {
   // Capabilities — what providers are actually usable right now.
   app.get("/api/voice/capabilities", (_req: Request, res: Response) => {
-    const stts = sttBackends(config).map((b) => b.id);
+    const stts = sttBackends(config).map(b => b.id);
     // "browser" is a client-only STT engine; advertise it so the UI
     // shows it as an option even when no server backends are enabled.
     const sttWithBrowser = Array.from(new Set<string>([...stts, "browser"]));
-    const ttss = ttsBackends(config).map((b) => b.id);
+    const ttss = ttsBackends(config).map(b => b.id);
     const ttsWithBrowser = Array.from(new Set<string>([...ttss, "browser"]));
 
-    const defaultStt =
-      config.voice?.stt?.provider ?? stts[0] ?? "browser";
-    const defaultTts =
-      config.voice?.tts?.provider ?? ttss[0] ?? "browser";
+    const defaultStt = config.voice?.stt?.provider ?? stts[0] ?? "browser";
+    const defaultTts = config.voice?.tts?.provider ?? ttss[0] ?? "browser";
 
     res.json({
       stt: {
@@ -63,7 +61,8 @@ export function registerVoiceRoutes(app: Express, config: GeepersConfig): void {
         .json({ error: `text too long (${text.length} > ${MAX_TTS_CHARS})` });
       return;
     }
-    const provider = typeof body.provider === "string" ? body.provider : undefined;
+    const provider =
+      typeof body.provider === "string" ? body.provider : undefined;
     const voice = typeof body.voice === "string" ? body.voice : undefined;
     const backend = getTtsBackend(config, provider);
     if (!backend) {

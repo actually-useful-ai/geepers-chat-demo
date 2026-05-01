@@ -15,7 +15,11 @@ export function openaiSttBackend(_cfg: GeepersConfig): SttBackend {
       const key = process.env.OPENAI_API_KEY;
       if (!key) throw new Error("OPENAI_API_KEY not set");
       const form = new FormData();
-      form.append("file", audioBlob(audio, mimeType), `audio${audioExt(mimeType)}`);
+      form.append(
+        "file",
+        audioBlob(audio, mimeType),
+        `audio${audioExt(mimeType)}`
+      );
       form.append("model", process.env.OPENAI_STT_MODEL || "whisper-1");
       if (language) form.append("language", language);
       const res = await fetch(

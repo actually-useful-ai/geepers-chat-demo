@@ -39,7 +39,10 @@ segments, info = m.transcribe(${JSON.stringify(inPath)}, language=${language ? J
 text = "".join(s.text for s in segments).strip()
 print(json.dumps({"text": text, "language": info.language}))
 `;
-        const { stdout, code, stderr } = await runCapture(python, ["-c", script]);
+        const { stdout, code, stderr } = await runCapture(python, [
+          "-c",
+          script,
+        ]);
         if (code !== 0) {
           throw new Error(
             `whisper subprocess exit ${code}: ${stderr.toString("utf-8").slice(-400)}`
@@ -65,7 +68,7 @@ function runCapture(
     p.stdout.on("data", (c: Buffer) => out.push(c));
     p.stderr.on("data", (c: Buffer) => err.push(c));
     p.on("error", reject);
-    p.on("close", (code) =>
+    p.on("close", code =>
       resolve({
         stdout: Buffer.concat(out),
         stderr: Buffer.concat(err),

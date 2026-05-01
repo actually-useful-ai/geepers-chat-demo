@@ -24,7 +24,7 @@ export function sttBackends(cfg: GeepersConfig): SttBackend[] {
     openaiSttBackend(cfg),
     elevenlabsSttBackend(cfg),
     forgeSttBackend(cfg),
-  ].filter((b) => b.enabled());
+  ].filter(b => b.enabled());
 }
 
 export function ttsBackends(cfg: GeepersConfig): TtsBackend[] {
@@ -33,7 +33,7 @@ export function ttsBackends(cfg: GeepersConfig): TtsBackend[] {
     openaiTtsBackend(cfg),
     elevenlabsTtsBackend(cfg),
     piperTtsBackend(cfg),
-  ].filter((b) => b.enabled());
+  ].filter(b => b.enabled());
 }
 
 export function getSttBackend(
@@ -41,10 +41,10 @@ export function getSttBackend(
   requested?: string
 ): SttBackend | null {
   const enabled = sttBackends(cfg);
-  if (requested) return enabled.find((b) => b.id === requested) ?? null;
+  if (requested) return enabled.find(b => b.id === requested) ?? null;
   const preferred = cfg.voice?.stt?.provider;
   if (preferred && preferred !== "browser") {
-    return enabled.find((b) => b.id === preferred) ?? enabled[0] ?? null;
+    return enabled.find(b => b.id === preferred) ?? enabled[0] ?? null;
   }
   return enabled[0] ?? null;
 }
@@ -54,10 +54,10 @@ export function getTtsBackend(
   requested?: string
 ): TtsBackend | null {
   const enabled = ttsBackends(cfg);
-  if (requested) return enabled.find((b) => b.id === requested) ?? null;
+  if (requested) return enabled.find(b => b.id === requested) ?? null;
   const preferred = cfg.voice?.tts?.provider;
   if (preferred && preferred !== "browser") {
-    return enabled.find((b) => b.id === preferred) ?? enabled[0] ?? null;
+    return enabled.find(b => b.id === preferred) ?? enabled[0] ?? null;
   }
   return enabled[0] ?? null;
 }

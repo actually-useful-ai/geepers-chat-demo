@@ -48,7 +48,8 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
   // does no work. We only READ from the chosen one.
   const browserStt = useSpeechRecognition({ lang: settings.voiceLang });
   const serverStt = useServerSTT({
-    provider: settings.sttProvider !== "browser" ? settings.sttProvider : undefined,
+    provider:
+      settings.sttProvider !== "browser" ? settings.sttProvider : undefined,
     language: settings.voiceLang,
   });
   const stt = settings.sttProvider === "browser" ? browserStt : serverStt;
@@ -78,14 +79,21 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
 
   const sttAvailable =
     stt.supported &&
-    (settings.sttProvider === "browser" || capabilities?.stt?.enabled !== false);
+    (settings.sttProvider === "browser" ||
+      capabilities?.stt?.enabled !== false);
 
   // Surface STT errors as toasts — the tooltip-only error is invisible on mobile
   useEffect(() => {
     if (!stt.error) return;
     const err = stt.error;
-    if (err === "not-allowed" || err.includes("not-allowed") || err.includes("denied")) {
-      toast.error("Microphone permission denied. Allow mic access in browser settings.");
+    if (
+      err === "not-allowed" ||
+      err.includes("not-allowed") ||
+      err.includes("denied")
+    ) {
+      toast.error(
+        "Microphone permission denied. Allow mic access in browser settings."
+      );
     } else if (err === "no-speech") {
       toast.info("No speech detected. Try again.");
     } else if (err === "audio-capture" || err.includes("NotFound")) {

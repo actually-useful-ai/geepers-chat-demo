@@ -51,6 +51,7 @@ export interface ChatMessage {
   thinking?: string;
   timestamp: number;
   isStreaming?: boolean;
+  isError?: boolean;
   model?: string;
   images?: string[];
   suggestions?: string[];
