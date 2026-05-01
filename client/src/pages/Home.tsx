@@ -569,9 +569,16 @@ export default function Home() {
   return (
     <div
       className="flex flex-col overflow-hidden bg-background"
-      style={{ height: "100dvh" }}
+      style={{
+        // 100dvh would overflow the body by safe-area-inset-top because
+        // index.css adds that as html padding. Subtract it so the shell fills
+        // exactly the visible area.
+        height: "calc(100dvh - env(safe-area-inset-top))",
+      }}
     >
-      {/* Top Bar — full width, always spans above all panels */}
+      {/* Top Bar — full width, always spans above all panels. Top notch is
+          already handled by html { padding-top: env(safe-area-inset-top) } in
+          index.css, so no inline padding-top here. */}
       <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
         {/* Left: Sidebar panel toggle */}
         <Button
@@ -743,7 +750,10 @@ export default function Home() {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10"
+                      className="absolute left-1/2 -translate-x-1/2 z-10"
+                      style={{
+                        bottom: "calc(7rem + env(safe-area-inset-bottom))",
+                      }}
                     >
                       <Button
                         variant="outline"
@@ -839,7 +849,10 @@ export default function Home() {
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 40, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px] relative"
+                className="fixed left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px]"
+                style={{
+                  bottom: "calc(6rem + env(safe-area-inset-bottom))",
+                }}
                 onClick={() => {
                   dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
                   if (panelHint) {
