@@ -42,3 +42,6 @@ CLAUDE.md
 GEMINI.md
 AGENTS.md
 .aider*
+
+# Project tracker (kept locally, excluded from public repo)
+.nextup.json
