@@ -182,9 +182,9 @@ export function BottomSheet({
         aria-modal="true"
         aria-label="Reference panel"
       >
-        {/* Drag handle */}
-        <div className="flex justify-center py-2.5 cursor-grab active:cursor-grabbing shrink-0">
-          <div className="w-8 h-1 rounded-full bg-muted-foreground/30" />
+        {/* Drag handle — primary "I'm a sheet" affordance, sized to read at thumb-distance */}
+        <div className="flex justify-center pt-3 pb-2 cursor-grab active:cursor-grabbing shrink-0">
+          <div className="w-10 h-1.5 rounded-full bg-muted-foreground/50" />
         </div>
 
         {/* Scrollable content */}

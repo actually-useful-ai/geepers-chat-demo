@@ -5,7 +5,13 @@
 // ============================================================
 
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
-import { ChevronDown, ChevronUp, PanelLeft, PanelRight } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  PanelLeft,
+  PanelRight,
+  PanelBottom,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -490,7 +496,7 @@ export default function Home() {
           <span className="text-sm font-semibold text-foreground">Geepers</span>
         </div>
 
-        {/* Right: Magic panel toggle */}
+        {/* Right: Magic panel toggle — icon mirrors gesture (right-slide on desktop, bottom-tray on mobile) */}
         <Button
           variant="ghost"
           size="sm"
@@ -502,11 +508,15 @@ export default function Home() {
               localStorage.setItem("geepers-panels-seen", "1");
             }
           }}
-          title="Magic Panel"
-          aria-label="Magic Panel"
+          title={isMobile ? "Magic Tray" : "Magic Panel"}
+          aria-label={isMobile ? "Magic Tray" : "Magic Panel"}
         >
-          <PanelRight className="w-5 h-5" />
-          {panelHint && isMobile && (
+          {isMobile ? (
+            <PanelBottom className="w-5 h-5" />
+          ) : (
+            <PanelRight className="w-5 h-5" />
+          )}
+          {panelHint && isMobile && !state.referencePanelOpen && (
             <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
           )}
         </Button>
@@ -652,15 +662,12 @@ export default function Home() {
               )}
             </div>
 
-            {/* Magic Panel — Desktop */}
-            <AnimatedSidePanel
-              open={state.referencePanelOpen}
-              isMobile={isMobile}
-            >
-              <ReferencePanel items={allReferenceItems} {...panelProps} />
-            </AnimatedSidePanel>
-
-            {/* Magic Panel — Mobile Bottom Sheet */}
+            {/* Magic Panel — Desktop side panel | Mobile bottom tray */}
+            {!isMobile && (
+              <AnimatedSidePanel open={state.referencePanelOpen}>
+                <ReferencePanel items={allReferenceItems} {...panelProps} />
+              </AnimatedSidePanel>
+            )}
             {isMobile && (
               <BottomSheet
                 open={state.referencePanelOpen}
@@ -672,10 +679,12 @@ export default function Home() {
               </BottomSheet>
             )}
 
-            {/* Settings Panel — Desktop */}
-            <AnimatedSidePanel open={state.settingsOpen} isMobile={isMobile}>
-              <SettingsPanel />
-            </AnimatedSidePanel>
+            {/* Settings Panel — Desktop side panel | Mobile right sheet (modal) */}
+            {!isMobile && (
+              <AnimatedSidePanel open={state.settingsOpen}>
+                <SettingsPanel />
+              </AnimatedSidePanel>
+            )}
 
             {/* Settings Panel — Mobile Sheet */}
             {isMobile && (

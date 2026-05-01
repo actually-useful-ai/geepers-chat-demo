@@ -3,18 +3,16 @@ import { AnimatePresence, motion } from "framer-motion";
 
 interface AnimatedSidePanelProps {
   open: boolean;
-  isMobile: boolean;
   children: ReactNode;
 }
 
-export function AnimatedSidePanel({
-  open,
-  isMobile,
-  children,
-}: AnimatedSidePanelProps) {
+// Pure animation — responsive gating lives at call sites.
+// Mobile counterparts (BottomSheet for magic, Sheet for settings) are mounted
+// next to this in Home.tsx; the call-site `!isMobile` check keeps which-renders-where visible.
+export function AnimatedSidePanel({ open, children }: AnimatedSidePanelProps) {
   return (
     <AnimatePresence>
-      {open && !isMobile && (
+      {open && (
         <motion.div
           initial={{ width: 0, opacity: 0 }}
           animate={{ width: 320, opacity: 1 }}
