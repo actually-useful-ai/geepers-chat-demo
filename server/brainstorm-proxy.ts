@@ -30,6 +30,19 @@ WEIGHTING:
 JSON schema:
 { "branches": [{ "title": "Short Label", "type": "concept", "description": "Brief elaboration." }] }`;
 
+const MERGE_SYSTEM_PROMPT = `You are consolidating two related ideas on a hex mind-map into a single fused tile.
+
+Given a source and a target tile, synthesize ONE new tile that captures the essential combined idea. Reclassify the type based on the merged concept, not by inheriting either input's type.
+
+RULES:
+- title: 2-4 words MAXIMUM. Short, punchy, scannable. The merged title should feel like a natural label for both source and target combined, not a literal "X + Y" concat.
+- type: one of concept | action | technical | question | risk — pick the type that best fits the combined idea
+- description: ONE sentence (under 30 words) explaining how the two ideas come together
+- Return ONLY valid JSON. No commentary, no markdown.
+
+JSON schema:
+{ "title": "Merged Label", "type": "concept", "description": "One-sentence synthesis." }`;
+
 const CONVERT_SYSTEM_PROMPT = `Extract the core topic and 6 key themes from this conversation.
 Return a root concept (the central theme) and exactly 6 branches representing the main ideas discussed.
 
@@ -155,6 +168,113 @@ export function registerBrainstormProxy(app: Express, config: GeepersConfig) {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Expansion failed";
       console.log(`[brainstorm] expand error: ${msg} ${Date.now() - start}ms`);
+      if (msg.includes("timeout") || msg.includes("TimeoutError")) {
+        res.status(504).json({ error: "LLM timed out" });
+      } else {
+        res.status(500).json({ error: msg });
+      }
+    }
+  });
+
+  // -----------------------------------------------------------------------
+  // POST /api/brainstorm/merge — fuse two tiles into one synthesized tile
+  // -----------------------------------------------------------------------
+  app.post("/api/brainstorm/merge", async (req: Request, res: Response) => {
+    const start = Date.now();
+    try {
+      const { source, target, boardContext } = req.body as {
+        source: { title: string; type?: string; description?: string };
+        target: { title: string; type?: string; description?: string };
+        boardContext?: string;
+      };
+
+      if (!source?.title || !target?.title) {
+        res.status(400).json({ error: "Missing source or target" });
+        return;
+      }
+
+      const { baseUrl, headers } = resolveOllama(config);
+
+      let systemPrompt = MERGE_SYSTEM_PROMPT;
+      if (boardContext) {
+        systemPrompt += `\n\nBOARD CONTEXT:\n${boardContext}`;
+      }
+
+      const userPrompt =
+        `SOURCE tile: "${source.title}"${source.type ? ` [${source.type}]` : ""}` +
+        `${source.description ? `\nSource description: ${source.description}` : ""}\n\n` +
+        `TARGET tile: "${target.title}"${target.type ? ` [${target.type}]` : ""}` +
+        `${target.description ? `\nTarget description: ${target.description}` : ""}\n\n` +
+        `Synthesize ONE merged tile.`;
+
+      const ollamaRes = await fetch(`${baseUrl}/api/chat`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: BRAINSTORM_MODEL,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+          stream: false,
+          format: "json",
+          options: { temperature: 0.6, num_predict: 512 },
+        }),
+        signal: AbortSignal.timeout(TIMEOUT),
+      });
+
+      if (!ollamaRes.ok) {
+        const text = await ollamaRes.text().catch(() => "");
+        console.log(
+          `[brainstorm] merge failed: ${ollamaRes.status} ${Date.now() - start}ms`
+        );
+        res.status(ollamaRes.status).json({
+          error: `LLM returned ${ollamaRes.status}`,
+          details: text.slice(0, 200),
+        });
+        return;
+      }
+
+      const data = (await ollamaRes.json()) as {
+        message?: { content?: string };
+      };
+      const raw = data.message?.content || "";
+      const json = extractJson(raw);
+
+      let parsed: { title?: string; type?: string; description?: string };
+      try {
+        parsed = JSON.parse(json);
+      } catch {
+        console.log(
+          `[brainstorm] merge JSON parse failed: ${json.slice(0, 200)}`
+        );
+        res.status(502).json({ error: "LLM returned invalid JSON" });
+        return;
+      }
+
+      const validTypes = new Set([
+        "concept",
+        "action",
+        "technical",
+        "question",
+        "risk",
+      ]);
+      const merged = {
+        title: (parsed.title || `${target.title} + ${source.title}`).slice(
+          0,
+          40
+        ),
+        type: validTypes.has(parsed.type || "") ? parsed.type! : "concept",
+        description: parsed.description?.slice(0, 200) || "",
+      };
+
+      console.log(
+        `[brainstorm] merge "${source.title}" + "${target.title}" -> "${merged.title}" ${Date.now() - start}ms`
+      );
+      res.json(merged);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Merge failed";
+      console.log(`[brainstorm] merge error: ${msg} ${Date.now() - start}ms`);
       if (msg.includes("timeout") || msg.includes("TimeoutError")) {
         res.status(504).json({ error: "LLM timed out" });
       } else {
