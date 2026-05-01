@@ -66,6 +66,11 @@ function groupModelsBySource(
   for (const m of models) {
     (groups[m.source] ??= []).push(m);
   }
+  for (const key of Object.keys(groups)) {
+    groups[key].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true })
+    );
+  }
   return groups;
 }
 
@@ -154,7 +159,9 @@ export default function SettingsPanel() {
     return () => clearTimeout(t);
   }, [settings.backend, settings.backendUrl]);
 
-  const modelNames = models.map(m => m.name);
+  const modelNames = models
+    .map(m => m.name)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   // Filter small/fast models for background tasks (< 10GB or tagged "fast")
   const smallModels = discoveredModels.filter(

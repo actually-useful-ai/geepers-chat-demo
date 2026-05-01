@@ -22,6 +22,8 @@ const MODEL_PATTERNS: CapabilityPattern[] = [
 
   // Reasoning models
   { pattern: /deepseek.*r1/i, capabilities: ["reasoning"] },
+  { pattern: /deepseek.*v4.*flash/i, capabilities: ["tools", "fast"] },
+  { pattern: /deepseek.*v4/i, capabilities: ["tools"] },
 
   // Tool-calling / coding models
   { pattern: /qwen3.*coder/i, capabilities: ["tools"] },
