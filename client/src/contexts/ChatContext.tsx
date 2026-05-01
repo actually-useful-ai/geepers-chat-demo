@@ -32,6 +32,7 @@ import type {
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
 import { selectModel, isResearchQuery } from "@/lib/model-router";
+import { createThinkParser } from "@/lib/think-parser";
 import {
   getToolSchemas,
   executeTool,
@@ -529,6 +530,12 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     settingsRef.current = state.settings;
   }, [state.settings]);
+  // Concurrent-send guard: sendMessage's deps don't include isGenerating, so reading
+  // state.isGenerating directly inside the callback gives the captured-at-creation value.
+  const isGeneratingRef = useRef(state.isGenerating);
+  useEffect(() => {
+    isGeneratingRef.current = state.isGenerating;
+  }, [state.isGenerating]);
 
   // Conversations now persist across page reloads via localStorage.
   // Use the "New Chat" button or sidebar to start fresh.
@@ -677,7 +684,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   const sendMessage = useCallback(
     async (content: string, images?: string[], pinnedContext?: string) => {
-      if (state.isGenerating) return; // Prevent concurrent sends
+      if (isGeneratingRef.current) return; // Prevent concurrent sends
 
       let convId = activeIdRef.current;
 
@@ -818,61 +825,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         let tokenStats: ChatMessage["tokenStats"] | undefined;
 
         if (state.settings.streamResponses) {
-          // Buffered think-tag parser: handles tags split across SSE chunks
-          let tagBuffer = "";
-          let inThinking = false;
-
-          const processText = (raw: string) => {
-            tagBuffer += raw;
-
-            while (tagBuffer.length > 0) {
-              if (inThinking) {
-                const closeIdx = tagBuffer.indexOf("</think>");
-                if (closeIdx === -1) {
-                  // No closing tag yet — check for potential partial </think> at end
-                  const ltIdx = tagBuffer.lastIndexOf("<");
-                  if (ltIdx >= 0) {
-                    const tail = tagBuffer.slice(ltIdx);
-                    if ("</think>".startsWith(tail)) {
-                      // Potential partial — hold in buffer
-                      thinking += tagBuffer.slice(0, ltIdx);
-                      tagBuffer = tail;
-                      return;
-                    }
-                  }
-                  // Not a partial close tag — flush as thinking content
-                  thinking += tagBuffer;
-                  tagBuffer = "";
-                  return;
-                }
-                thinking += tagBuffer.slice(0, closeIdx);
-                inThinking = false;
-                tagBuffer = tagBuffer.slice(closeIdx + 8); // 8 = "</think>".length
-              } else {
-                const openIdx = tagBuffer.indexOf("<think>");
-                if (openIdx === -1) {
-                  // No opening tag — check for potential partial tag at end
-                  const ltIdx = tagBuffer.lastIndexOf("<");
-                  if (ltIdx >= 0) {
-                    const tail = tagBuffer.slice(ltIdx);
-                    if ("<think>".startsWith(tail)) {
-                      // Potential partial — hold in buffer
-                      content += tagBuffer.slice(0, ltIdx);
-                      tagBuffer = tail;
-                      return;
-                    }
-                  }
-                  // Not a partial think tag — flush as content
-                  content += tagBuffer;
-                  tagBuffer = "";
-                  return;
-                }
-                content += tagBuffer.slice(0, openIdx);
-                inThinking = true;
-                tagBuffer = tagBuffer.slice(openIdx + 7); // 7 = "<think>".length
-              }
-            }
-          };
+          const thinkParser = createThinkParser();
 
           for await (const chunk of ollamaClient.streamChat(request, signal)) {
             const text = chunk.message?.content || "";
@@ -891,7 +844,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             }
 
             if (text) {
-              processText(text);
+              const delta = thinkParser.feed(text);
+              content += delta.content;
+              thinking += delta.thinking;
               dispatch({
                 type: "UPDATE_MESSAGE",
                 payload: {
@@ -934,10 +889,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             }
           }
           // Flush any remaining buffer content (partial tags become literal text)
-          if (tagBuffer) {
-            if (inThinking) thinking += tagBuffer;
-            else content += tagBuffer;
-          }
+          const tail = thinkParser.flush();
+          content += tail.content;
+          thinking += tail.thinking;
         } else {
           const response = await ollamaClient.chat(request, signal);
           content = response.message?.content || "";
