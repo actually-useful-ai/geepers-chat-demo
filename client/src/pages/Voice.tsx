@@ -32,7 +32,8 @@ export default function Voice() {
 
   const browserStt = useSpeechRecognition({ lang: settings.voiceLang });
   const serverStt = useServerSTT({
-    provider: settings.sttProvider !== "browser" ? settings.sttProvider : undefined,
+    provider:
+      settings.sttProvider !== "browser" ? settings.sttProvider : undefined,
     language: settings.voiceLang,
   });
   const stt = settings.sttProvider === "browser" ? browserStt : serverStt;
@@ -42,7 +43,7 @@ export default function Voice() {
   const spokenIdRef = useRef<string | null>(null);
 
   const activeConv = state.conversations.find(
-    (c) => c.id === state.activeConversationId
+    c => c.id === state.activeConversationId
   );
   const messages = activeConv?.messages ?? [];
 
@@ -150,7 +151,10 @@ export default function Voice() {
           {stage === "speaking" && <Volume2 className="w-20 h-20" />}
           {stage === "idle" && <Mic className="w-24 h-24" />}
         </button>
-        <p className="text-base font-medium text-muted-foreground" aria-live="polite">
+        <p
+          className="text-base font-medium text-muted-foreground"
+          aria-live="polite"
+        >
           {label}
         </p>
         {stt.error && (
@@ -158,8 +162,8 @@ export default function Voice() {
         )}
         {!stt.supported && (
           <p className="text-xs text-muted-foreground">
-            This browser doesn't support voice input. Try Chrome or Safari,
-            or switch sttProvider to a server backend in Settings.
+            This browser doesn't support voice input. Try Chrome or Safari, or
+            switch sttProvider to a server backend in Settings.
           </p>
         )}
       </main>
@@ -167,7 +171,7 @@ export default function Voice() {
       {/* Bottom — last couple of turns, low-chrome */}
       {messages.length > 0 && (
         <footer className="border-t border-border px-4 py-3 max-h-40 overflow-y-auto shrink-0 space-y-2">
-          {messages.slice(-4).map((m) => (
+          {messages.slice(-4).map(m => (
             <div key={m.id} className="text-xs flex gap-2">
               <span className="font-semibold shrink-0 w-16 text-muted-foreground">
                 {m.role}

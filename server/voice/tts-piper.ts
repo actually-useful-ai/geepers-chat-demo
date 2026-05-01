@@ -20,17 +20,16 @@ export function piperTtsBackend(_cfg: GeepersConfig): TtsBackend {
     id: "piper",
     enabled: () => Boolean(binary && model),
     async speak(text) {
-      if (!binary || !model) throw new Error("PIPER_BIN or PIPER_MODEL not set");
+      if (!binary || !model)
+        throw new Error("PIPER_BIN or PIPER_MODEL not set");
       const dir = await mkdtemp(join(tmpdir(), "piper-"));
       const outPath = join(dir, "out.wav");
       try {
         await new Promise<void>((resolve, reject) => {
           const p = spawn(binary, ["--model", model, "--output_file", outPath]);
           p.on("error", reject);
-          p.on("close", (code) =>
-            code === 0
-              ? resolve()
-              : reject(new Error(`piper exited ${code}`))
+          p.on("close", code =>
+            code === 0 ? resolve() : reject(new Error(`piper exited ${code}`))
           );
           p.stdin.write(text);
           p.stdin.end();

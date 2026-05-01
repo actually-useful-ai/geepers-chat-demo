@@ -562,16 +562,20 @@ export default function SettingsPanel() {
             if (!hasAnyVoice) return null;
 
             const sttOptions = Array.from(
-              new Set<string>([
-                ...(caps?.stt.providers ?? []),
-                hasBrowserStt ? "browser" : null,
-              ].filter((v): v is string => !!v))
+              new Set<string>(
+                [
+                  ...(caps?.stt.providers ?? []),
+                  hasBrowserStt ? "browser" : null,
+                ].filter((v): v is string => !!v)
+              )
             ) as SttProvider[];
             const ttsOptions = Array.from(
-              new Set<string>([
-                ...(caps?.tts.providers ?? []),
-                hasBrowserTts ? "browser" : null,
-              ].filter((v): v is string => !!v))
+              new Set<string>(
+                [
+                  ...(caps?.tts.providers ?? []),
+                  hasBrowserTts ? "browser" : null,
+                ].filter((v): v is string => !!v)
+              )
             ) as TtsProvider[];
 
             return (
@@ -673,13 +677,13 @@ function VoiceSection({
           </Label>
           <Select
             value={settings.sttProvider}
-            onValueChange={(v) => updateSetting("sttProvider", v as SttProvider)}
+            onValueChange={v => updateSetting("sttProvider", v as SttProvider)}
           >
             <SelectTrigger className="text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {sttOptions.map((id) => (
+              {sttOptions.map(id => (
                 <SelectItem key={id} value={id}>
                   {id}
                 </SelectItem>
@@ -694,13 +698,13 @@ function VoiceSection({
           </Label>
           <Select
             value={settings.ttsProvider}
-            onValueChange={(v) => updateSetting("ttsProvider", v as TtsProvider)}
+            onValueChange={v => updateSetting("ttsProvider", v as TtsProvider)}
           >
             <SelectTrigger className="text-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {ttsOptions.map((id) => (
+              {ttsOptions.map(id => (
                 <SelectItem key={id} value={id}>
                   {id}
                 </SelectItem>
@@ -718,7 +722,7 @@ function VoiceSection({
           </div>
           <Switch
             checked={settings.voiceAutoSpeak}
-            onCheckedChange={(v) => updateSetting("voiceAutoSpeak", v)}
+            onCheckedChange={v => updateSetting("voiceAutoSpeak", v)}
           />
         </div>
 
@@ -728,14 +732,14 @@ function VoiceSection({
           </Label>
           <Input
             value={voiceDraft}
-            onChange={(e) => setVoiceDraft(e.target.value)}
+            onChange={e => setVoiceDraft(e.target.value)}
             placeholder="nova / alloy / rachel / voice id"
             className="text-sm"
           />
           <p className="text-[11px] text-muted-foreground/60 mt-1">
-            OpenAI: nova / alloy / echo / fable / onyx / shimmer.
-            ElevenLabs: same aliases map to fleet voices; any ElevenLabs voice
-            id works literally.
+            OpenAI: nova / alloy / echo / fable / onyx / shimmer. ElevenLabs:
+            same aliases map to fleet voices; any ElevenLabs voice id works
+            literally.
           </p>
         </div>
 
@@ -745,7 +749,7 @@ function VoiceSection({
           </Label>
           <Input
             value={settings.voiceLang}
-            onChange={(e) => updateSetting("voiceLang", e.target.value)}
+            onChange={e => updateSetting("voiceLang", e.target.value)}
             placeholder="en-US"
             className="text-sm"
           />

@@ -1040,6 +1040,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               messageId: toolMsg.id,
               updates: {
                 content: result,
+                isError,
                 toolResults: [
                   {
                     toolName: tc.function.name,
@@ -1233,6 +1234,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               messageId: activeMsgId,
               updates: {
                 isStreaming: false,
+                isError: true,
                 content: userMessage,
               },
             },

@@ -55,7 +55,7 @@ export function useServerSTT(opts: Options = {}): ServerSTTState {
   const chunksRef = useRef<Blob[]>([]);
 
   const cleanup = useCallback(() => {
-    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current?.getTracks().forEach(t => t.stop());
     streamRef.current = null;
     recorderRef.current = null;
     chunksRef.current = [];
@@ -71,14 +71,18 @@ export function useServerSTT(opts: Options = {}): ServerSTTState {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       const mime = pickMime();
-      const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      const rec = mime
+        ? new MediaRecorder(stream, { mimeType: mime })
+        : new MediaRecorder(stream);
       recorderRef.current = rec;
       chunksRef.current = [];
-      rec.ondataavailable = (e) => {
+      rec.ondataavailable = e => {
         if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
       };
       rec.onstop = async () => {
-        const blob = new Blob(chunksRef.current, { type: rec.mimeType || "audio/webm" });
+        const blob = new Blob(chunksRef.current, {
+          type: rec.mimeType || "audio/webm",
+        });
         cleanup();
         if (blob.size === 0) {
           setListening(false);
@@ -99,7 +103,10 @@ export function useServerSTT(opts: Options = {}): ServerSTTState {
             const body = await res.text().catch(() => "");
             throw new Error(`${res.status} ${body.slice(0, 200)}`);
           }
-          const data = (await res.json()) as { text?: string; language?: string };
+          const data = (await res.json()) as {
+            text?: string;
+            language?: string;
+          };
           setTranscript(data.text ?? "");
         } catch (err) {
           setError(err instanceof Error ? err.message : String(err));

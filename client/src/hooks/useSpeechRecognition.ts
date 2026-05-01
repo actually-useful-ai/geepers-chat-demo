@@ -29,7 +29,10 @@ interface ISpeechRecognition extends EventTarget {
   onerror: ((e: Event & { error?: string }) => void) | null;
   onresult:
     | ((
-        e: Event & { results: ArrayLike<SpeechRecognitionResult>; resultIndex: number }
+        e: Event & {
+          results: ArrayLike<SpeechRecognitionResult>;
+          resultIndex: number;
+        }
       ) => void)
     | null;
 }
@@ -61,7 +64,9 @@ interface Options {
   interimResults?: boolean;
 }
 
-export function useSpeechRecognition(opts: Options = {}): SpeechRecognitionState {
+export function useSpeechRecognition(
+  opts: Options = {}
+): SpeechRecognitionState {
   const Ctor = useMemo(getCtor, []);
   const supported = Boolean(Ctor);
 
@@ -99,11 +104,11 @@ export function useSpeechRecognition(opts: Options = {}): SpeechRecognitionState
       setListening(false);
       setInterim("");
     };
-    rec.onerror = (e) => {
+    rec.onerror = e => {
       setError(e.error || "speech recognition error");
       setListening(false);
     };
-    rec.onresult = (e) => {
+    rec.onresult = e => {
       let finalText = "";
       let interimText = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -111,7 +116,7 @@ export function useSpeechRecognition(opts: Options = {}): SpeechRecognitionState
         if (r.isFinal) finalText += r[0].transcript;
         else interimText += r[0].transcript;
       }
-      if (finalText) setTranscript((prev) => prev + finalText);
+      if (finalText) setTranscript(prev => prev + finalText);
       setInterim(interimText);
     };
     recognitionRef.current = rec;
