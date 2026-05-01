@@ -5,13 +5,7 @@
 // ============================================================
 
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
-import {
-  ChevronDown,
-  ChevronUp,
-  PanelLeft,
-  PanelRight,
-  PanelBottom,
-} from "lucide-react";
+import { ChevronDown, ChevronUp, PanelLeft, PanelRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -396,7 +390,6 @@ export default function Home() {
     togglePin,
     dismissItem,
     peekItem,
-    setPeekItem,
   } = useReferenceItems({
     messages,
     activeConversation,
@@ -741,44 +734,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Mobile magic-panel FAB — persistent toggle anchored to where the tray opens. Hidden when tray is open (sheet itself is the affordance then) and when peek pill is showing (peek is the contextual call-to-action). */}
-      {isMobile && !state.referencePanelOpen && !peekItem && (
-        <motion.button
-          initial={{ y: 40, opacity: 0, scale: 0.9 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 40, opacity: 0, scale: 0.9 }}
-          transition={{ type: "spring", stiffness: 400, damping: 30 }}
-          className="fixed bottom-24 right-4 z-30 h-12 w-12 rounded-full bg-card border border-border shadow-lg flex items-center justify-center hover:bg-accent active:scale-95 transition-transform"
-          onClick={() => {
-            dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
-            if (panelHint) {
-              setPanelHint(false);
-              localStorage.setItem("geepers-panels-seen", "1");
-            }
-          }}
-          title="Magic Tray"
-          aria-label={
-            referenceItems.length > 0
-              ? `Magic Tray, ${referenceItems.length} item${referenceItems.length === 1 ? "" : "s"}`
-              : "Magic Tray"
-          }
-        >
-          <PanelBottom className="w-5 h-5 text-foreground" />
-          {referenceItems.length > 0 && (
-            <span
-              className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold flex items-center justify-center shadow"
-              aria-hidden="true"
-            >
-              {referenceItems.length > 99 ? "99+" : referenceItems.length}
-            </span>
-          )}
-          {panelHint && (
-            <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-          )}
-        </motion.button>
-      )}
-
-      {/* Mobile peek pill — slides up from bottom when a new reference item arrives */}
+      {/* Mobile magic-panel pill — persistent dock at the bottom while items exist. Doubles as the only mobile entry point: tap to open the tray. */}
       <AnimatePresence>
         {peekItem &&
           isMobile &&
@@ -788,14 +744,18 @@ export default function Home() {
             const PeekIcon = peekMeta.icon;
             return (
               <motion.button
+                key={peekItem.id}
                 initial={{ y: 40, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 40, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px]"
+                className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-card border border-border shadow-lg max-w-[280px] relative"
                 onClick={() => {
-                  setPeekItem(null);
                   dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
+                  if (panelHint) {
+                    setPanelHint(false);
+                    localStorage.setItem("geepers-panels-seen", "1");
+                  }
                 }}
                 aria-label={`Open ${peekItem.title} in reference panel`}
               >
@@ -810,6 +770,9 @@ export default function Home() {
                   {peekItem.title}
                 </span>
                 <ChevronUp className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                {panelHint && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+                )}
               </motion.button>
             );
           })()}
