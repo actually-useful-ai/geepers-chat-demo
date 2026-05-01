@@ -3,7 +3,7 @@
 // Renders hex outlines via SVG, tile content via positioned DOM nodes
 // ============================================================
 
-import { useMemo, useCallback, useRef } from "react";
+import { useMemo, useCallback, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ZoomIn, ZoomOut, Locate, Loader2, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { hexToPixel } from "@/lib/hexGrid";
 import { HEX_SIZE, CLUSTER_COLORS } from "@/lib/hexConstants";
 import type { BrainstormNode } from "@/lib/types";
 import { useBrainstormCanvas } from "@/hooks/useBrainstormCanvas";
+import { useTouchDrag } from "@/hooks/useTouchDrag";
 import HexTile from "./HexTile";
 
 // Pointy-top hex SVG path centered at origin
@@ -63,6 +64,8 @@ export default function BrainstormCanvas({
   panToRef,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  // Shared with useTouchDrag so canvas pan suppresses itself while a tile drag is active.
+  const touchDragActiveRef = useRef(false);
   const {
     view,
     setView,
@@ -72,7 +75,48 @@ export default function BrainstormCanvas({
     attachWheel,
     resetView,
     panTo,
-  } = useBrainstormCanvas();
+  } = useBrainstormCanvas(undefined, touchDragActiveRef);
+
+  // Track previous touch-drag key so we can fire onDragStart only on transition.
+  const prevTouchDragKey = useRef<string | null>(null);
+  const {
+    handleTouchStart: tdStart,
+    handleTouchMove: tdMove,
+    handleTouchEnd: tdEnd,
+  } = useTouchDrag({
+    nodes,
+    viewState: view,
+    canvasRef: containerRef,
+    onMerge: (s, t) => onMerge?.(s, t),
+    onDragStateChange: (dragKey, dropKey) => {
+      if (dragKey && prevTouchDragKey.current !== dragKey) {
+        onDragStart?.(dragKey);
+      } else if (!dragKey && prevTouchDragKey.current) {
+        onDragEnd?.();
+      }
+      prevTouchDragKey.current = dragKey;
+      onDragOverTile?.(dropKey);
+    },
+    hexToPixel,
+    touchDragActiveRef,
+  });
+
+  // Attach non-passive touch handlers at the canvas level so preventDefault works.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const move = (e: TouchEvent) =>
+      tdMove(e as unknown as React.TouchEvent<HTMLDivElement>);
+    const end = () => tdEnd();
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+  }, [tdMove, tdEnd]);
 
   // Expose panTo to parent via mutable ref
   if (panToRef) panToRef.current = panTo;
@@ -279,6 +323,9 @@ export default function BrainstormCanvas({
                   onMerge && draggingKey
                     ? () => onMerge(draggingKey, key)
                     : undefined
+                }
+                onTouchStart={
+                  onMerge ? (e: React.TouchEvent) => tdStart(key, e) : undefined
                 }
               />
             </motion.div>
