@@ -496,30 +496,27 @@ export default function Home() {
           <span className="text-sm font-semibold text-foreground">Geepers</span>
         </div>
 
-        {/* Right: Magic panel toggle — icon mirrors gesture (right-slide on desktop, bottom-tray on mobile) */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`h-9 w-9 p-0 rounded-full relative ${state.referencePanelOpen ? "bg-accent" : ""}`}
-          onClick={() => {
-            dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
-            if (panelHint) {
-              setPanelHint(false);
-              localStorage.setItem("geepers-panels-seen", "1");
-            }
-          }}
-          title={isMobile ? "Magic Tray" : "Magic Panel"}
-          aria-label={isMobile ? "Magic Tray" : "Magic Panel"}
-        >
-          {isMobile ? (
-            <PanelBottom className="w-5 h-5" />
-          ) : (
+        {/* Right: Magic panel toggle — desktop only. Mobile uses the bottom-anchored FAB so the control sits where the tray opens. */}
+        {!isMobile && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`h-9 w-9 p-0 rounded-full relative ${state.referencePanelOpen ? "bg-accent" : ""}`}
+            onClick={() => {
+              dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
+              if (panelHint) {
+                setPanelHint(false);
+                localStorage.setItem("geepers-panels-seen", "1");
+              }
+            }}
+            title="Magic Panel"
+            aria-label="Magic Panel"
+          >
             <PanelRight className="w-5 h-5" />
-          )}
-          {panelHint && isMobile && !state.referencePanelOpen && (
-            <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
-          )}
-        </Button>
+          </Button>
+        )}
+        {/* Mobile: keep header symmetric with a placeholder so the logo stays centered */}
+        {isMobile && <span className="w-9 h-9" aria-hidden="true" />}
       </header>
 
       {/* Content row — sidebar, chat, panels all below header */}
@@ -709,6 +706,43 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {/* Mobile magic-panel FAB — persistent toggle anchored to where the tray opens. Hidden when tray is open (sheet itself is the affordance then) and when peek pill is showing (peek is the contextual call-to-action). */}
+      {isMobile && !state.referencePanelOpen && !peekItem && (
+        <motion.button
+          initial={{ y: 40, opacity: 0, scale: 0.9 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ y: 40, opacity: 0, scale: 0.9 }}
+          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          className="fixed bottom-24 right-4 z-30 h-12 w-12 rounded-full bg-card border border-border shadow-lg flex items-center justify-center hover:bg-accent active:scale-95 transition-transform"
+          onClick={() => {
+            dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
+            if (panelHint) {
+              setPanelHint(false);
+              localStorage.setItem("geepers-panels-seen", "1");
+            }
+          }}
+          title="Magic Tray"
+          aria-label={
+            referenceItems.length > 0
+              ? `Magic Tray, ${referenceItems.length} item${referenceItems.length === 1 ? "" : "s"}`
+              : "Magic Tray"
+          }
+        >
+          <PanelBottom className="w-5 h-5 text-foreground" />
+          {referenceItems.length > 0 && (
+            <span
+              className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-semibold flex items-center justify-center shadow"
+              aria-hidden="true"
+            >
+              {referenceItems.length > 99 ? "99+" : referenceItems.length}
+            </span>
+          )}
+          {panelHint && (
+            <span className="absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-primary animate-pulse" />
+          )}
+        </motion.button>
+      )}
 
       {/* Mobile peek pill — slides up from bottom when a new reference item arrives */}
       <AnimatePresence>
