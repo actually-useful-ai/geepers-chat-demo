@@ -24,11 +24,18 @@ interface BrainstormCanvasProps {
   selectedKey: string | null;
   expandingKey: string | null;
   regeneratingKey?: string | null;
+  mergingKey?: string | null;
+  draggingKey?: string | null;
+  dropTargetKey?: string | null;
   isLoading?: boolean;
   onTileTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
   onRegenerate?: (node: BrainstormNode) => void;
+  onMerge?: (sourceKey: string, targetKey: string) => void;
+  onDragStart?: (key: string) => void;
+  onDragEnd?: () => void;
+  onDragOverTile?: (key: string | null) => void;
   onSendToChat?: () => void;
   onViewChange?: (view: { x: number; y: number; zoom: number }) => void;
   panToRef?: React.MutableRefObject<((x: number, y: number) => void) | null>;
@@ -39,11 +46,18 @@ export default function BrainstormCanvas({
   selectedKey,
   expandingKey,
   regeneratingKey,
+  mergingKey,
+  draggingKey,
+  dropTargetKey,
   isLoading,
   onTileTap,
   onTogglePin,
   onToggleStar,
   onRegenerate,
+  onMerge,
+  onDragStart,
+  onDragEnd,
+  onDragOverTile,
   onSendToChat,
   onViewChange,
   panToRef,
@@ -242,10 +256,30 @@ export default function BrainstormCanvas({
                 isSelected={key === selectedKey}
                 isExpanding={key === expandingKey}
                 isRegenerating={key === regeneratingKey}
+                isMerging={key === mergingKey}
+                isDragging={key === draggingKey}
+                isDropTarget={key === dropTargetKey}
                 onTap={handleTileTap}
                 onTogglePin={onTogglePin}
                 onToggleStar={onToggleStar}
                 onRegenerate={onRegenerate}
+                onDragStart={onDragStart ? () => onDragStart(key) : undefined}
+                onDragEnd={onDragEnd}
+                onDragOver={
+                  onDragOverTile ? () => onDragOverTile(key) : undefined
+                }
+                onDragLeave={
+                  onDragOverTile
+                    ? () => {
+                        if (dropTargetKey === key) onDragOverTile(null);
+                      }
+                    : undefined
+                }
+                onDrop={
+                  onMerge && draggingKey
+                    ? () => onMerge(draggingKey, key)
+                    : undefined
+                }
               />
             </motion.div>
           ))}

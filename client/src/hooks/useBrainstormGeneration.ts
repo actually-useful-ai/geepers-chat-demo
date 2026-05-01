@@ -389,6 +389,54 @@ export function useBrainstormGeneration() {
     []
   );
 
+  /** Synthesize two tiles into one merged tile via LLM. Returns null on failure. */
+  const mergeTiles = useCallback(
+    async (
+      source: BrainstormNode,
+      target: BrainstormNode,
+      allNodes: Record<string, BrainstormNode>
+    ): Promise<{
+      title: string;
+      type: BrainstormNode["type"];
+      description: string;
+    } | null> => {
+      try {
+        const boardContext = buildBoardContext(target, allNodes);
+        const res = await fetch(apiUrl("/api/brainstorm/merge"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            source: {
+              title: source.text,
+              type: source.type,
+              description: source.description,
+            },
+            target: {
+              title: target.text,
+              type: target.type,
+              description: target.description,
+            },
+            boardContext,
+          }),
+        });
+        if (!res.ok) return null;
+        const data = (await res.json()) as {
+          title: string;
+          type: string;
+          description: string;
+        };
+        return {
+          title: data.title,
+          type: (data.type as BrainstormNode["type"]) || "concept",
+          description: data.description || "",
+        };
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
   return {
     expandTile,
     isExpanding,
@@ -398,5 +446,6 @@ export function useBrainstormGeneration() {
     reflect,
     summarizeNodes,
     regenerateTile,
+    mergeTiles,
   };
 }

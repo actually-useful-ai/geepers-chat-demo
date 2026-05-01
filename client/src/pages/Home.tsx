@@ -111,9 +111,18 @@ export default function Home() {
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
   const [pendingExpandKey, setPendingExpandKey] = useState<string | null>(null);
   const [expandingTileKey, setExpandingTileKey] = useState<string | null>(null);
-  const { expandTile, convertChat, reflect, summarizeNodes, regenerateTile } =
-    useBrainstormGeneration();
+  const {
+    expandTile,
+    convertChat,
+    reflect,
+    summarizeNodes,
+    regenerateTile,
+    mergeTiles,
+  } = useBrainstormGeneration();
   const [regeneratingKey, setRegeneratingKey] = useState<string | null>(null);
+  const [mergingKey, setMergingKey] = useState<string | null>(null);
+  const [draggingKey, setDraggingKey] = useState<string | null>(null);
+  const [dropTargetKey, setDropTargetKey] = useState<string | null>(null);
   const { pending, consume } = usePromptChain();
   const [isConverting, setIsConverting] = useState(false);
   const canvasPanToRef = useRef<((x: number, y: number) => void) | null>(null);
@@ -341,6 +350,71 @@ export default function Home() {
       void runRegenerate();
     },
     [regenerateTile, dispatch]
+  );
+
+  // Drag-merge two tiles. Source is dragged onto target → LLM synthesizes a
+  // fused tile at target's coords, source's children re-parent to target,
+  // source is deleted. Blocks self-drops and cycles (target descendant of source).
+  const handleMergeNodes = useCallback(
+    async (sourceKey: string, targetKey: string) => {
+      if (sourceKey === targetKey) return;
+      const all = hexNodesRef.current;
+      const source = all[sourceKey];
+      const target = all[targetKey];
+      if (!source || !target) return;
+
+      // Cycle guard: if target is a descendant of source, re-parenting source's
+      // children to target would create target.parent = target. Block.
+      let cursor: string | null | undefined = target.parentId;
+      while (cursor) {
+        if (cursor === sourceKey) {
+          toast.error("Can't merge a tile into its own descendant");
+          return;
+        }
+        cursor = all[cursor]?.parentId;
+      }
+
+      const snapshot = { ...all };
+      setMergingKey(targetKey);
+      try {
+        const merged = await mergeTiles(source, target, all);
+        if (!merged) {
+          toast.error("Couldn't merge those tiles. Try again.");
+          return;
+        }
+        const next: Record<string, BrainstormNode> = {};
+        for (const [k, n] of Object.entries(all)) {
+          if (k === sourceKey) continue;
+          if (k === targetKey) continue;
+          // Re-parent any child of source to target
+          if (n.parentId === sourceKey) {
+            next[k] = { ...n, parentId: targetKey };
+          } else {
+            next[k] = n;
+          }
+        }
+        next[targetKey] = {
+          ...target,
+          text: merged.title,
+          description: merged.description,
+          type: merged.type,
+          pinned: target.pinned || source.pinned,
+          isKeyTheme: target.isKeyTheme || source.isKeyTheme,
+        };
+        dispatch({ type: "SET_HEX_NODES", payload: next });
+        toast.success(`Merged "${source.text}" into "${target.text}"`, {
+          action: {
+            label: "Undo",
+            onClick: () =>
+              dispatch({ type: "SET_HEX_NODES", payload: snapshot }),
+          },
+          duration: 6000,
+        });
+      } finally {
+        setMergingKey(null);
+      }
+    },
+    [mergeTiles, dispatch]
   );
 
   // Brainstorm → Chat: summarize hex nodes and send as a chat message
@@ -610,6 +684,20 @@ export default function Home() {
                     onToggleStar={handleToggleTileStar}
                     onRegenerate={handleRegenerateTile}
                     regeneratingKey={regeneratingKey}
+                    mergingKey={mergingKey}
+                    draggingKey={draggingKey}
+                    dropTargetKey={dropTargetKey}
+                    onMerge={(s, t) => {
+                      setDraggingKey(null);
+                      setDropTargetKey(null);
+                      void handleMergeNodes(s, t);
+                    }}
+                    onDragStart={key => setDraggingKey(key)}
+                    onDragEnd={() => {
+                      setDraggingKey(null);
+                      setDropTargetKey(null);
+                    }}
+                    onDragOverTile={key => setDropTargetKey(key)}
                     onSendToChat={handleSendToChat}
                     panToRef={canvasPanToRef}
                   />

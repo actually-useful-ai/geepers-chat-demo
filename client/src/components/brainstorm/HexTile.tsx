@@ -40,10 +40,18 @@ interface HexTileProps {
   isSelected: boolean;
   isExpanding: boolean;
   isRegenerating?: boolean;
+  isMerging?: boolean;
+  isDragging?: boolean;
+  isDropTarget?: boolean;
   onTap: (node: BrainstormNode) => void;
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
   onRegenerate?: (node: BrainstormNode) => void;
+  onDragStart?: () => void;
+  onDragEnd?: () => void;
+  onDragOver?: () => void;
+  onDragLeave?: () => void;
+  onDrop?: () => void;
 }
 
 export default memo(function HexTile({
@@ -53,23 +61,56 @@ export default memo(function HexTile({
   isSelected,
   isExpanding,
   isRegenerating,
+  isMerging,
+  isDragging,
+  isDropTarget,
   onTap,
   onTogglePin,
   onToggleStar,
   onRegenerate,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDragLeave,
+  onDrop,
 }: HexTileProps) {
   const colors = NODE_TYPE_COLORS[node.type] || NODE_TYPE_COLORS.concept;
   const Icon = TYPE_ICONS[node.type] || TYPE_ICONS.default;
   const hasChildren = node.wasInteracted;
+  const dragEnabled = !!(onDragStart && onDragEnd);
 
   return (
     <div
-      className="absolute select-none group"
+      className={`absolute select-none group ${
+        isDragging ? "opacity-40 scale-95" : ""
+      } ${isDropTarget ? "scale-110" : ""} transition-transform duration-150`}
       style={{
         left: x,
         top: y,
         transform: "translate(-50%, -50%)",
-        zIndex: isSelected ? 20 : 10,
+        zIndex: isSelected || isDropTarget ? 20 : 10,
+      }}
+      draggable={dragEnabled}
+      onDragStart={e => {
+        if (!dragEnabled) return;
+        // Required for HTML5 drag to actually carry — the value is ignored, the source is read from state.
+        e.dataTransfer.setData("text/plain", node.text);
+        e.dataTransfer.effectAllowed = "move";
+        onDragStart?.();
+      }}
+      onDragEnd={() => onDragEnd?.()}
+      onDragOver={e => {
+        if (!onDragOver) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        onDragOver();
+      }}
+      onDragLeave={() => onDragLeave?.()}
+      onDrop={e => {
+        if (!onDrop) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onDrop();
       }}
     >
       {/* Glow layer — behind the hex, gives depth */}
@@ -87,11 +128,13 @@ export default memo(function HexTile({
           width: HEX_WIDTH,
           height: HEX_HEIGHT,
           clipPath: HEX_CLIP,
-          background: isSelected
-            ? "radial-gradient(ellipse at center, rgba(251,146,60,0.4) 0%, transparent 70%)"
-            : node.isKeyTheme
-              ? "radial-gradient(ellipse at center, rgba(251,191,36,0.5) 0%, transparent 70%)"
-              : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
+          background: isDropTarget
+            ? "radial-gradient(ellipse at center, rgba(132,204,22,0.55) 0%, transparent 70%)"
+            : isSelected
+              ? "radial-gradient(ellipse at center, rgba(251,146,60,0.4) 0%, transparent 70%)"
+              : node.isKeyTheme
+                ? "radial-gradient(ellipse at center, rgba(251,191,36,0.5) 0%, transparent 70%)"
+                : "radial-gradient(ellipse at center, rgba(255,255,255,0.15) 0%, transparent 70%)",
           filter: "blur(8px)",
         }}
       />
@@ -134,7 +177,7 @@ export default memo(function HexTile({
         </div>
 
         {/* Loading spinner overlay (expand or regenerate) */}
-        {(isExpanding || isRegenerating) && (
+        {(isExpanding || isRegenerating || isMerging) && (
           <div
             className="absolute inset-0 flex items-center justify-center bg-black/40"
             style={{ clipPath: HEX_CLIP }}
