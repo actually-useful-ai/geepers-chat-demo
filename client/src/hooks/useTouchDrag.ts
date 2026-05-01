@@ -1,5 +1,5 @@
 // ============================================================
-// useTouchDrag — Long-press touch drag-merge for hex tiles (mobile)
+// useTouchDrag: long-press touch drag-merge for hex tiles (mobile)
 // Port of hivemind's useTouchDrag, adapted for BrainstormNode.
 // 400ms long-press to pick up; 10px move threshold to abort.
 // While drag is active, touchmove preventDefaults to block canvas pan.
@@ -136,7 +136,7 @@ export function useTouchDrag({
         touchDragActiveRef.current = true;
         draggedKeyRef.current = key;
 
-        // Web Vibration API — ~no-op on iOS Safari, fires on Android Chrome.
+        // Web Vibration API: no-op on iOS Safari, fires on Android Chrome.
         navigator.vibrate?.(15);
 
         setState({
