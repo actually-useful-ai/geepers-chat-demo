@@ -247,23 +247,38 @@ export default function Home() {
     [dispatch, hexNodes]
   );
 
-  // Chat → Brainstorm: consume chain payloads
+  // Chat → Brainstorm: consume chain payloads. If the grid already has nodes,
+  // confirm via toast before clobbering.
   useEffect(() => {
     if (!pending || pending.target !== "brainstorm") return;
-    consume();
+    consume(); // always consume so the effect doesn't loop on its own pending payload
+
     const msgs = messages.map(m => ({ role: m.role, content: m.content }));
     if (msgs.length === 0) return;
-    if (!activeConversation) createConversation();
-    setIsConverting(true);
-    dispatch({ type: "SET_VIEW_MODE", payload: "grid" as ViewMode });
-    convertChat(msgs)
-      .then(nodes => {
-        setIsConverting(false);
-        if (nodes && Object.keys(nodes).length > 0) {
-          dispatch({ type: "SET_HEX_NODES", payload: nodes });
-        }
-      })
-      .catch(() => setIsConverting(false));
+
+    const runConvert = () => {
+      if (!activeConversation) createConversation();
+      setIsConverting(true);
+      dispatch({ type: "SET_VIEW_MODE", payload: "grid" as ViewMode });
+      convertChat(msgs)
+        .then(nodes => {
+          setIsConverting(false);
+          if (nodes && Object.keys(nodes).length > 0) {
+            dispatch({ type: "SET_HEX_NODES", payload: nodes });
+          }
+        })
+        .catch(() => setIsConverting(false));
+    };
+
+    if (Object.keys(hexNodesRef.current).length > 0) {
+      toast.warning("Converting will replace your current brainstorm grid", {
+        action: { label: "Replace", onClick: runConvert },
+        duration: 8000,
+      });
+      return;
+    }
+
+    runConvert();
   }, [
     pending,
     consume,
@@ -274,43 +289,62 @@ export default function Home() {
     convertChat,
   ]);
 
-  // Regenerate a tile + drop its descendants
+  // Regenerate a tile + drop its descendants. Confirms via toast when the
+  // drop would lose work (any descendants exist); silent otherwise.
   const handleRegenerateTile = useCallback(
-    async (node: BrainstormNode) => {
+    (node: BrainstormNode) => {
       const key = nodeKey(node.q, node.r);
-      setRegeneratingKey(key);
-      try {
-        const replacement = await regenerateTile(node, hexNodesRef.current);
-        if (!replacement) {
-          toast.error("Regenerate failed. Try again.");
-          return;
-        }
-        // Collect all descendants of this node
-        const descendants = new Set<string>([key]);
-        let changed = true;
-        while (changed) {
-          changed = false;
-          for (const [k, n] of Object.entries(hexNodesRef.current)) {
-            if (
-              n.parentId &&
-              descendants.has(n.parentId) &&
-              !descendants.has(k)
-            ) {
-              descendants.add(k);
-              changed = true;
-            }
+
+      // Count descendants up front so the confirm prompt can show the cost.
+      const descendants = new Set<string>([key]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const [k, n] of Object.entries(hexNodesRef.current)) {
+          if (
+            n.parentId &&
+            descendants.has(n.parentId) &&
+            !descendants.has(k)
+          ) {
+            descendants.add(k);
+            changed = true;
           }
         }
-        descendants.delete(key);
-        const next: Record<string, BrainstormNode> = {};
-        for (const [k, n] of Object.entries(hexNodesRef.current)) {
-          if (!descendants.has(k)) next[k] = n;
-        }
-        next[key] = replacement;
-        dispatch({ type: "SET_HEX_NODES", payload: next });
-      } finally {
-        setRegeneratingKey(null);
       }
+      descendants.delete(key);
+
+      const runRegenerate = async () => {
+        setRegeneratingKey(key);
+        try {
+          const replacement = await regenerateTile(node, hexNodesRef.current);
+          if (!replacement) {
+            toast.error("Regenerate failed. Try again.");
+            return;
+          }
+          const next: Record<string, BrainstormNode> = {};
+          for (const [k, n] of Object.entries(hexNodesRef.current)) {
+            if (!descendants.has(k)) next[k] = n;
+          }
+          next[key] = replacement;
+          dispatch({ type: "SET_HEX_NODES", payload: next });
+        } finally {
+          setRegeneratingKey(null);
+        }
+      };
+
+      if (descendants.size > 0) {
+        const n = descendants.size;
+        toast.warning(
+          `Regenerating drops ${n} child branch${n === 1 ? "" : "es"}`,
+          {
+            action: { label: "Regenerate", onClick: runRegenerate },
+            duration: 8000,
+          }
+        );
+        return;
+      }
+
+      void runRegenerate();
     },
     [regenerateTile, dispatch]
   );
