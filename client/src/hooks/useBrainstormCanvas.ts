@@ -24,7 +24,11 @@ interface PointerStart {
   viewY: number;
 }
 
-export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
+export function useBrainstormCanvas(
+  initial?: Partial<HexViewState>,
+  /** When set true by an external hook (useTouchDrag), pan is suppressed. */
+  touchDragActiveRef?: React.MutableRefObject<boolean>
+) {
   const [view, setView] = useState<HexViewState>({
     x: initial?.x ?? 0,
     y: initial?.y ?? 0,
@@ -37,6 +41,8 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
   const onPointerDown = useCallback(
     (e: React.PointerEvent) => {
       if (e.button !== 0) return;
+      // If a tile drag is already active, don't start a pan.
+      if (touchDragActiveRef?.current) return;
       pointerRef.current = {
         x: e.clientX,
         y: e.clientY,
@@ -47,24 +53,33 @@ export function useBrainstormCanvas(initial?: Partial<HexViewState>) {
       isDragging.current = false;
       (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     },
-    [view.x, view.y]
+    [view.x, view.y, touchDragActiveRef]
   );
 
-  const onPointerMove = useCallback((e: React.PointerEvent) => {
-    const start = pointerRef.current;
-    if (!start) return;
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      const start = pointerRef.current;
+      if (!start) return;
+      // A tile drag took over mid-gesture; abandon any pan in progress.
+      if (touchDragActiveRef?.current) {
+        pointerRef.current = null;
+        isDragging.current = false;
+        return;
+      }
 
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
 
-    if (!isDragging.current && Math.sqrt(dx * dx + dy * dy) > TAP_DISTANCE) {
-      isDragging.current = true;
-    }
+      if (!isDragging.current && Math.sqrt(dx * dx + dy * dy) > TAP_DISTANCE) {
+        isDragging.current = true;
+      }
 
-    if (isDragging.current) {
-      setView(v => ({ ...v, x: start.viewX + dx, y: start.viewY + dy }));
-    }
-  }, []);
+      if (isDragging.current) {
+        setView(v => ({ ...v, x: start.viewX + dx, y: start.viewY + dy }));
+      }
+    },
+    [touchDragActiveRef]
+  );
 
   const onPointerUp = useCallback(() => {
     const wasDrag = isDragging.current;

@@ -52,6 +52,7 @@ interface HexTileProps {
   onDragOver?: () => void;
   onDragLeave?: () => void;
   onDrop?: () => void;
+  onTouchStart?: (e: React.TouchEvent) => void;
 }
 
 export default memo(function HexTile({
@@ -73,6 +74,7 @@ export default memo(function HexTile({
   onDragOver,
   onDragLeave,
   onDrop,
+  onTouchStart,
 }: HexTileProps) {
   const colors = NODE_TYPE_COLORS[node.type] || NODE_TYPE_COLORS.concept;
   const Icon = TYPE_ICONS[node.type] || TYPE_ICONS.default;
@@ -112,6 +114,7 @@ export default memo(function HexTile({
         e.stopPropagation();
         onDrop();
       }}
+      onTouchStart={e => onTouchStart?.(e)}
     >
       {/* Glow layer — behind the hex, gives depth */}
       <div
