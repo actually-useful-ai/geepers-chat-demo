@@ -276,25 +276,21 @@ export function useReferenceItems({
   }, [referenceItems, isMobile, referencePanelOpen, dispatch]);
 
   // --- Mobile peek ---
+  // Persistent dock: while mobile + panel-closed + items exist, show the latest
+  // non-thinking item as a tap-to-open pill. Updates as new items arrive; clears
+  // when the panel opens or the list empties. Replaces the old "notification then
+  // fade" model — the peek is now both the notification AND the doorway, so
+  // there's only one bottom-anchored magic-panel control on mobile.
   const [peekItem, setPeekItem] = useState<ReferenceItem | null>(null);
-  const prevRefCountRef = useRef(0);
 
   useEffect(() => {
-    if (
-      isMobile &&
-      !referencePanelOpen &&
-      referenceItems.length > prevRefCountRef.current &&
-      referenceItems.length > 0
-    ) {
-      const latest = referenceItems[referenceItems.length - 1];
-      if (latest.type === "thinking") return;
-      setPeekItem(latest);
-      const timer = setTimeout(() => setPeekItem(null), 2000);
-      prevRefCountRef.current = referenceItems.length;
-      return () => clearTimeout(timer);
+    if (!isMobile || referencePanelOpen) {
+      setPeekItem(null);
+      return;
     }
-    prevRefCountRef.current = referenceItems.length;
-  }, [referenceItems.length, isMobile, referencePanelOpen, referenceItems]);
+    const visible = referenceItems.filter(i => i.type !== "thinking");
+    setPeekItem(visible.length > 0 ? visible[visible.length - 1] : null);
+  }, [referenceItems, isMobile, referencePanelOpen]);
 
   return {
     referenceItems,
@@ -305,6 +301,5 @@ export function useReferenceItems({
     togglePin,
     dismissItem,
     peekItem,
-    setPeekItem,
   };
 }
