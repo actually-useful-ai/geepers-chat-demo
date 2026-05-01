@@ -1,7 +1,7 @@
 {
   "ollama": {
     "url": "https://ollama.com",
-    "model": "glm-5",
+    "model": "deepseek-v4-flash",
     "keyId": "",
     "keySecret": ""
   },

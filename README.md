@@ -2,7 +2,7 @@
 
 Research companion with tool calling. Ask a question, it looks things up and cites sources.
 
-This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with GLM-5, connects to 23 tools through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
+This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with DeepSeek-V4-Flash, connects to 23 tools through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
 
 **Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
 
@@ -34,7 +34,7 @@ Edit `geepers.config.json`:
 {
   "ollama": {
     "url": "https://ollama.com",
-    "model": "glm-5",
+    "model": "deepseek-v4-flash",
     "keyId": "your-ollama-cloud-key-id",
     "keySecret": "your-ollama-cloud-key-secret"
   },
