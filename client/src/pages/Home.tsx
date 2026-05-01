@@ -768,8 +768,10 @@ export default function Home() {
                 </div>
               )}
 
-              {/* Chat input — chat mode only (grid mode has its own) */}
-              {viewMode === "chat" && activeConversation && (
+              {/* Chat input — chat mode with content only. EmptyState has its own
+                  quick-input when there's no content yet; rendering both stacks two
+                  inputs on mobile (the original bug). Grid mode has its own input above. */}
+              {viewMode === "chat" && activeConversation && hasContent && (
                 <ChatInput onSend={sendMessageWithPins} />
               )}
             </div>
