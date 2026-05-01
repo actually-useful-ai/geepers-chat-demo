@@ -352,8 +352,11 @@ export default function BrainstormCanvas({
         </div>
       )}
 
-      {/* Zoom controls — bottom right */}
-      <div className="absolute bottom-20 right-3 flex flex-col gap-1 z-20">
+      {/* Zoom controls — bottom right. Lifted off the home indicator on iOS. */}
+      <div
+        className="absolute right-3 flex flex-col gap-1 z-20"
+        style={{ bottom: "calc(5rem + env(safe-area-inset-bottom))" }}
+      >
         <Button
           variant="outline"
           size="sm"

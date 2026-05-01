@@ -81,16 +81,27 @@ export default memo(function HexTile({
   const hasChildren = node.wasInteracted;
   const dragEnabled = !!(onDragStart && onDragEnd);
 
+  // Compose translate + scale in one inline transform — Tailwind's scale-* would
+  // otherwise be overridden by the centering translate (inline style wins over
+  // class). iOS also needs touch-action:none + -webkit-touch-callout:none on the
+  // tile itself so Safari hands long-press touchmove to JS instead of treating
+  // it as a scroll/selection gesture.
+  const dragScale = isDropTarget ? 1.1 : isDragging ? 0.95 : 1;
   return (
     <div
-      className={`absolute select-none group ${
-        isDragging ? "opacity-40 scale-95" : ""
-      } ${isDropTarget ? "scale-110" : ""} transition-transform duration-150`}
+      className={`absolute select-none group transition-transform duration-150 ${
+        isDragging ? "opacity-40" : ""
+      }`}
       style={{
         left: x,
         top: y,
-        transform: "translate(-50%, -50%)",
+        width: HEX_WIDTH,
+        height: HEX_HEIGHT,
+        transform: `translate(-50%, -50%) scale(${dragScale})`,
         zIndex: isSelected || isDropTarget ? 20 : 10,
+        touchAction: "none",
+        WebkitTouchCallout: "none",
+        WebkitUserSelect: "none",
       }}
       draggable={dragEnabled}
       onDragStart={e => {
