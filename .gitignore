@@ -45,3 +45,6 @@ AGENTS.md
 
 # Project tracker (kept locally, excluded from public repo)
 .nextup.json
+
+# Playwright MCP browser artifacts (snapshots/console logs from headless captures)
+.playwright-mcp/
