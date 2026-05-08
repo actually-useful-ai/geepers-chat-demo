@@ -194,7 +194,15 @@ Manual testing:
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
+
+## Hosted-demo policies
+
+If you use the hosted demo at `geepers.ai` or `dr.eamer.dev/geepers/`, these apply (self-hosters set their own):
+
+- [Privacy Policy](PRIVACY.md)
+- [Terms of Service](TERMS.md)
+- [Acceptable Use](ACCEPTABLE_USE.md)
 
 ## Author
 
