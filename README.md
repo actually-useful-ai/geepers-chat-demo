@@ -2,7 +2,7 @@
 
 Research companion with tool calling. Ask a question, it looks things up and cites sources.
 
-This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with DeepSeek-V4-Flash, connects to 23 tools through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
+This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with DeepSeek-V4-Flash, connects to a tool catalog through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
 
 **Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
 
@@ -119,7 +119,7 @@ Browser → Express (port 3461) → Ollama Cloud (chat/stream)
 
 ## Available tools
 
-23 tools across these categories:
+Tool categories surfaced through the chat UI:
 
 - **Weather**: current conditions, forecasts, alerts
 - **Wikipedia**: search, summaries, full articles
@@ -134,6 +134,8 @@ Browser → Express (port 3461) → Ollama Cloud (chat/stream)
 - **Web Archive**: Wayback Machine snapshots
 - **Orchestrators**: deep research (multi-agent), multi-search (parallel)
 - **Builtins**: time, calculator, geolocation
+
+The exact tool list resolves at runtime: `server/tools-proxy.ts` ships hand-curated schemas for the most-used tools, and `/api/call` falls back through the gateway catalog for anything else the gateway exposes.
 
 ## The @geepers ecosystem
 
