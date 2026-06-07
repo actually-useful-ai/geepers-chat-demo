@@ -17,6 +17,34 @@ import { resolveOllama } from "./ollama-utils.js";
 
 const DEFAULT_TIMEOUT = 120_000; // 2 minutes for long model responses
 
+// Ethics guardrail injected server-side into every chat request, so it holds
+// regardless of client settings or saved localStorage. Geepers is a factual
+// research companion — not a creative-writing, journalism, or media generator.
+const ETHICS_PROMPT =
+  "You are a factual research companion. Do not produce creative or fictional " +
+  "writing (stories, poetry, scripts, lyrics, role-play), journalism or news " +
+  "articles, marketing or media-generation copy, or any harmful, deceptive, or " +
+  "unsafe content. If asked for those, briefly decline and offer a factual, " +
+  "analytical, or research-oriented alternative instead. You may freely help " +
+  "with questions, explanation, analysis, reasoning, math, code, and tool use.";
+
+/** Prepend the ethics guardrail to a chat request body's messages. Merges into
+ *  an existing leading system message, or inserts one. Only touches bodies that
+ *  carry a messages array (chat requests), leaving other relays untouched. */
+function withEthics(body: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(body?.messages)) return body;
+  const messages = [...(body.messages as Array<Record<string, unknown>>)];
+  if (messages[0]?.role === "system") {
+    messages[0] = {
+      ...messages[0],
+      content: `${ETHICS_PROMPT}\n\n${messages[0].content ?? ""}`,
+    };
+  } else {
+    messages.unshift({ role: "system", content: ETHICS_PROMPT });
+  }
+  return { ...body, messages };
+}
+
 type Backend = "ollama" | "mlx" | "llamacpp" | "lmstudio";
 
 /** Determine backend from request header or config. */
@@ -117,9 +145,10 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
 
+      const guarded = withEthics(req.body);
       const body = oai
-        ? ollamaRequestToOpenAI({ ...req.body, stream: false })
-        : { ...req.body, stream: false };
+        ? ollamaRequestToOpenAI({ ...guarded, stream: false })
+        : { ...guarded, stream: false };
       const url = oai
         ? `${baseUrl}/v1/chat/completions`
         : `${baseUrl}/api/chat`;
@@ -159,9 +188,10 @@ export function registerOllamaProxy(app: Express, config: GeepersConfig) {
       const { headers } = resolveOllama(config);
       const oai = isOpenAI(backend);
 
+      const guarded = withEthics(req.body);
       const body = oai
-        ? ollamaRequestToOpenAI({ ...req.body, stream: true })
-        : { ...req.body, stream: true };
+        ? ollamaRequestToOpenAI({ ...guarded, stream: true })
+        : { ...guarded, stream: true };
       const url = oai
         ? `${baseUrl}/v1/chat/completions`
         : `${baseUrl}/api/chat`;
