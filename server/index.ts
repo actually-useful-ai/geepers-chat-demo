@@ -117,8 +117,21 @@ function validateConfig(config: GeepersConfig) {
 
 const app = express();
 
-// Trust proxy — behind Caddy reverse proxy
-app.set("trust proxy", 1);
+// Trust proxy — this relay sits behind a multi-hop forward chain, not a single
+// Caddy hop. The longest path is geepers.ai: client → Cloudflare → workbox-Flask
+// (cloudflared tunnel) → Caddy → Express, which appends THREE trusted
+// X-Forwarded-For entries before Express. (The shorter dr.eamer.dev/geepers/
+// path is client → Cloudflare → Caddy → Express = two.) With the old value of 1
+// Express read req.ip from the nearest proxy (Caddy), so every client shared one
+// bucket and per-IP rate limiting was meaningless.
+//
+// We trust 3 hops so req.ip resolves to the real client on the longest path.
+// The known tradeoff: on the 2-hop path this trusts one extra (Cloudflare-set)
+// XFF entry, but Cloudflare overwrites client-supplied XFF, so a client still
+// cannot forge req.ip here. The remaining spoofing surface (a client crafting a
+// longer XFF that survives all proxies) is covered by the global concurrency cap
+// below, which is keyed on nothing the client controls.
+app.set("trust proxy", 3);
 
 // Strip /geepers base path prefix so routes work in both dev and production.
 // In dev, Vite's proxy rewrites /geepers/api → /api before forwarding to Express.
@@ -133,7 +146,20 @@ app.use((req, _res, next) => {
 
 app.use(express.json({ limit: "10mb" }));
 
-// Rate limiting — prevent abuse of proxy endpoints
+// Rate limiting — prevent abuse of proxy endpoints.
+//
+// Two layers, because per-IP limiting alone is not spoof-proof on a public,
+// unauthenticated relay:
+//   1. Per-IP token bucket (express-rate-limit). Depends on req.ip, which only
+//      became trustworthy once `trust proxy` was corrected above. 15/min for the
+//      generation path: this is an unauthenticated relay attaching the server's
+//      own Ollama Cloud key, so a slower ceiling than the old 30/min is the right
+//      default for a single human at a keyboard. Tools/catalog stay at 30/min.
+//   2. Global concurrency cap on the generation path: a hard ceiling of
+//      MAX_INFLIGHT simultaneous in-flight chat/generation requests, returning
+//      503 when saturated. This is independent of per-IP keying, so it holds even
+//      if an attacker rotates IPs or forges X-Forwarded-For — it caps total load
+//      on the upstream model regardless of who is asking.
 const toolLimiter = rateLimit({
   windowMs: 60_000,
   max: 30,
@@ -142,13 +168,46 @@ const toolLimiter = rateLimit({
 });
 const chatLimiter = rateLimit({
   windowMs: 60_000,
-  max: 30,
+  max: 15,
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+// Global concurrency backstop for the generation path. Spoof-proof: keyed on a
+// single process-wide counter, not on anything the client can set. Decrements on
+// response finish/close so a disconnecting client (the SSE path aborts upstream
+// on req close) frees its slot — matching the existing disconnect handling in
+// ollama-proxy.ts.
+const MAX_INFLIGHT = Number(process.env.MAX_INFLIGHT_GENERATION) || 8;
+let inFlight = 0;
+const concurrencyCap: express.RequestHandler = (req, res, next) => {
+  if (inFlight >= MAX_INFLIGHT) {
+    res.setHeader("Retry-After", "5");
+    res.status(503).json({
+      error: "Server busy",
+      details:
+        "Too many generations in progress right now. Please retry in a few seconds.",
+    });
+    return;
+  }
+  inFlight++;
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
+    inFlight--;
+  };
+  res.on("finish", release);
+  res.on("close", release);
+  next();
+};
+
 app.use("/api/tools/execute", toolLimiter);
 app.use("/api/call", toolLimiter);
 app.use("/api/ollama/chat", chatLimiter);
+// Concurrency cap covers both the non-streaming and SSE chat endpoints
+// (/api/ollama/chat and /api/ollama/chat/stream).
+app.use("/api/ollama/chat", concurrencyCap);
 
 // Health check
 app.get("/health", (_req, res) => {
