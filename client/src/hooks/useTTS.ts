@@ -9,6 +9,7 @@
 
 import { useCallback, useState } from "react";
 import { useChat } from "@/contexts/ChatContext";
+import { apiUrl } from "@/lib/api-base";
 
 let sharedAudio: HTMLAudioElement | null = null;
 let sharedUrl: string | null = null;
@@ -89,8 +90,7 @@ export function useTTS(): TTSState {
 
       // Server-proxied path.
       try {
-        const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-        const res = await fetch(`${base}/api/tts`, {
+        const res = await fetch(apiUrl("/api/tts"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

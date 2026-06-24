@@ -11,6 +11,7 @@
 // ============================================================
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiUrl } from "@/lib/api-base";
 
 export interface ServerSTTState {
   supported: boolean;
@@ -89,11 +90,10 @@ export function useServerSTT(opts: Options = {}): ServerSTTState {
           return;
         }
         try {
-          const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
           const qs = new URLSearchParams();
           if (opts.provider) qs.set("provider", opts.provider);
           if (opts.language) qs.set("language", opts.language);
-          const url = `${base}/api/stt${qs.toString() ? `?${qs}` : ""}`;
+          const url = apiUrl(`/api/stt${qs.toString() ? `?${qs}` : ""}`);
           const res = await fetch(url, {
             method: "POST",
             headers: { "Content-Type": blob.type || "audio/webm" },

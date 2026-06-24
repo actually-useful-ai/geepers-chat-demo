@@ -31,6 +31,7 @@ import type {
 } from "@/lib/types";
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
+import { apiUrl } from "@/lib/api-base";
 import { selectModel, isResearchQuery } from "@/lib/model-router";
 import { createThinkParser } from "@/lib/think-parser";
 import {
@@ -543,7 +544,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // Fetch server config on mount
   const [configLoaded, setConfigLoaded] = useState(false);
   useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}api/config`.replace("//", "/"))
+    fetch(apiUrl("/api/config"))
       .then(r => r.json())
       .then((config: GeepersConfig) => {
         // Apply config-file values as defaults for fields not yet in localStorage
@@ -573,8 +574,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // UI gates mic/speaker affordances on this; missing providers simply
   // don't appear in the Settings dropdowns. See server/voice-proxy.ts.
   useEffect(() => {
-    const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
-    fetch(`${base}/api/voice/capabilities`)
+    fetch(apiUrl("/api/voice/capabilities"))
       .then(r => (r.ok ? r.json() : null))
       .then((caps: VoiceCapabilities | null) => {
         if (caps) dispatch({ type: "SET_CAPABILITIES", payload: caps });
