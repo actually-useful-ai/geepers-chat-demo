@@ -10,7 +10,13 @@
  * In prod under /io/chat/: "/io/chat" (APIs at /io/chat/api/...)
  */
 const rawBase = import.meta.env.BASE_URL || "/";
-export const API_BASE = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
+const localBase = rawBase.endsWith("/") ? rawBase.slice(0, -1) : rawBase;
+
+// Native (Capacitor) builds set VITE_API_ORIGIN to an absolute hosted origin
+// (including the /geepers prefix) so API calls leave capacitor://localhost and
+// reach the live backend. Web builds leave it unset and stay same-origin.
+const apiOrigin = (import.meta.env.VITE_API_ORIGIN as string | undefined) ?? "";
+export const API_BASE = apiOrigin || localBase;
 
 /**
  * Prepend the base path to an API route.

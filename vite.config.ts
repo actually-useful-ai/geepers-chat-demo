@@ -3,7 +3,11 @@ import react from "@vitejs/plugin-react";
 import path from "node:path";
 import { defineConfig } from "vite";
 
-export default defineConfig({
+// `--mode capacitor` produces the native app bundle: assets are referenced
+// relatively (base "./") so they resolve under capacitor://localhost, and
+// client/src/lib/api-base.ts picks up VITE_API_ORIGIN (.env.capacitor) to send
+// API calls to the hosted backend. The default (web) build is unchanged.
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -12,7 +16,10 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname, "client"),
   publicDir: path.resolve(import.meta.dirname, "client", "public"),
-  base: "/geepers/",
+  // `root` points Vite at client/, which would otherwise become the env dir;
+  // pin envDir to the project root so .env.capacitor loads.
+  envDir: import.meta.dirname,
+  base: mode === "capacitor" ? "./" : "/geepers/",
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
@@ -26,4 +33,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));
