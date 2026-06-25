@@ -23,15 +23,29 @@ export interface FMGenerateOptions {
   systemPrompt?: string;
   temperature?: number;
   maxTokens?: number;
+  /** Register the native @Generable tools (weather/arxiv/wikipedia/news). */
+  enableTools?: boolean;
+}
+
+export interface FMToolEvent {
+  name: string;
+  args: string;
+  result: string;
 }
 
 export interface FMResponse {
   text: string;
+  toolEvents?: FMToolEvent[];
 }
 
 interface FoundationModelsPluginShape {
   isAvailable(): Promise<FMAvailability>;
-  generate(options: FMGenerateOptions): Promise<FMResponse>;
+  generate(
+    options: FMGenerateOptions & {
+      dreamerApiUrl?: string;
+      dreamerApiKey?: string;
+    }
+  ): Promise<FMResponse>;
 }
 
 const FoundationModels = registerPlugin<FoundationModelsPluginShape>(
@@ -80,7 +94,16 @@ export async function tryOnDeviceFirst(
   const avail = await isFoundationModelsAvailable();
   if (!avail.available) return null;
 
-  const timeoutMs = opts.timeoutMs ?? 20000;
+  // Native tools (when enabled) hit the dreamer data endpoints from Swift; the
+  // url/key are build-injected here so the caller just flips `enableTools`.
+  const dreamerApiUrl =
+    (import.meta.env.VITE_DREAMER_API_URL as string | undefined) ||
+    "https://api.dr.eamer.dev";
+  const dreamerApiKey =
+    (import.meta.env.VITE_DREAMER_API_KEY as string | undefined) || "";
+  const wantTools = !!opts.enableTools && dreamerApiKey.length > 0;
+  // Tool turns get a longer native budget (30s) — outlast it on the JS side.
+  const timeoutMs = opts.timeoutMs ?? (wantTools ? 35000 : 20000);
   try {
     return await Promise.race([
       FoundationModels.generate({
@@ -88,6 +111,9 @@ export async function tryOnDeviceFirst(
         systemPrompt: opts.systemPrompt,
         temperature: opts.temperature,
         maxTokens: opts.maxTokens,
+        ...(wantTools
+          ? { enableTools: true, dreamerApiUrl, dreamerApiKey }
+          : {}),
       }),
       new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("fm-timeout")), timeoutMs)
