@@ -13,7 +13,7 @@
     "lint:fix": "prettier --write .",
     "ci": "pnpm check && pnpm lint",
     "cap:build": "vite build --mode capacitor && npx cap sync ios",
-    "cap:open": "npx cap open ios"
+    "cap:open": "open ios/App/Geepers.xcworkspace"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.0",
