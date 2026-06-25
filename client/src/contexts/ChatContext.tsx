@@ -34,7 +34,11 @@ import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
 import { apiUrl } from "@/lib/api-base";
 import { Capacitor } from "@capacitor/core";
 import { tryOnDeviceFirst } from "@/lib/foundationModelsPlugin";
-import { streamDreamerChat, isDreamerConfigured } from "@/lib/dreamer-client";
+import {
+  streamDreamerChat,
+  dreamerChat,
+  isDreamerConfigured,
+} from "@/lib/dreamer-client";
 import { selectModel, isResearchQuery } from "@/lib/model-router";
 import { createThinkParser } from "@/lib/think-parser";
 import {
@@ -1152,6 +1156,33 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
        * dreamer gateway as fallback. No tool chain yet (tools are phase 2).
        * Used only on native builds; web keeps the hosted tool-orchestrated flow.
        */
+      /** Parse a tool request the model emitted: <tool>{"name":..,"args":..}</tool>. */
+      function parseToolRequest(
+        text: string
+      ): { name: string; args: Record<string, unknown> } | null {
+        const tagged = text.match(/<tool>\s*([\s\S]*?)\s*<\/tool>/i);
+        const trimmed = text.trim();
+        const candidate = tagged
+          ? tagged[1]
+          : trimmed.startsWith("{") && trimmed.endsWith("}")
+            ? trimmed
+            : null;
+        if (!candidate) return null;
+        try {
+          const obj = JSON.parse(candidate) as Record<string, unknown>;
+          const name = (obj.name || obj.tool) as string | undefined;
+          if (typeof name === "string" && name) {
+            return {
+              name,
+              args: (obj.args || obj.arguments || {}) as Record<string, unknown>,
+            };
+          }
+        } catch {
+          /* not a tool request — treat as prose */
+        }
+        return null;
+      }
+
       async function runNativeInference(
         messages: Array<{ role: string; content: string }>,
         msgId: string,
@@ -1179,66 +1210,170 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           instructions += `\n\nEarlier in this conversation (context only — answer the new message, do not repeat this back):\n${grounding}`;
         }
 
-        // 1) Apple Intelligence on-device (primary).
-        const fm = await tryOnDeviceFirst({
-          prompt: lastUser,
-          systemPrompt: instructions,
-          temperature: settingsRef.current.temperature,
-          maxTokens: settingsRef.current.maxTokens,
-        });
-        if (fm) {
+        const temperature = settingsRef.current.temperature;
+        const maxTokens = settingsRef.current.maxTokens;
+        const tools = state.settings.enableTools ? state.toolSchemas : [];
+
+        // --- No tools: stream (Apple Intelligence one-shot, else dreamer SSE). ---
+        if (!tools.length) {
+          const fm = await tryOnDeviceFirst({
+            prompt: lastUser,
+            systemPrompt: instructions,
+            temperature,
+            maxTokens,
+          });
+          if (fm) {
+            dispatch({
+              type: "UPDATE_MESSAGE",
+              payload: {
+                conversationId: convId!,
+                messageId: msgId,
+                updates: {
+                  content: fm.text,
+                  isStreaming: false,
+                  model: "apple-intelligence",
+                },
+              },
+            });
+            return;
+          }
+          if (!isDreamerConfigured()) {
+            throw new Error(
+              "On-device model is unavailable and no dreamer fallback key is configured."
+            );
+          }
+          const dreamerMsgs = [
+            ...(systemPrompt
+              ? [{ role: "system" as const, content: systemPrompt }]
+              : []),
+            ...convMsgs.map(m => ({
+              role: m.role as "user" | "assistant",
+              content: m.content,
+            })),
+          ];
+          let content = "";
+          for await (const delta of streamDreamerChat(dreamerMsgs, {
+            temperature,
+            maxTokens,
+            signal,
+          })) {
+            content += delta;
+            dispatch({
+              type: "UPDATE_MESSAGE",
+              payload: {
+                conversationId: convId!,
+                messageId: msgId,
+                updates: { content, isStreaming: true, model: "dreamer" },
+              },
+            });
+          }
           dispatch({
             type: "UPDATE_MESSAGE",
             payload: {
               conversationId: convId!,
               messageId: msgId,
-              updates: {
-                content: fm.text,
-                isStreaming: false,
-                model: "apple-intelligence",
-              },
+              updates: { content, isStreaming: false },
             },
           });
           return;
         }
 
-        // 2) dreamer gateway (fallback, streaming).
-        if (!isDreamerConfigured()) {
-          throw new Error(
-            "On-device model is unavailable and no dreamer fallback key is configured."
+        // --- Tools enabled: JS-orchestrated loop (on-device first, dreamer fallback). ---
+        const toolList = tools
+          .map(t => {
+            const params = Object.keys(
+              t.function.parameters?.properties || {}
+            ).join(", ");
+            return `- ${t.function.name}(${params}): ${t.function.description}`;
+          })
+          .join("\n");
+        const toolInstructions =
+          instructions +
+          `\n\nYou can call tools to look up live data.\nAvailable tools:\n${toolList}\n\n` +
+          `When you need data, reply with ONLY a tool call and nothing else, in this exact form:\n` +
+          `<tool>{"name":"<tool_name>","args":{ ... }}</tool>\n` +
+          `Call one tool at a time. After the result is given to you, call another tool or write the final answer, citing the sources you used. When you have enough information, answer normally with no <tool> tag.`;
+
+        // One non-streaming inference (Apple Intelligence first, else dreamer).
+        async function inferOnce(
+          promptText: string
+        ): Promise<{ text: string; source: string }> {
+          const fm = await tryOnDeviceFirst({
+            prompt: promptText,
+            systemPrompt: toolInstructions,
+            temperature,
+            maxTokens,
+          });
+          if (fm) return { text: fm.text, source: "apple-intelligence" };
+          if (!isDreamerConfigured()) {
+            throw new Error(
+              "On-device model is unavailable and no dreamer fallback key is configured."
+            );
+          }
+          const text = await dreamerChat(
+            [
+              { role: "system", content: toolInstructions },
+              { role: "user", content: promptText },
+            ],
+            { temperature, maxTokens, signal }
           );
+          return { text, source: "dreamer" };
         }
-        const dreamerMsgs = [
-          ...(systemPrompt
-            ? [{ role: "system" as const, content: systemPrompt }]
-            : []),
-          ...convMsgs.map(m => ({
-            role: m.role as "user" | "assistant",
-            content: m.content,
-          })),
-        ];
-        let content = "";
-        for await (const delta of streamDreamerChat(dreamerMsgs, {
-          temperature: settingsRef.current.temperature,
-          maxTokens: settingsRef.current.maxTokens,
-          signal,
-        })) {
-          content += delta;
+
+        const MAX_TOOL_ROUNDS = 4;
+        let prompt = lastUser;
+        for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
           dispatch({
             type: "UPDATE_MESSAGE",
             payload: {
               conversationId: convId!,
               messageId: msgId,
-              updates: { content, isStreaming: true, model: "dreamer" },
+              updates: { isStreaming: true },
             },
           });
+          const res = await inferOnce(prompt);
+          const toolReq = parseToolRequest(res.text);
+          if (!toolReq) {
+            dispatch({
+              type: "UPDATE_MESSAGE",
+              payload: {
+                conversationId: convId!,
+                messageId: msgId,
+                updates: {
+                  content: res.text.replace(/<\/?tool>/gi, "").trim(),
+                  isStreaming: false,
+                  model: res.source,
+                },
+              },
+            });
+            return;
+          }
+          // Execute via the existing infra → adds a tool message + result to the
+          // reference panel, exactly like the web tool chain.
+          const toolResults = await executeToolCalls([
+            {
+              id: uuidv4(),
+              type: "function",
+              function: { name: toolReq.name, arguments: toolReq.args },
+            } as ToolCall,
+          ]);
+          const resultStr = toolResults[0]?.result || "(no result)";
+          prompt = `Original question: "${lastUser}"\n\nResult from tool "${toolReq.name}":\n${resultStr}\n\nUsing this, either call another tool (same <tool> format) or write the final answer with citations.`;
         }
+        // Hit the tool-round cap — force a final answer with what we have.
+        const final = await inferOnce(
+          `Original question: "${lastUser}". Based on the tool results gathered above, write the final answer now. Do not call any more tools.`
+        );
         dispatch({
           type: "UPDATE_MESSAGE",
           payload: {
             conversationId: convId!,
             messageId: msgId,
-            updates: { content, isStreaming: false },
+            updates: {
+              content: final.text.replace(/<\/?tool>/gi, "").trim(),
+              isStreaming: false,
+              model: final.source,
+            },
           },
         });
       }
