@@ -48,3 +48,7 @@ AGENTS.md
 
 # Playwright MCP browser artifacts (snapshots/console logs from headless captures)
 .playwright-mcp/
+
+# local-only secrets for the capacitor build
+.env.capacitor.local
+.env.*.local
