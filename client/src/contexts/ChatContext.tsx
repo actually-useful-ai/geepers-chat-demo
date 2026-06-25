@@ -32,6 +32,9 @@ import type {
 import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
 import { apiUrl } from "@/lib/api-base";
+import { Capacitor } from "@capacitor/core";
+import { tryOnDeviceFirst } from "@/lib/foundationModelsPlugin";
+import { streamDreamerChat, isDreamerConfigured } from "@/lib/dreamer-client";
 import { selectModel, isResearchQuery } from "@/lib/model-router";
 import { createThinkParser } from "@/lib/think-parser";
 import {
@@ -1144,8 +1147,112 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
+      /**
+       * Phase-1 native inference: Apple Intelligence on-device first, then the
+       * dreamer gateway as fallback. No tool chain yet (tools are phase 2).
+       * Used only on native builds; web keeps the hosted tool-orchestrated flow.
+       */
+      async function runNativeInference(
+        messages: Array<{ role: string; content: string }>,
+        msgId: string,
+        signal: AbortSignal
+      ) {
+        const systemPrompt = messages.find(m => m.role === "system")?.content;
+        const convMsgs = messages.filter(
+          m => m.role === "user" || m.role === "assistant"
+        );
+        const lastUser = convMsgs.length
+          ? convMsgs[convMsgs.length - 1].content
+          : "";
+        // On-device is one-shot with no memory. Fold the system prompt + recent
+        // turns into the instructions and prompt ONLY with the latest user
+        // message — passing a "User:/Assistant:" transcript as the prompt makes
+        // the model continue the transcript instead of answering it.
+        const recent = convMsgs.slice(-7, -1);
+        let instructions =
+          systemPrompt ||
+          "You are Geepers, a concise, factual research companion.";
+        if (recent.length) {
+          const grounding = recent
+            .map(m => `${m.role === "user" ? "User" : "Geepers"}: ${m.content}`)
+            .join("\n");
+          instructions += `\n\nEarlier in this conversation (context only — answer the new message, do not repeat this back):\n${grounding}`;
+        }
+
+        // 1) Apple Intelligence on-device (primary).
+        const fm = await tryOnDeviceFirst({
+          prompt: lastUser,
+          systemPrompt: instructions,
+          temperature: settingsRef.current.temperature,
+          maxTokens: settingsRef.current.maxTokens,
+        });
+        if (fm) {
+          dispatch({
+            type: "UPDATE_MESSAGE",
+            payload: {
+              conversationId: convId!,
+              messageId: msgId,
+              updates: {
+                content: fm.text,
+                isStreaming: false,
+                model: "apple-intelligence",
+              },
+            },
+          });
+          return;
+        }
+
+        // 2) dreamer gateway (fallback, streaming).
+        if (!isDreamerConfigured()) {
+          throw new Error(
+            "On-device model is unavailable and no dreamer fallback key is configured."
+          );
+        }
+        const dreamerMsgs = [
+          ...(systemPrompt
+            ? [{ role: "system" as const, content: systemPrompt }]
+            : []),
+          ...convMsgs.map(m => ({
+            role: m.role as "user" | "assistant",
+            content: m.content,
+          })),
+        ];
+        let content = "";
+        for await (const delta of streamDreamerChat(dreamerMsgs, {
+          temperature: settingsRef.current.temperature,
+          maxTokens: settingsRef.current.maxTokens,
+          signal,
+        })) {
+          content += delta;
+          dispatch({
+            type: "UPDATE_MESSAGE",
+            payload: {
+              conversationId: convId!,
+              messageId: msgId,
+              updates: { content, isStreaming: true, model: "dreamer" },
+            },
+          });
+        }
+        dispatch({
+          type: "UPDATE_MESSAGE",
+          payload: {
+            conversationId: convId!,
+            messageId: msgId,
+            updates: { content, isStreaming: false },
+          },
+        });
+      }
+
       try {
-        await runToolChain(apiMessages);
+        if (Capacitor.isNativePlatform()) {
+          await runNativeInference(
+            apiMessages,
+            assistantMsgId,
+            abortController.signal
+          );
+        } else {
+          await runToolChain(apiMessages);
+        }
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
           dispatch({
