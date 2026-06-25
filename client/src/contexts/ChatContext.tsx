@@ -1156,31 +1156,98 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
        * dreamer gateway as fallback. No tool chain yet (tools are phase 2).
        * Used only on native builds; web keeps the hosted tool-orchestrated flow.
        */
-      /** Parse a tool request the model emitted: <tool>{"name":..,"args":..}</tool>. */
-      function parseToolRequest(
-        text: string
-      ): { name: string; args: Record<string, unknown> } | null {
-        const tagged = text.match(/<tool>\s*([\s\S]*?)\s*<\/tool>/i);
-        const trimmed = text.trim();
-        const candidate = tagged
-          ? tagged[1]
-          : trimmed.startsWith("{") && trimmed.endsWith("}")
-            ? trimmed
-            : null;
-        if (!candidate) return null;
-        try {
-          const obj = JSON.parse(candidate) as Record<string, unknown>;
-          const name = (obj.name || obj.tool) as string | undefined;
-          if (typeof name === "string" && name) {
-            return {
-              name,
-              args: (obj.args || obj.arguments || {}) as Record<string, unknown>,
-            };
+      /** Fuzzy-resolve an emitted tool name to one of the available tools. */
+      function resolveToolName(
+        emitted: string,
+        toolNames: string[]
+      ): string | null {
+        if (toolNames.includes(emitted)) return emitted;
+        const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const en = norm(emitted);
+        const exactNorm = toolNames.find(t => norm(t) === en);
+        if (exactNorm) return exactNorm;
+        const etok = new Set(
+          emitted.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+        );
+        let best: string | null = null;
+        let bestScore = 0;
+        for (const t of toolNames) {
+          const overlap = t
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(Boolean)
+            .filter(x => etok.has(x)).length;
+          if (overlap > bestScore) {
+            bestScore = overlap;
+            best = t;
           }
-        } catch {
-          /* not a tool request — treat as prose */
         }
-        return null;
+        return bestScore >= 1 ? best : null;
+      }
+
+      /**
+       * Parse a tool request from the model's reply. Handles the requested
+       * <tool>{json}</tool> form (dreamer/Grok follows it exactly) AND the
+       * function-call style the on-device Apple model tends to emit, e.g.
+       * weather_get_current(latitude=40.7, longitude=-74). The emitted name is
+       * fuzzy-resolved against the real tools.
+       */
+      function parseToolRequest(
+        text: string,
+        toolNames: string[]
+      ): { name: string; args: Record<string, unknown> } | null {
+        const trimmed = text.trim();
+        let rawName: string | undefined;
+        let args: Record<string, unknown> = {};
+
+        // 1) JSON: <tool>{json}</tool>, a bare object, or a {json} blob embedded
+        //    after an invented tag (the on-device model emits things like
+        //    <search_api_catalog>{...}). Extract the outermost {...} and parse.
+        const tagged = trimmed.match(/<tool>\s*([\s\S]*?)\s*<\/tool>/i);
+        let jsonStr: string | null = tagged ? tagged[1] : null;
+        if (!jsonStr) {
+          const a = trimmed.indexOf("{");
+          const b = trimmed.lastIndexOf("}");
+          if (a >= 0 && b > a) jsonStr = trimmed.slice(a, b + 1);
+        }
+        if (jsonStr) {
+          try {
+            const o = JSON.parse(jsonStr) as Record<string, unknown>;
+            rawName = (o.name || o.tool) as string | undefined;
+            args = (o.args || o.arguments || {}) as Record<string, unknown>;
+          } catch {
+            /* fall through to function-call parsing */
+          }
+        }
+
+        // 2) Function-call style: name(key=val, key2: "val2").
+        if (!rawName) {
+          const fc = trimmed.match(/([A-Za-z_][\w]*)\s*\(([^)]*)\)/);
+          if (fc) {
+            const parsed: Record<string, unknown> = {};
+            for (const part of fc[2].split(",")) {
+              const kv = part.match(/\s*([A-Za-z_]\w*)\s*[:=]\s*(.+?)\s*$/);
+              if (kv) {
+                const v = kv[2].trim().replace(/^["']|["']$/g, "");
+                const num = Number(v);
+                parsed[kv[1]] = v !== "" && !Number.isNaN(num) ? num : v;
+              }
+            }
+            // Treat as a call only if it has args or IS ~the whole reply, so
+            // prose like "Paris (the capital)" doesn't false-trigger.
+            if (
+              Object.keys(parsed).length > 0 ||
+              fc[0].length >= trimmed.length * 0.6
+            ) {
+              rawName = fc[1];
+              args = parsed;
+            }
+          }
+        }
+
+        if (!rawName) return null;
+        const resolved = resolveToolName(rawName, toolNames);
+        return resolved ? { name: resolved, args } : null;
       }
 
       async function runNativeInference(
@@ -1332,7 +1399,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             },
           });
           const res = await inferOnce(prompt);
-          const toolReq = parseToolRequest(res.text);
+          const toolReq = parseToolRequest(
+            res.text,
+            tools.map(t => t.function.name)
+          );
           if (!toolReq) {
             dispatch({
               type: "UPDATE_MESSAGE",
