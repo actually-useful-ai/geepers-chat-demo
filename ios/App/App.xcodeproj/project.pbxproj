@@ -17,6 +17,7 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		8604EBDE5AF5A22E297244F8 /* AppViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7F7819B84D7E80B2A7DB321 /* AppViewController.swift */; };
+		9F88522974E1A189960FD96D /* GeepersTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = E046D528958630DC421A0802 /* GeepersTools.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A7F7819B84D7E80B2A7DB321 /* AppViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppViewController.swift; sourceTree = "<group>"; };
+		E046D528958630DC421A0802 /* GeepersTools.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GeepersTools.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -76,6 +78,7 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 				39FFED3063F866E8C76C818F /* FoundationModelsPlugin.swift */,
 				A7F7819B84D7E80B2A7DB321 /* AppViewController.swift */,
+				E046D528958630DC421A0802 /* GeepersTools.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -165,6 +168,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				32A8C0CDBC7353D883721F75 /* FoundationModelsPlugin.swift in Sources */,
 				8604EBDE5AF5A22E297244F8 /* AppViewController.swift in Sources */,
+				9F88522974E1A189960FD96D /* GeepersTools.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

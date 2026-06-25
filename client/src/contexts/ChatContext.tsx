@@ -33,7 +33,10 @@ import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
 import { apiUrl } from "@/lib/api-base";
 import { Capacitor } from "@capacitor/core";
-import { tryOnDeviceFirst } from "@/lib/foundationModelsPlugin";
+import {
+  tryOnDeviceFirst,
+  isFoundationModelsAvailable,
+} from "@/lib/foundationModelsPlugin";
 import {
   streamDreamerChat,
   dreamerChat,
@@ -1345,7 +1348,61 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // --- Tools enabled: JS-orchestrated loop (on-device first, dreamer fallback). ---
+        // --- Tools enabled. ---
+        // 1) On-device: native @Generable tools. One call returns the final text
+        //    plus the tool-execution events (grammar-constrained, so the model
+        //    can't mangle the call). Simulator/older OS won't invoke them, in
+        //    which case toolEvents is empty and we still get a plain answer.
+        const avail = await isFoundationModelsAvailable();
+        if (avail.available) {
+          const fmTooled = await tryOnDeviceFirst({
+            prompt: lastUser,
+            systemPrompt: instructions,
+            temperature,
+            maxTokens,
+            enableTools: true,
+          });
+          if (fmTooled) {
+            for (const ev of fmTooled.toolEvents || []) {
+              dispatch({
+                type: "ADD_MESSAGE",
+                payload: {
+                  conversationId: convId!,
+                  message: {
+                    id: uuidv4(),
+                    role: "tool",
+                    content: ev.result,
+                    toolName: ev.name,
+                    timestamp: Date.now(),
+                    toolResults: [
+                      { toolName: ev.name, result: ev.result, status: "success" },
+                    ],
+                  },
+                },
+              });
+            }
+            dispatch({
+              type: "UPDATE_MESSAGE",
+              payload: {
+                conversationId: convId!,
+                messageId: msgId,
+                updates: {
+                  content: fmTooled.text.replace(/<\/?tool>/gi, "").trim(),
+                  isStreaming: false,
+                  model: "apple-intelligence",
+                },
+              },
+            });
+            return;
+          }
+        }
+
+        // 2) dreamer fallback — JS text-loop (model emits <tool>, JS executes it).
+        if (!isDreamerConfigured()) {
+          throw new Error(
+            "On-device model is unavailable and no dreamer fallback key is configured."
+          );
+        }
         const toolList = tools
           .map(t => {
             const params = Object.keys(
@@ -1361,22 +1418,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           `<tool>{"name":"<tool_name>","args":{ ... }}</tool>\n` +
           `Call one tool at a time. After the result is given to you, call another tool or write the final answer, citing the sources you used. When you have enough information, answer normally with no <tool> tag.`;
 
-        // One non-streaming inference (Apple Intelligence first, else dreamer).
-        async function inferOnce(
+        async function inferDreamer(
           promptText: string
         ): Promise<{ text: string; source: string }> {
-          const fm = await tryOnDeviceFirst({
-            prompt: promptText,
-            systemPrompt: toolInstructions,
-            temperature,
-            maxTokens,
-          });
-          if (fm) return { text: fm.text, source: "apple-intelligence" };
-          if (!isDreamerConfigured()) {
-            throw new Error(
-              "On-device model is unavailable and no dreamer fallback key is configured."
-            );
-          }
           const text = await dreamerChat(
             [
               { role: "system", content: toolInstructions },
@@ -1398,7 +1442,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               updates: { isStreaming: true },
             },
           });
-          const res = await inferOnce(prompt);
+          const res = await inferDreamer(prompt);
           const toolReq = parseToolRequest(
             res.text,
             tools.map(t => t.function.name)
@@ -1418,8 +1462,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             });
             return;
           }
-          // Execute via the existing infra → adds a tool message + result to the
-          // reference panel, exactly like the web tool chain.
           const toolResults = await executeToolCalls([
             {
               id: uuidv4(),
@@ -1430,8 +1472,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           const resultStr = toolResults[0]?.result || "(no result)";
           prompt = `Original question: "${lastUser}"\n\nResult from tool "${toolReq.name}":\n${resultStr}\n\nUsing this, either call another tool (same <tool> format) or write the final answer with citations.`;
         }
-        // Hit the tool-round cap — force a final answer with what we have.
-        const final = await inferOnce(
+        const final = await inferDreamer(
           `Original question: "${lastUser}". Based on the tool results gathered above, write the final answer now. Do not call any more tools.`
         );
         dispatch({
