@@ -1,6 +1,7 @@
 // ============================================================
-// ChatInput — Message input with mode toggle, send, and attachments
-// Mode toggle sits above the input where research/search pills used to be
+// File Purpose: Collect chat text, voice input, and web image attachments.
+// Primary Components: Accessible composer, send/stop controls, mode toggle.
+// Inputs/Outputs: User input in; validated chat submissions out.
 // ============================================================
 
 import { useState, useRef, useCallback, useEffect } from "react";
@@ -23,6 +24,7 @@ import { useSpeechRecognition } from "@/hooks/useSpeechRecognition";
 import { useServerSTT } from "@/hooks/useServerSTT";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ViewMode } from "@/lib/types";
+import { Capacitor } from "@capacitor/core";
 
 interface ChatInputProps {
   onSend?: (content: string, images?: string[]) => void;
@@ -42,6 +44,9 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
   const { isGenerating, settings, capabilities } = state;
   const viewMode: ViewMode = activeConversation?.viewMode || "chat";
   const hasHexState = !!activeConversation?.hexState;
+  const isNativeIos =
+    Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+  const canSend = isNativeIos || state.isConnected;
 
   // Voice input — pick the right STT hook based on provider setting.
   // Both hooks are always instantiated (React rules); the unused one
@@ -131,10 +136,10 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
 
   // Focus textarea on mount
   useEffect(() => {
-    if (state.isConnected && textareaRef.current) {
+    if (canSend && textareaRef.current) {
       textareaRef.current.focus();
     }
-  }, [state.isConnected, state.activeConversationId]);
+  }, [canSend, state.activeConversationId]);
 
   const handleSend = useCallback(() => {
     const trimmed = input.trim();
@@ -158,6 +163,10 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
   };
 
   const processFiles = (files: FileList | File[]) => {
+    if (isNativeIos) {
+      toast.info("Image chat is not available in this version of Geepers.");
+      return;
+    }
     Array.from(files).forEach(file => {
       if (!file.type.startsWith("image/")) return;
       const reader = new FileReader();
@@ -247,6 +256,9 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               className="flex items-center gap-2 mb-2 text-xs text-muted-foreground"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
             >
               <Loader2 className="w-3 h-3 animate-spin" />
               <span>Generating response...</span>
@@ -319,30 +331,35 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               <div className="absolute bottom-12 left-0 bg-popover border border-border rounded-lg px-3 py-2 text-xs text-popover-foreground shadow-lg whitespace-nowrap z-30">
                 <p>Enter to send</p>
                 <p>Shift+Enter for new line</p>
-                <p>Drag & drop images</p>
+                {!isNativeIos && <p>Drag & drop images</p>}
               </div>
             )}
           </div>
 
-          {/* Attachment button */}
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
-            onClick={() => fileInputRef.current?.click()}
-            title="Attach an image"
-            aria-label="Attach an image"
-          >
-            <ImageIcon className="w-5 h-5" />
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handleImageUpload}
-          />
+          {/* Native Foundation Models chat is text-only; do not accept files
+              that would otherwise be silently discarded. */}
+          {!isNativeIos && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
+                onClick={() => fileInputRef.current?.click()}
+                title="Attach an image"
+                aria-label="Attach an image"
+              >
+                <ImageIcon className="w-5 h-5" />
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleImageUpload}
+              />
+            </>
+          )}
 
           {/* Text input */}
           <div className="flex-1 relative">
@@ -352,13 +369,13 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={
-                state.isConnected
+                canSend
                   ? viewMode === "grid"
                     ? "Type a topic to brainstorm..."
                     : "Ask anything..."
                   : "Waiting for connection..."
               }
-              disabled={!state.isConnected && !isGenerating}
+              disabled={!canSend && !isGenerating}
               rows={1}
               className="w-full resize-none overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ maxHeight: "200px" }}
@@ -405,9 +422,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
             <Button
               onClick={handleSend}
               size="sm"
-              disabled={
-                (!input.trim() && images.length === 0) || !state.isConnected
-              }
+              disabled={(!input.trim() && images.length === 0) || !canSend}
               className="h-10 w-10 shrink-0 rounded-full p-0 bg-primary hover:bg-primary/90 disabled:opacity-40"
               title="Send message (Enter)"
               aria-label="Send message"

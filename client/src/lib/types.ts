@@ -1,10 +1,12 @@
 // ============================================================
-// Geepers Chat Demo — Type Definitions
-// Ollama-only fork with config-file-driven settings
+// File Purpose: Shared client data contracts and default settings.
+// Primary Components: Chat records, web backend types, native inference policy.
+// Inputs/Outputs: Typed application state in; validated defaults and labels out.
 // ============================================================
 
 export type ConnectionMode = "local" | "remote" | "cloud";
 export type BackendType = "mlx" | "ollama" | "llamacpp" | "lmstudio";
+export type NativeInferenceMode = "on-device" | "cloud";
 
 export interface OllamaToolFunction {
   name: string;
@@ -218,6 +220,9 @@ export interface GeepersConfig {
 }
 
 export interface AppSettings {
+  // Native iOS inference — Apple Intelligence is primary; Geepers Cloud is opt-in.
+  nativeInferenceMode: NativeInferenceMode;
+  allowCloudFallback: boolean;
   // Provider — always 'ollama' in this fork
   provider: string;
   // Backend — which LLM server to use
@@ -290,6 +295,8 @@ export interface VoiceCapabilities {
 export const OLLAMA_CLOUD_URL = "https://ollama.com";
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  nativeInferenceMode: "on-device",
+  allowCloudFallback: false,
   provider: "ollama",
   backend: "ollama",
   backendUrl: "http://localhost:11434",
@@ -318,6 +325,20 @@ export const DEFAULT_SETTINGS: AppSettings = {
   voiceLang: "en-US",
   voiceName: "nova",
 };
+
+/** Present internal inference identifiers as stable, user-facing product names. */
+export function inferenceSourceLabel(source: string): string {
+  switch (source) {
+    case "on-device":
+    case "apple-intelligence":
+      return "On Device";
+    case "geepers-cloud":
+    case "dreamer":
+      return "Geepers Cloud";
+    default:
+      return source;
+  }
+}
 
 export const BACKEND_DEFAULTS: Record<
   BackendType,

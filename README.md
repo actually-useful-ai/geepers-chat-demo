@@ -1,8 +1,11 @@
-# Geepers Chat Demo
+# Geepers
 
 Research companion with tool calling. Ask a question, it looks things up and cites sources.
 
-This is the reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs on Ollama Cloud with DeepSeek-V4-Flash, connects to a tool catalog through the [gateway API](https://api.dr.eamer.dev), and streams responses in real time.
+This repository contains two related builds:
+
+- **Geepers for iOS** uses Apple Intelligence on device by default. Geepers Cloud is an explicit option.
+- **Geepers Chat Demo** is the web reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs through the hosted web backend and streams responses in real time.
 
 **Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
 
@@ -14,10 +17,30 @@ Tool results feed into a **magic panel** that organizes findings into topic clus
 
 Also supports a **brainstorm mode**: a hex-grid mind map where each tile expands into related concepts via LLM generation. Drag any tile onto another to fuse them into a single LLM-synthesized hex (long-press on mobile). Recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
 
+## iOS inference and privacy
+
+The native app presents two choices:
+
+- **On Device** is the default. Apple Foundation Models generates the response locally.
+- **Geepers Cloud** sends the conversation to the hosted Geepers model. Its chat path exposes neither a provider picker nor the cloud gateway credential.
+
+Automatic cloud fallback starts off. A user can select Geepers Cloud directly or enable fallback in Settings. If fallback stays off and Apple Intelligence is unavailable, Geepers asks the user to choose instead of silently uploading the message.
+
+Tool use is separate from response generation. With Tool Use enabled, weather, Wikipedia, arXiv, and news queries may go to the Geepers data API even while Apple Intelligence writes the response on device.
+
+Build the native bundle with:
+
+```bash
+pnpm cap:build
+pnpm cap:open
+```
+
+The iOS project requires iOS 26 for Apple Foundation Models. Older or ineligible devices can use Geepers Cloud when the server has a gateway credential.
+
 ## Quick start
 
 ```bash
-git clone https://github.com/lukeslp/geepers-chat-demo.git
+git clone https://github.com/actually-useful-ai/geepers-chat-demo.git
 cd geepers-chat-demo
 pnpm install
 ```
@@ -71,29 +94,42 @@ The server runs on port 3461 by default.
 
 These override values in `geepers.config.json`:
 
-| Variable            | Overrides          |
-| ------------------- | ------------------ |
-| `OLLAMA_URL`        | `ollama.url`       |
-| `OLLAMA_MODEL`      | `ollama.model`     |
-| `OLLAMA_KEY_ID`     | `ollama.keyId`     |
-| `OLLAMA_KEY_SECRET` | `ollama.keySecret` |
-| `GATEWAY_URL`       | `api.gatewayUrl`   |
-| `GATEWAY_KEY`       | `api.gatewayKey`   |
+| Variable                       | Overrides                                |
+| ------------------------------ | ---------------------------------------- |
+| `OLLAMA_URL`                   | `ollama.url`                             |
+| `OLLAMA_MODEL`                 | `ollama.model`                           |
+| `OLLAMA_KEY_ID`                | `ollama.keyId`                           |
+| `OLLAMA_KEY_SECRET`            | `ollama.keySecret`                       |
+| `GATEWAY_URL`                  | `api.gatewayUrl`                         |
+| `GATEWAY_KEY`                  | `api.gatewayKey`                         |
+| `GEEPERS_CLOUD_PROVIDER`       | Server-side Geepers Cloud provider       |
+| `GEEPERS_CLOUD_MODEL`          | Optional server-side Geepers Cloud model |
+| `GEEPERS_CLOUD_DAILY_REQUESTS` | Per-process daily cloud request cap      |
+| `GEEPERS_ALLOWED_ORIGINS`      | Extra comma-separated cloud CORS origins |
 
 ## Architecture
 
-React 19 frontend talks to an Express backend. The backend proxies Ollama (handles CORS and auth) and relays tool execution to the gateway.
+React 19 talks to an Express backend for hosted web inference, tools, and the optional native cloud route.
 
 ```
-Browser → Express (port 3461) → Ollama Cloud (chat/stream)
+Browser → Express (port 3461) → Hosted web model
                                → Gateway API (tool execution)
+
+iOS → Apple Foundation Models (default, on device)
+    → Express /api/cloud/chat (optional) → fixed server-side cloud model
+    → Gateway data APIs (only when live tools run)
 ```
+
+The `/api/cloud/chat` route accepts chat messages and generation limits. Express supplies the gateway key and chooses the provider/model from server environment variables. Native clients cannot override them.
+
+The cloud route allows `capacitor://localhost`, local development, and the production Geepers origins. Add deployments with `GEEPERS_ALLOWED_ORIGINS`; the route does not use wildcard Cross-Origin Resource Sharing (CORS).
 
 ### Server modules
 
 | Module                | Route                         | Purpose                                  |
 | --------------------- | ----------------------------- | ---------------------------------------- |
 | `ollama-proxy.ts`     | `/api/ollama/*`               | Proxies chat, tags, models to Ollama     |
+| `cloud-proxy.ts`      | `/api/cloud/chat`             | Fixed Geepers Cloud relay                |
 | `tools-proxy.ts`      | `/api/tools/*`                | Tool schemas + execution relay           |
 | `catalog-routes.ts`   | `/api/catalog/*`              | API catalog search + generic HTTP proxy  |
 | `brainstorm-proxy.ts` | `/api/brainstorm/*`           | Hex grid tile generation via LLM         |
@@ -105,6 +141,8 @@ Browser → Express (port 3461) → Ollama Cloud (chat/stream)
 | File                                     | Purpose                                                                 |
 | ---------------------------------------- | ----------------------------------------------------------------------- |
 | `contexts/ChatContext.tsx`               | State management, recursive tool chain, streaming, cluster/plan actions |
+| `lib/foundationModelsPlugin.ts`          | Capacitor bridge for on-device Apple Foundation Models                  |
+| `lib/geepers-cloud-client.ts`            | Optional app-owned cloud chat client                                    |
 | `lib/ollama-client.ts`                   | SSE streaming client for Ollama                                         |
 | `lib/tool-service.ts`                    | Builtin tools + remote tool execution                                   |
 | `lib/tool-meta.ts`                       | Tool icons, colors, labels                                              |
@@ -183,6 +221,7 @@ pnpm check        # TypeScript type-checking
 pnpm lint         # Prettier format check
 pnpm lint:fix     # Auto-format
 pnpm run ci       # check + lint combined
+pnpm cap:build     # Build and sync the native Capacitor bundle
 ```
 
 Manual testing:

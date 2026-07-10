@@ -1,7 +1,7 @@
 // ============================================================
-// Home — Main chat page layout
-// Design: Warm Companion — clean, responsive chat layout
-// Header spans full width; sidebar + chat + panels in content row below
+// File Purpose: Compose the responsive chat, brainstorm, and panel layout.
+// Primary Components: Conversation view, canvas, side panels, mobile sheets.
+// Inputs/Outputs: Chat and interaction state in; accessible app shell out.
 // ============================================================
 
 import { useRef, useEffect, useState, useCallback, useMemo } from "react";
@@ -771,7 +771,11 @@ export default function Home() {
 
               {/* Error banner */}
               {state.error && (
-                <div className="px-4 py-2 bg-destructive/10 border-t border-destructive/20">
+                <div
+                  className="px-4 py-2 bg-destructive/10 border-t border-destructive/20"
+                  role="alert"
+                  aria-live="assertive"
+                >
                   <p className="text-sm text-destructive text-center max-w-3xl mx-auto">
                     {state.error}
                   </p>
