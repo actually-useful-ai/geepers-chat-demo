@@ -1,6 +1,7 @@
 // ============================================================
-// ChatMessage — Individual message bubble with rich content
-// Design: Warm Companion — soft bubbles, friendly avatars
+// File Purpose: Render chat, tool, streaming, and spoken responses.
+// Primary Components: Message bubbles, tool cards, actions, provenance labels.
+// Inputs/Outputs: Stored message state in; accessible conversation UI out.
 // ============================================================
 
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -30,6 +31,7 @@ import {
 } from "@/lib/tool-meta";
 import { ToolCard } from "@/components/tool-renderers";
 import { usePromptChain } from "@/contexts/PromptChainContext";
+import { inferenceSourceLabel } from "@/lib/types";
 
 const AI_AVATAR_URL = `${import.meta.env.BASE_URL}images/ai-avatar.svg`;
 
@@ -282,7 +284,7 @@ export default function ChatMessage({
           <div className="w-8 h-8 rounded-full overflow-hidden shadow-sm ring-2 ring-orange-100 dark:ring-orange-900/40">
             <img
               src={AI_AVATAR_URL}
-              alt="AI"
+              alt="Geepers"
               className="w-full h-full object-cover"
             />
           </div>
@@ -305,10 +307,19 @@ export default function ChatMessage({
           </span>
           {message.model && isAssistant && (
             <span className="text-xs text-muted-foreground/40 bg-muted px-1.5 py-0.5 rounded text-[10px]">
-              {message.model}
+              {inferenceSourceLabel(message.model)}
             </span>
           )}
         </div>
+        {isAssistant &&
+          isLast &&
+          !message.isStreaming &&
+          message.content &&
+          !message.isError && (
+            <span className="sr-only" role="status" aria-live="polite">
+              Geepers response ready.
+            </span>
+          )}
 
         {/* Thinking blocks now render only in the Magic Panel */}
 
@@ -411,11 +422,11 @@ export default function ChatMessage({
 
         {/* Actions bar for assistant messages */}
         {isAssistant && !message.isStreaming && message.content && (
-          <div className="flex items-center gap-0.5 mt-2 md:opacity-0 md:group-hover:opacity-100 md:hover:!opacity-100 transition-opacity duration-200">
+          <div className="flex items-center gap-0.5 mt-2 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 md:hover:!opacity-100 transition-opacity duration-200">
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+              className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground rounded-lg"
               onClick={handleCopy}
               title="Copy response"
             >
@@ -430,7 +441,7 @@ export default function ChatMessage({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+                className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground rounded-lg"
                 onClick={() =>
                   tts.speaking ? tts.stop() : tts.speak(message.content)
                 }
@@ -449,7 +460,7 @@ export default function ChatMessage({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground rounded-lg"
+                className="h-11 px-3 text-xs text-muted-foreground hover:text-foreground rounded-lg"
                 onClick={() =>
                   chain({ content: "FULL_CHAT", target: "brainstorm" })
                 }

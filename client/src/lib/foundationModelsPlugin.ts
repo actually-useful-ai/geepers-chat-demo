@@ -1,11 +1,8 @@
 // ============================================================
-// foundationModelsPlugin — JS bridge to the on-device Apple
-// Intelligence (Foundation Models) Capacitor plugin.
-//
-// Primary inference path: tryOnDeviceFirst() returns {text} when the
-// on-device model produced a reply, or null to signal "fall back"
-// (to the dreamer gateway). It NEVER calls the network itself — the
-// caller owns the fallback. Mirrors the idea-tiles pattern.
+// File Purpose: Bridge React to Apple's on-device Foundation Models plugin.
+// Primary Components: Availability cache, native generation, JS timeout.
+// Inputs/Outputs: Prompts and generation options in; native replies or null out.
+// The caller owns cloud consent and fallback; this module never sends chat text.
 // ============================================================
 
 import { registerPlugin, Capacitor } from "@capacitor/core";
@@ -48,9 +45,8 @@ interface FoundationModelsPluginShape {
   ): Promise<FMResponse>;
 }
 
-const FoundationModels = registerPlugin<FoundationModelsPluginShape>(
-  "FoundationModels"
-);
+const FoundationModels =
+  registerPlugin<FoundationModelsPluginShape>("FoundationModels");
 
 let cached: FMAvailability | null = null;
 
@@ -84,7 +80,7 @@ export interface OnDeviceOptions extends FMGenerateOptions {
 
 /**
  * Try on-device generation. Returns the reply, or null to mean
- * "on-device couldn't — fall back to the dreamer gateway".
+ * "on-device couldn't answer." The caller decides whether cloud use is allowed.
  * Dual-layer timeout: native deadline (15s) + this JS race (20s default,
  * must outlast native so real errors propagate before the race fires).
  */

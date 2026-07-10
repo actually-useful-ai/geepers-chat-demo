@@ -1,6 +1,7 @@
 // ============================================================
-// Geepers Chat Demo — Minimal Express Server
-// Serves the SPA, exposes config, and proxies Ollama requests
+// File Purpose: Serve the Geepers SPA and its protected API relays.
+// Primary Components: Config loading, rate limits, model/tool/cloud routes.
+// Inputs/Outputs: HTTP requests in; static assets, JSON, and SSE responses out.
 // ============================================================
 
 import express from "express";
@@ -8,6 +9,7 @@ import rateLimit from "express-rate-limit";
 import { readFileSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { fileURLToPath } from "url";
+import { isIP } from "net";
 import { registerOllamaProxy } from "./ollama-proxy.js";
 import { registerToolsProxy } from "./tools-proxy.js";
 import { registerCatalogRoutes } from "./catalog-routes.js";
@@ -15,6 +17,7 @@ import { registerDiscoveryRoutes } from "./model-discovery.js";
 import { registerBrainstormProxy } from "./brainstorm-proxy.js";
 import { registerEnrichRoutes } from "./enrich.js";
 import { registerVoiceRoutes } from "./voice-proxy.js";
+import { registerCloudProxy } from "./cloud-proxy.js";
 import {
   type GeepersConfig,
   type SttProvider,
@@ -117,21 +120,38 @@ function validateConfig(config: GeepersConfig) {
 
 const app = express();
 
-// Trust proxy — this relay sits behind a multi-hop forward chain, not a single
-// Caddy hop. The longest path is geepers.ai: client → Cloudflare → workbox-Flask
-// (cloudflared tunnel) → Caddy → Express, which appends THREE trusted
-// X-Forwarded-For entries before Express. (The shorter dr.eamer.dev/geepers/
-// path is client → Cloudflare → Caddy → Express = two.) With the old value of 1
-// Express read req.ip from the nearest proxy (Caddy), so every client shared one
-// bucket and per-IP rate limiting was meaningless.
-//
-// We trust 3 hops so req.ip resolves to the real client on the longest path.
-// The known tradeoff: on the 2-hop path this trusts one extra (Cloudflare-set)
-// XFF entry, but Cloudflare overwrites client-supplied XFF, so a client still
-// cannot forge req.ip here. The remaining spoofing surface (a client crafting a
-// longer XFF that survives all proxies) is covered by the global concurrency cap
-// below, which is keyed on nothing the client controls.
-app.set("trust proxy", 3);
+// Express receives traffic from the local Caddy/proxy layer. Trust that one
+// direct hop only. When Cloudflare supplies a valid client address, normalize
+// X-Forwarded-For to that single value before rate limiting. This avoids trusting
+// a variable-length chain where a client-controlled leftmost address could win.
+app.set("trust proxy", 1);
+
+function isInternalProxy(address: string | undefined): boolean {
+  if (!address) return false;
+  const normalized = address.replace(/^::ffff:/, "");
+  if (
+    normalized === "::1" ||
+    normalized === "127.0.0.1" ||
+    normalized.startsWith("10.") ||
+    normalized.startsWith("192.168.")
+  ) {
+    return true;
+  }
+  const match = normalized.match(/^172\.(\d+)\./);
+  return !!match && Number(match[1]) >= 16 && Number(match[1]) <= 31;
+}
+
+app.use((req, _res, next) => {
+  const forwardedClient = req.get("CF-Connecting-IP")?.trim();
+  if (
+    forwardedClient &&
+    isIP(forwardedClient) > 0 &&
+    isInternalProxy(req.socket.remoteAddress)
+  ) {
+    req.headers["x-forwarded-for"] = forwardedClient;
+  }
+  next();
+});
 
 // Strip /geepers base path prefix so routes work in both dev and production.
 // In dev, Vite's proxy rewrites /geepers/api → /api before forwarding to Express.
@@ -144,6 +164,53 @@ app.use((req, _res, next) => {
   next();
 });
 
+// Native WKWebView calls every API route from capacitor://localhost. Handle
+// preflight centrally so config, voice, tools, and cloud chat share one explicit
+// allowlist instead of relying on route-specific or wildcard CORS behavior.
+const DEFAULT_CLIENT_ORIGINS = new Set([
+  "capacitor://localhost",
+  "ionic://localhost",
+  "http://localhost",
+  "https://localhost",
+  "https://dr.eamer.dev",
+  "https://geepers.ai",
+]);
+const configuredClientOrigins = (process.env.GEEPERS_ALLOWED_ORIGINS || "")
+  .split(",")
+  .map(value => value.trim())
+  .filter(Boolean);
+
+app.use("/api", (req, res, next) => {
+  const origin = req.get("Origin");
+  if (!origin) {
+    next();
+    return;
+  }
+  const localDevelopmentOrigin =
+    /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin);
+  const allowed =
+    DEFAULT_CLIENT_ORIGINS.has(origin) ||
+    localDevelopmentOrigin ||
+    configuredClientOrigins.includes(origin);
+  if (!allowed) {
+    res.status(403).json({ error: "Origin is not allowed." });
+    return;
+  }
+
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Device-Id");
+  res.setHeader("Vary", "Origin");
+  if (req.method === "OPTIONS") {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
+
+// Cloud chat is text-only and gets a much smaller parser ceiling. Express skips
+// the later parser once this route-specific parser has populated req.body.
+app.use("/api/cloud/chat", express.json({ limit: "512kb" }));
 app.use(express.json({ limit: "10mb" }));
 
 // Rate limiting — prevent abuse of proxy endpoints.
@@ -205,9 +272,11 @@ const concurrencyCap: express.RequestHandler = (req, res, next) => {
 app.use("/api/tools/execute", toolLimiter);
 app.use("/api/call", toolLimiter);
 app.use("/api/ollama/chat", chatLimiter);
+app.use("/api/cloud/chat", chatLimiter);
 // Concurrency cap covers both the non-streaming and SSE chat endpoints
 // (/api/ollama/chat and /api/ollama/chat/stream).
 app.use("/api/ollama/chat", concurrencyCap);
+app.use("/api/cloud/chat", concurrencyCap);
 
 // Health check
 app.get("/health", (_req, res) => {
@@ -253,16 +322,19 @@ registerDiscoveryRoutes(app, config);
 // Tools & orchestrator proxy routes
 registerToolsProxy(app, config);
 
+// App-owned optional cloud inference; provider and credential stay server-side.
+registerCloudProxy(app, config);
+
 // API catalog routes (search, proxy)
 registerCatalogRoutes(app, config);
 
 // Brainstorm routes (hex tile expansion, chat-to-grid conversion)
-registerBrainstormProxy(app, config);
 app.use("/api/brainstorm", chatLimiter);
+registerBrainstormProxy(app, config);
 
 // Enrich routes (tool result enrichment, dynamic presets)
-registerEnrichRoutes(app, config);
 app.use("/api/enrich", chatLimiter);
+registerEnrichRoutes(app, config);
 
 // Voice routes (TTS + STT proxy with pluggable provider backends)
 app.use("/api/tts", chatLimiter);

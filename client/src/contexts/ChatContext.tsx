@@ -1,6 +1,7 @@
 // ============================================================
-// Chat Context — State management for conversations
-// Geepers Chat Demo — Ollama-only with config-file-driven settings
+// File Purpose: Manage conversations and route web/native inference.
+// Primary Components: Chat reducer, persistence, tool loops, native policy.
+// Inputs/Outputs: User messages and settings in; persisted model responses out.
 // ============================================================
 
 import React, {
@@ -33,15 +34,17 @@ import { DEFAULT_SETTINGS } from "@/lib/types";
 import { ollamaClient, OllamaClient } from "@/lib/ollama-client";
 import { apiUrl } from "@/lib/api-base";
 import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
 import {
   tryOnDeviceFirst,
   isFoundationModelsAvailable,
+  invalidateFoundationModelsCache,
+  type FMAvailability,
 } from "@/lib/foundationModelsPlugin";
 import {
-  streamDreamerChat,
-  dreamerChat,
-  isDreamerConfigured,
-} from "@/lib/dreamer-client";
+  streamGeepersCloudChat,
+  geepersCloudChat,
+} from "@/lib/geepers-cloud-client";
 import { selectModel, isResearchQuery } from "@/lib/model-router";
 import { createThinkParser } from "@/lib/think-parser";
 import {
@@ -51,6 +54,9 @@ import {
   type ToolRegistry,
   type ToolCategory,
 } from "@/lib/tool-service";
+
+const IS_NATIVE_IOS =
+  Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
 
 // State
 interface ChatState {
@@ -68,6 +74,7 @@ interface ChatState {
   toolSchemas: OllamaTool[];
   discoveredModels: DiscoveredModel[];
   capabilities: VoiceCapabilities | null;
+  nativeAvailability: FMAvailability | null;
 }
 
 const initialState: ChatState = {
@@ -85,6 +92,7 @@ const initialState: ChatState = {
   toolSchemas: [],
   discoveredModels: [],
   capabilities: null,
+  nativeAvailability: null,
 };
 
 // Actions
@@ -152,7 +160,8 @@ type ChatAction =
     }
   | { type: "DELETE_PLAN"; payload: string }
   | { type: "TOGGLE_PLAN_PIN"; payload: string }
-  | { type: "SET_CAPABILITIES"; payload: VoiceCapabilities };
+  | { type: "SET_CAPABILITIES"; payload: VoiceCapabilities }
+  | { type: "SET_NATIVE_AVAILABILITY"; payload: FMAvailability };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -446,6 +455,8 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
     }
     case "SET_CAPABILITIES":
       return { ...state, capabilities: action.payload };
+    case "SET_NATIVE_AVAILABILITY":
+      return { ...state, nativeAvailability: action.payload };
 
     default:
       return state;
@@ -475,7 +486,7 @@ const ChatContext = createContext<ChatContextType | undefined>(undefined);
 // Storage helpers
 const STORAGE_KEY = "ollama-chat-data";
 const SETTINGS_KEY = "ollama-chat-settings";
-const SETTINGS_VERSION = 3; // Bump to invalidate stale localStorage (v3: ollama cloud defaults)
+const SETTINGS_VERSION = 4; // v4: native-first inference policy.
 
 function loadFromStorage(): {
   conversations: Conversation[];
@@ -485,9 +496,10 @@ function loadFromStorage(): {
     const convData = localStorage.getItem(STORAGE_KEY);
     const settingsData = localStorage.getItem(SETTINGS_KEY);
     const parsed = settingsData ? JSON.parse(settingsData) : {};
-    // Invalidate stale settings that lack new fields
+    // v4 only adds native policy fields. Preserve v3 web backend, model, prompt,
+    // tool, and voice choices while DEFAULT_SETTINGS supplies the new fields.
     const storedSettings: Partial<AppSettings> =
-      parsed._v === SETTINGS_VERSION ? parsed : {};
+      parsed._v === SETTINGS_VERSION || parsed._v === 3 ? parsed : {};
     return {
       conversations: convData ? JSON.parse(convData) : [],
       settings: { ...DEFAULT_SETTINGS, ...storedSettings },
@@ -602,6 +614,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   // Persist settings and sync client configuration
   useEffect(() => {
     saveSettings(state.settings);
+    if (IS_NATIVE_IOS) return;
     ollamaClient.configure({
       baseUrl: state.settings.ollamaUrl,
       connectionMode: state.settings.connectionMode,
@@ -612,6 +625,14 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   // Check connection on mount and when URL changes
   const checkConnection = useCallback(async () => {
+    if (IS_NATIVE_IOS) {
+      const availability = await isFoundationModelsAvailable();
+      dispatch({ type: "SET_NATIVE_AVAILABILITY", payload: availability });
+      // The native shell remains usable when the local model is unavailable:
+      // Settings can explicitly select the app-owned cloud route.
+      dispatch({ type: "SET_CONNECTED", payload: true });
+      return;
+    }
     const connected = await ollamaClient.checkConnection();
     dispatch({ type: "SET_CONNECTED", payload: connected });
     if (connected) {
@@ -620,6 +641,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshModels = useCallback(async () => {
+    if (IS_NATIVE_IOS) return;
     try {
       // Discover models from all backends in parallel
       const [models, discovered] = await Promise.all([
@@ -655,11 +677,36 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     checkConnection();
-    refreshModels();
     refreshTools();
+    if (IS_NATIVE_IOS) return;
+    refreshModels();
     const interval = setInterval(checkConnection, 30000);
     return () => clearInterval(interval);
   }, [checkConnection, refreshModels, refreshTools]);
+
+  // Apple Intelligence can be enabled or finish downloading while Geepers is
+  // backgrounded. Re-probe whenever the native app becomes active.
+  useEffect(() => {
+    if (!IS_NATIVE_IOS) return;
+    let cancelled = false;
+    let removeListener: (() => Promise<void>) | undefined;
+
+    void CapacitorApp.addListener("appStateChange", async ({ isActive }) => {
+      if (!isActive || cancelled) return;
+      invalidateFoundationModelsCache();
+      const availability = await isFoundationModelsAvailable();
+      if (!cancelled) {
+        dispatch({ type: "SET_NATIVE_AVAILABILITY", payload: availability });
+      }
+    }).then(handle => {
+      removeListener = () => handle.remove();
+    });
+
+    return () => {
+      cancelled = true;
+      void removeListener?.();
+    };
+  }, []);
 
   const activeConversation =
     state.conversations.find(c => c.id === state.activeConversationId) || null;
@@ -670,7 +717,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       id,
       title: "New Chat",
       messages: [],
-      model: state.settings.defaultModel,
+      model: IS_NATIVE_IOS
+        ? state.settings.nativeInferenceMode === "cloud"
+          ? "geepers-cloud"
+          : "on-device"
+        : state.settings.defaultModel,
       createdAt: Date.now(),
       updatedAt: Date.now(),
       systemPrompt: state.settings.systemPrompt,
@@ -678,7 +729,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     dispatch({ type: "ADD_CONVERSATION", payload: conv });
     dispatch({ type: "SET_ACTIVE_CONVERSATION", payload: id });
     return id;
-  }, [state.settings.defaultModel, state.settings.systemPrompt]);
+  }, [
+    state.settings.defaultModel,
+    state.settings.nativeInferenceMode,
+    state.settings.systemPrompt,
+  ]);
 
   const deleteConversation = useCallback((id: string) => {
     dispatch({ type: "DELETE_CONVERSATION", payload: id });
@@ -695,6 +750,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const sendMessage = useCallback(
     async (content: string, images?: string[], pinnedContext?: string) => {
       if (isGeneratingRef.current) return; // Prevent concurrent sends
+      if (IS_NATIVE_IOS && images?.length) {
+        dispatch({
+          type: "SET_ERROR",
+          payload: "Image chat is not available in this version of Geepers.",
+        });
+        return;
+      }
 
       let convId = activeIdRef.current;
 
@@ -730,7 +792,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
         // Smart title generation via background model (fire-and-forget)
         const bgModel = settingsRef.current.backgroundModel;
-        if (bgModel) {
+        if (!IS_NATIVE_IOS && bgModel) {
           OllamaClient.quickChat(
             bgModel,
             settingsRef.current.backgroundBackend,
@@ -765,7 +827,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         content: "",
         timestamp: Date.now(),
         isStreaming: true,
-        model: settingsRef.current.defaultModel,
+        model: IS_NATIVE_IOS
+          ? settingsRef.current.nativeInferenceMode === "cloud"
+            ? "geepers-cloud"
+            : "on-device"
+          : settingsRef.current.defaultModel,
       };
       dispatch({
         type: "ADD_MESSAGE",
@@ -1155,9 +1221,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }
 
       /**
-       * Phase-1 native inference: Apple Intelligence on-device first, then the
-       * dreamer gateway as fallback. No tool chain yet (tools are phase 2).
-       * Used only on native builds; web keeps the hosted tool-orchestrated flow.
+       * Native inference policy: Apple Intelligence is primary. Geepers Cloud
+       * runs only when selected or when the user enabled automatic fallback.
+       * Web builds keep their existing hosted tool-orchestrated flow.
        */
       /** Fuzzy-resolve an emitted tool name to one of the available tools. */
       function resolveToolName(
@@ -1170,7 +1236,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         const exactNorm = toolNames.find(t => norm(t) === en);
         if (exactNorm) return exactNorm;
         const etok = new Set(
-          emitted.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+          emitted
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter(Boolean)
         );
         let best: string | null = null;
         let bestScore = 0;
@@ -1190,8 +1259,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
       /**
        * Parse a tool request from the model's reply. Handles the requested
-       * <tool>{json}</tool> form (dreamer/Grok follows it exactly) AND the
-       * function-call style the on-device Apple model tends to emit, e.g.
+       * <tool>{json}</tool> form used by the cloud route, plus the historical
+       * function-call style emitted by earlier native implementations, e.g.
        * weather_get_current(latitude=40.7, longitude=-74). The emitted name is
        * fuzzy-resolved against the real tools.
        */
@@ -1280,49 +1349,53 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           instructions += `\n\nEarlier in this conversation (context only — answer the new message, do not repeat this back):\n${grounding}`;
         }
 
-        const temperature = settingsRef.current.temperature;
-        const maxTokens = settingsRef.current.maxTokens;
-        const tools = state.settings.enableTools ? state.toolSchemas : [];
+        const settings = settingsRef.current;
+        const temperature = settings.temperature;
+        const maxTokens = Math.min(settings.maxTokens, 2048);
+        const wantsTools = settings.enableTools;
+        const tools = wantsTools ? state.toolSchemas : [];
+        const shouldTryOnDevice = settings.nativeInferenceMode === "on-device";
+        const cloudMessages = [
+          ...(systemPrompt
+            ? [{ role: "system" as const, content: systemPrompt }]
+            : []),
+          ...convMsgs.map(m => ({
+            role: m.role as "user" | "assistant",
+            content: m.content,
+          })),
+        ];
 
-        // --- No tools: stream (Apple Intelligence one-shot, else dreamer SSE). ---
-        if (!tools.length) {
-          const fm = await tryOnDeviceFirst({
-            prompt: lastUser,
-            systemPrompt: instructions,
-            temperature,
-            maxTokens,
+        const recordSource = (source: "on-device" | "geepers-cloud") => {
+          dispatch({
+            type: "UPDATE_CONVERSATION",
+            payload: { id: convId!, updates: { model: source } },
           });
-          if (fm) {
+          if (source === "on-device") {
             dispatch({
-              type: "UPDATE_MESSAGE",
-              payload: {
-                conversationId: convId!,
-                messageId: msgId,
-                updates: {
-                  content: fm.text,
-                  isStreaming: false,
-                  model: "apple-intelligence",
-                },
-              },
+              type: "SET_NATIVE_AVAILABILITY",
+              payload: { available: true },
             });
-            return;
           }
-          if (!isDreamerConfigured()) {
+        };
+
+        const refreshNativeAvailability = async () => {
+          const availability = await isFoundationModelsAvailable();
+          dispatch({ type: "SET_NATIVE_AVAILABILITY", payload: availability });
+        };
+
+        const requireCloudPermission = () => {
+          if (shouldTryOnDevice && !settings.allowCloudFallback) {
             throw new Error(
-              "On-device model is unavailable and no dreamer fallback key is configured."
+              "Apple Intelligence is unavailable. Choose Geepers Cloud or enable cloud fallback in Settings."
             );
           }
-          const dreamerMsgs = [
-            ...(systemPrompt
-              ? [{ role: "system" as const, content: systemPrompt }]
-              : []),
-            ...convMsgs.map(m => ({
-              role: m.role as "user" | "assistant",
-              content: m.content,
-            })),
-          ];
+        };
+
+        const runCloudStream = async () => {
+          requireCloudPermission();
+          recordSource("geepers-cloud");
           let content = "";
-          for await (const delta of streamDreamerChat(dreamerMsgs, {
+          for await (const delta of streamGeepersCloudChat(cloudMessages, {
             temperature,
             maxTokens,
             signal,
@@ -1333,7 +1406,11 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               payload: {
                 conversationId: convId!,
                 messageId: msgId,
-                updates: { content, isStreaming: true, model: "dreamer" },
+                updates: {
+                  content,
+                  isStreaming: true,
+                  model: "geepers-cloud",
+                },
               },
             });
           }
@@ -1342,19 +1419,51 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             payload: {
               conversationId: convId!,
               messageId: msgId,
-              updates: { content, isStreaming: false },
+              updates: {
+                content,
+                isStreaming: false,
+                model: "geepers-cloud",
+              },
             },
           });
+        };
+
+        // Local-only chat: Apple Intelligence is the default and never sends
+        // text to the cloud unless the user selected or enabled that option.
+        if (!wantsTools) {
+          if (shouldTryOnDevice) {
+            const fm = await tryOnDeviceFirst({
+              prompt: lastUser,
+              systemPrompt: instructions,
+              temperature,
+              maxTokens,
+            });
+            if (fm) {
+              recordSource("on-device");
+              dispatch({
+                type: "UPDATE_MESSAGE",
+                payload: {
+                  conversationId: convId!,
+                  messageId: msgId,
+                  updates: {
+                    content: fm.text,
+                    isStreaming: false,
+                    model: "on-device",
+                  },
+                },
+              });
+              return;
+            }
+            await refreshNativeAvailability();
+          }
+          await runCloudStream();
           return;
         }
 
-        // --- Tools enabled. ---
-        // 1) On-device: native @Generable tools. One call returns the final text
-        //    plus the tool-execution events (grammar-constrained, so the model
-        //    can't mangle the call). Simulator/older OS won't invoke them, in
-        //    which case toolEvents is empty and we still get a plain answer.
-        const avail = await isFoundationModelsAvailable();
-        if (avail.available) {
+        // With tools enabled, Foundation Models uses native @Generable tools.
+        // Tool queries may call the Geepers data API, while response generation
+        // remains on device.
+        if (shouldTryOnDevice) {
           const fmTooled = await tryOnDeviceFirst({
             prompt: lastUser,
             systemPrompt: instructions,
@@ -1375,12 +1484,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                     toolName: ev.name,
                     timestamp: Date.now(),
                     toolResults: [
-                      { toolName: ev.name, result: ev.result, status: "success" },
+                      {
+                        toolName: ev.name,
+                        result: ev.result,
+                        status: "success",
+                      },
                     ],
                   },
                 },
               });
             }
+            recordSource("on-device");
             dispatch({
               type: "UPDATE_MESSAGE",
               payload: {
@@ -1389,20 +1503,23 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
                 updates: {
                   content: fmTooled.text.replace(/<\/?tool>/gi, "").trim(),
                   isStreaming: false,
-                  model: "apple-intelligence",
+                  model: "on-device",
                 },
               },
             });
             return;
           }
+          await refreshNativeAvailability();
         }
 
-        // 2) dreamer fallback — JS text-loop (model emits <tool>, JS executes it).
-        if (!isDreamerConfigured()) {
-          throw new Error(
-            "On-device model is unavailable and no dreamer fallback key is configured."
-          );
+        requireCloudPermission();
+        if (!tools.length) {
+          await runCloudStream();
+          return;
         }
+
+        // Geepers Cloud tool loop. The hosted app route fixes the cloud model
+        // server-side; the native client sends no provider or credential.
         const toolList = tools
           .map(t => {
             const params = Object.keys(
@@ -1418,21 +1535,23 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
           `<tool>{"name":"<tool_name>","args":{ ... }}</tool>\n` +
           `Call one tool at a time. After the result is given to you, call another tool or write the final answer, citing the sources you used. When you have enough information, answer normally with no <tool> tag.`;
 
-        async function inferDreamer(
+        async function inferCloud(
           promptText: string
         ): Promise<{ text: string; source: string }> {
-          const text = await dreamerChat(
+          const text = await geepersCloudChat(
             [
               { role: "system", content: toolInstructions },
               { role: "user", content: promptText },
             ],
             { temperature, maxTokens, signal }
           );
-          return { text, source: "dreamer" };
+          return { text, source: "geepers-cloud" };
         }
 
+        recordSource("geepers-cloud");
         const MAX_TOOL_ROUNDS = 4;
         let prompt = lastUser;
+        const gatheredToolResults: string[] = [];
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
           dispatch({
             type: "UPDATE_MESSAGE",
@@ -1442,7 +1561,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
               updates: { isStreaming: true },
             },
           });
-          const res = await inferDreamer(prompt);
+          const res = await inferCloud(prompt);
           const toolReq = parseToolRequest(
             res.text,
             tools.map(t => t.function.name)
@@ -1470,10 +1589,13 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             } as ToolCall,
           ]);
           const resultStr = toolResults[0]?.result || "(no result)";
-          prompt = `Original question: "${lastUser}"\n\nResult from tool "${toolReq.name}":\n${resultStr}\n\nUsing this, either call another tool (same <tool> format) or write the final answer with citations.`;
+          gatheredToolResults.push(
+            `Result from tool "${toolReq.name}":\n${resultStr}`
+          );
+          prompt = `Original question: "${lastUser}"\n\n${gatheredToolResults.join("\n\n")}\n\nUsing all results above, either call another tool (same <tool> format) or write the final answer with citations.`;
         }
-        const final = await inferDreamer(
-          `Original question: "${lastUser}". Based on the tool results gathered above, write the final answer now. Do not call any more tools.`
+        const final = await inferCloud(
+          `Original question: "${lastUser}"\n\n${gatheredToolResults.join("\n\n")}\n\nWrite the final answer now using all results above. Do not call any more tools.`
         );
         dispatch({
           type: "UPDATE_MESSAGE",
@@ -1490,7 +1612,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        if (Capacitor.isNativePlatform()) {
+        if (IS_NATIVE_IOS) {
           await runNativeInference(
             apiMessages,
             assistantMsgId,
@@ -1522,14 +1644,16 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
             raw.includes("fetch failed") ||
             raw.includes("Cannot connect")
           ) {
-            userMessage =
-              "Can't reach the language model server. Check that Ollama is running.";
+            userMessage = IS_NATIVE_IOS
+              ? "Can't reach Geepers Cloud. Check your connection and try again."
+              : "Can't reach the language model server. Check that Ollama is running.";
           } else if (raw.includes("Gateway returned")) {
             userMessage =
               "The tool service returned an error. Try again without tools.";
           } else if (raw.includes("does not support image")) {
-            userMessage =
-              "This model doesn't support images. Switch to a vision model or enable smart routing in settings.";
+            userMessage = IS_NATIVE_IOS
+              ? "Image chat is not available in this version of Geepers."
+              : "This model doesn't support images. Switch to a vision model or enable smart routing in settings.";
           } else {
             userMessage = `Something went wrong: ${raw}`;
           }

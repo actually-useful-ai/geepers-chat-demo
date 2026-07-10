@@ -1,5 +1,7 @@
 // ============================================================
-// Sidebar — Conversation history, settings access, connection status
+// File Purpose: Navigate, rename, export, and delete conversations.
+// Primary Components: History list, inference status, settings entry point.
+// Inputs/Outputs: Conversation state in; navigation and file exports out.
 // ============================================================
 
 import { useState, useRef } from "react";
@@ -20,6 +22,7 @@ import { useChat } from "@/contexts/ChatContext";
 import ConnectionStatus from "@/components/ConnectionStatus";
 import { cn } from "@/lib/utils";
 import { formatToolResult } from "@/lib/tool-formatters";
+import { inferenceSourceLabel } from "@/lib/types";
 
 interface Props {
   onClose?: () => void;
@@ -203,13 +206,27 @@ export default function Sidebar({ onClose }: Props) {
                 {convs.map(conv => (
                   <div
                     key={conv.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-current={
+                      conv.id === state.activeConversationId
+                        ? "page"
+                        : undefined
+                    }
                     className={cn(
-                      "group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors",
+                      "group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                       conv.id === state.activeConversationId
                         ? "bg-sidebar-accent text-sidebar-accent-foreground"
                         : "hover:bg-sidebar-accent/50"
                     )}
                     onClick={() => handleSelectConversation(conv.id)}
+                    onKeyDown={event => {
+                      if (event.target !== event.currentTarget) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        handleSelectConversation(conv.id);
+                      }
+                    }}
                   >
                     <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" />
                     <div className="flex-1 min-w-0">
@@ -240,7 +257,9 @@ export default function Sidebar({ onClose }: Props) {
                       <p className="text-xs text-muted-foreground/60 truncate">
                         {conv.messages.length} message
                         {conv.messages.length !== 1 ? "s" : ""}
-                        {conv.model ? ` · ${conv.model}` : ""}
+                        {conv.model
+                          ? ` · ${inferenceSourceLabel(conv.model)}`
+                          : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-0.5 shrink-0">
