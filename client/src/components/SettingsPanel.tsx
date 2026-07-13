@@ -198,11 +198,16 @@ export default function SettingsPanel() {
       initial={{ opacity: 0, x: 20 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
-      className="h-full flex flex-col bg-card border-l border-border"
+      className="geepers-panel h-full flex flex-col bg-card border-l border-border"
     >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="font-semibold text-base">Settings</h2>
+      <div className="flex min-h-16 items-center justify-between px-4 py-2.5 border-b border-border">
+        <div>
+          <h2 className="font-bold text-base tracking-tight">Settings</h2>
+          <p className="text-xs text-muted-foreground">
+            Models, tools, voice, and appearance
+          </p>
+        </div>
         <Button
           variant="ghost"
           size="sm"
@@ -251,6 +256,7 @@ export default function SettingsPanel() {
                       <button
                         key={b.value}
                         onClick={() => handleBackendChange(b.value)}
+                        aria-pressed={selected}
                         className={`w-full flex items-center gap-3 p-3 rounded-lg border transition-all text-left ${
                           selected
                             ? "border-primary/40 bg-primary/5"
@@ -280,10 +286,14 @@ export default function SettingsPanel() {
 
                 {/* Server URL */}
                 <div className="mt-3">
-                  <Label className="text-xs text-muted-foreground mb-1 block">
+                  <Label
+                    htmlFor="backend-url"
+                    className="text-xs text-muted-foreground mb-1 block"
+                  >
                     Server URL
                   </Label>
                   <Input
+                    id="backend-url"
                     value={settings.backendUrl}
                     onChange={e => {
                       updateSetting("backendUrl", e.target.value);
@@ -336,6 +346,7 @@ export default function SettingsPanel() {
                               <button
                                 key={m.id}
                                 onClick={() => handleDiscoveredModelSelect(m)}
+                                aria-pressed={selected}
                                 className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left transition-all text-sm ${
                                   selected
                                     ? "bg-primary/10 border border-primary/30"
@@ -385,7 +396,10 @@ export default function SettingsPanel() {
                     value={settings.defaultModel}
                     onValueChange={v => updateSetting("defaultModel", v)}
                   >
-                    <SelectTrigger className="text-sm">
+                    <SelectTrigger
+                      className="text-sm"
+                      aria-label="Default model"
+                    >
                       <SelectValue placeholder="Select a model" />
                     </SelectTrigger>
                     <SelectContent>
@@ -398,6 +412,7 @@ export default function SettingsPanel() {
                   </Select>
                 ) : (
                   <Input
+                    aria-label="Default model name"
                     value={settings.defaultModel}
                     onChange={e =>
                       updateSetting("defaultModel", e.target.value)
@@ -430,6 +445,7 @@ export default function SettingsPanel() {
                   </span>
                 </div>
                 <Slider
+                  aria-label="Temperature"
                   value={[settings.temperature]}
                   onValueChange={([v]) => updateSetting("temperature", v)}
                   min={0}
@@ -452,6 +468,7 @@ export default function SettingsPanel() {
                   </span>
                 </div>
                 <Slider
+                  aria-label="Maximum response tokens"
                   value={[
                     Math.min(settings.maxTokens, isNativeIos ? 2048 : 16384),
                   ]}
@@ -488,6 +505,7 @@ export default function SettingsPanel() {
                   </p>
                 </div>
                 <Switch
+                  aria-label="Enable tool use"
                   checked={settings.enableTools}
                   onCheckedChange={v => updateSetting("enableTools", v)}
                 />
@@ -502,6 +520,7 @@ export default function SettingsPanel() {
                     </p>
                   </div>
                   <Switch
+                    aria-label="Show model thinking"
                     checked={settings.enableThinking}
                     onCheckedChange={v => updateSetting("enableThinking", v)}
                   />
@@ -519,6 +538,7 @@ export default function SettingsPanel() {
                     </p>
                   </div>
                   <Switch
+                    aria-label="Stream responses"
                     checked={settings.streamResponses}
                     onCheckedChange={v => updateSetting("streamResponses", v)}
                   />
@@ -534,6 +554,7 @@ export default function SettingsPanel() {
                     </p>
                   </div>
                   <Switch
+                    aria-label="Enable smart model routing"
                     checked={settings.enableSmartRouting}
                     onCheckedChange={v =>
                       updateSetting("enableSmartRouting", v)
@@ -573,7 +594,10 @@ export default function SettingsPanel() {
                       }
                     }}
                   >
-                    <SelectTrigger className="text-sm">
+                    <SelectTrigger
+                      className="text-sm"
+                      aria-label="Background model"
+                    >
                       <SelectValue placeholder="None (use truncation)" />
                     </SelectTrigger>
                     <SelectContent>
@@ -593,6 +617,7 @@ export default function SettingsPanel() {
                   </Select>
                 ) : (
                   <Input
+                    aria-label="Background model name"
                     value={settings.backgroundModel}
                     onChange={e =>
                       updateSetting("backgroundModel", e.target.value)
@@ -669,6 +694,9 @@ export default function SettingsPanel() {
               </div>
               <button
                 onClick={toggleTheme}
+                role="switch"
+                aria-checked={theme === "dark"}
+                aria-label="Dark mode"
                 className="relative w-14 h-8 rounded-full bg-muted border border-border transition-colors hover:bg-accent"
               >
                 <div
@@ -884,14 +912,21 @@ function VoiceSection({
 
       <div className="space-y-3">
         <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">
+          <Label
+            htmlFor="stt-provider"
+            className="text-xs text-muted-foreground mb-1 block"
+          >
             Speech-to-text provider
           </Label>
           <Select
             value={settings.sttProvider}
             onValueChange={v => updateSetting("sttProvider", v as SttProvider)}
           >
-            <SelectTrigger className="text-sm">
+            <SelectTrigger
+              id="stt-provider"
+              className="text-sm"
+              aria-label="Speech-to-text provider"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -905,14 +940,21 @@ function VoiceSection({
         </div>
 
         <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">
+          <Label
+            htmlFor="tts-provider"
+            className="text-xs text-muted-foreground mb-1 block"
+          >
             Text-to-speech provider
           </Label>
           <Select
             value={settings.ttsProvider}
             onValueChange={v => updateSetting("ttsProvider", v as TtsProvider)}
           >
-            <SelectTrigger className="text-sm">
+            <SelectTrigger
+              id="tts-provider"
+              className="text-sm"
+              aria-label="Text-to-speech provider"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -933,16 +975,21 @@ function VoiceSection({
             </p>
           </div>
           <Switch
+            aria-label="Automatically speak replies"
             checked={settings.voiceAutoSpeak}
             onCheckedChange={v => updateSetting("voiceAutoSpeak", v)}
           />
         </div>
 
         <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">
+          <Label
+            htmlFor="voice-name"
+            className="text-xs text-muted-foreground mb-1 block"
+          >
             Voice name
           </Label>
           <Input
+            id="voice-name"
             value={voiceDraft}
             onChange={e => setVoiceDraft(e.target.value)}
             placeholder="nova / alloy / rachel / voice id"
@@ -956,10 +1003,14 @@ function VoiceSection({
         </div>
 
         <div>
-          <Label className="text-xs text-muted-foreground mb-1 block">
+          <Label
+            htmlFor="voice-language"
+            className="text-xs text-muted-foreground mb-1 block"
+          >
             Language (BCP-47)
           </Label>
           <Input
+            id="voice-language"
             value={settings.voiceLang}
             onChange={e => updateSetting("voiceLang", e.target.value)}
             placeholder="en-US"

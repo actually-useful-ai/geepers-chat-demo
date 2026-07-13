@@ -1,5 +1,12 @@
+// ============================================================
+// File Purpose: Compose global providers and select the active application page.
+// Primary Components: Error, theme, motion, chat, prompt-chain, and route shells.
+// Inputs/Outputs: Browser path and persisted preferences in; rendered app page out.
+// ============================================================
+
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { MotionConfig } from "framer-motion";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ChatProvider } from "./contexts/ChatContext";
@@ -22,16 +29,18 @@ function pickPage() {
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="light" switchable>
-        <TooltipProvider>
-          <ChatProvider>
-            <PromptChainProvider>
-              <Toaster />
-              {pickPage()}
-            </PromptChainProvider>
-          </ChatProvider>
-        </TooltipProvider>
-      </ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <ThemeProvider defaultTheme="light" switchable>
+          <TooltipProvider>
+            <ChatProvider>
+              <PromptChainProvider>
+                <Toaster />
+                {pickPage()}
+              </PromptChainProvider>
+            </ChatProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }
