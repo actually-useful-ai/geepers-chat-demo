@@ -105,6 +105,8 @@ function ThinkingCard({ item }: { item: ReferenceItem }) {
     >
       <button
         onClick={() => setExpanded(!expanded)}
+        aria-expanded={expanded}
+        aria-controls={`thinking-content-${item.id}`}
         className="w-full flex items-center gap-2 px-3 py-2.5 text-left hover:bg-purple-100/40 dark:hover:bg-purple-900/20 transition-colors"
       >
         <div className="w-6 h-6 rounded-lg bg-purple-100 dark:bg-purple-900/40 flex items-center justify-center shrink-0">
@@ -126,6 +128,7 @@ function ThinkingCard({ item }: { item: ReferenceItem }) {
       <AnimatePresence>
         {expanded && (
           <motion.div
+            id={`thinking-content-${item.id}`}
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
@@ -271,12 +274,17 @@ function ToolResultCard({ item }: { item: ReferenceItem }) {
         <div className="border-t border-border/30">
           <button
             onClick={() => setShowRaw(!showRaw)}
+            aria-expanded={showRaw}
+            aria-controls={`raw-reference-data-${item.id}`}
             className="w-full px-3 py-1.5 text-[10px] text-muted-foreground hover:text-foreground transition-colors text-left"
           >
             {showRaw ? "Hide" : "Show"} raw data
           </button>
           {showRaw && (
-            <pre className="px-3 pb-2 text-[9px] text-muted-foreground/70 whitespace-pre-wrap break-all max-h-40 overflow-y-auto chat-scroll font-mono">
+            <pre
+              id={`raw-reference-data-${item.id}`}
+              className="px-3 pb-2 text-[9px] text-muted-foreground/70 whitespace-pre-wrap break-all max-h-40 overflow-y-auto chat-scroll font-mono"
+            >
               {(() => {
                 try {
                   return JSON.stringify(JSON.parse(item.content), null, 2);
@@ -422,11 +430,11 @@ function ReferenceItemRow({
   return (
     <div className="relative group">
       {(onPin || onDismiss) && (
-        <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
+        <div className="absolute top-1 right-1 flex gap-1 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity z-10">
           {onPin && (
             <button
               onClick={() => onPin(item.id)}
-              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${
+              className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
                 pinnedIds?.has(item.id)
                   ? "bg-primary/20 text-primary"
                   : "bg-muted/80 text-muted-foreground hover:text-primary"
@@ -438,17 +446,17 @@ function ReferenceItemRow({
               }
               aria-label={pinnedIds?.has(item.id) ? "Unpin" : "Pin to context"}
             >
-              <Pin className="w-3 h-3" />
+              <Pin className="w-4 h-4" />
             </button>
           )}
           {onDismiss && (
             <button
               onClick={() => onDismiss(item.id)}
-              className="w-6 h-6 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
+              className="w-10 h-10 rounded-full bg-muted/80 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors"
               title="Dismiss"
               aria-label="Dismiss from panel"
             >
-              <X className="w-3 h-3" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
@@ -513,7 +521,7 @@ export default function ReferencePanel({
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Magic Panel</h2>
+          <h2 className="text-sm font-semibold text-foreground">References</h2>
           {items.length > 0 && (
             <span className="text-[10px] font-medium bg-primary/10 text-primary px-1.5 py-0.5 rounded-full min-w-[20px] text-center">
               {items.length}
@@ -524,7 +532,7 @@ export default function ReferencePanel({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 w-7 p-0 rounded-full"
+            className="h-11 w-11 p-0 rounded-full"
             onClick={onClose}
             aria-label="Close references panel"
           >
@@ -567,6 +575,8 @@ export default function ReferencePanel({
                         !cluster.isCollapsed
                       )
                     }
+                    aria-expanded={!cluster.isCollapsed}
+                    aria-controls={`reference-cluster-${cluster.id}`}
                     className="flex items-center gap-2 w-full px-3 py-1.5 text-left hover:bg-accent/30 transition-colors"
                   >
                     <ChevronDown
@@ -584,7 +594,10 @@ export default function ReferencePanel({
                 )}
                 {/* Cluster items */}
                 {!cluster.isCollapsed && (
-                  <div className="space-y-2 px-1 py-1">
+                  <div
+                    id={`reference-cluster-${cluster.id}`}
+                    className="space-y-2 px-1 py-1"
+                  >
                     <AnimatePresence mode="popLayout">
                       {cluster.items.map(item => (
                         <ReferenceItemRow

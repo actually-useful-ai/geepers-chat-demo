@@ -218,7 +218,7 @@ export default function Sidebar({ onClose }: Props) {
                         : undefined
                     }
                     className={cn(
-                      "group flex min-h-14 items-center gap-2 px-3 py-2.5 rounded-2xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      "group flex min-h-12 items-center gap-2 px-3 py-2 rounded-xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                       conv.id === state.activeConversationId
                         ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm ring-1 ring-primary/10"
                         : "hover:bg-sidebar-accent/55"

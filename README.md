@@ -15,9 +15,9 @@ at [dr.eamer.dev/geepers/](https://dr.eamer.dev/geepers/) and
 
 You type a question. The model decides which tools to use (weather, Wikipedia, arXiv, GitHub, news, stocks, NASA, census data, YouTube, web search, and more), fetches the data, and synthesizes an answer with citations.
 
-Tool results feed into a **magic panel** that organizes findings into topic clusters, cross-references related results, and lets you pin items to keep them in the model's context. On mobile, the panel is a draggable bottom sheet that keeps the chat visible above.
+Tool results feed into a **References panel** that organizes findings into topic clusters, cross-references related results, and lets you pin items to keep them in the model's context. On mobile, the focus-managed bottom sheet supports drag gestures plus explicit expand, collapse, and close controls.
 
-Also supports a **brainstorm mode**: a hex-grid mind map where each tile expands into related concepts via LLM generation. Drag any tile onto another to fuse them into a single LLM-synthesized hex (long-press on mobile). Recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
+Also supports a **brainstorm mode**: a hex-grid mind map where each tile expands into related concepts via LLM generation. Drag any tile onto another to fuse them into a single LLM-synthesized hex (long-press on mobile), or use the keyboard-accessible **Merge with…** picker. Recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
 
 The shared interface uses a warm, paper-like shell with a compact chat-history
 rail, a persistent model/source chip, a spacious reading column, an elevated
