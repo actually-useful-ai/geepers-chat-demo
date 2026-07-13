@@ -462,6 +462,14 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
         return;
       }
 
+      // Reject anything that could escape the /v1/tools/ path segment on the
+      // gateway (e.g. "../llm/chat" would reach arbitrary gateway endpoints
+      // with the server's key). Gateway tool names are snake_case identifiers.
+      if (!/^[a-zA-Z0-9_-]+$/.test(name)) {
+        res.status(400).json({ error: "Invalid tool name" });
+        return;
+      }
+
       DEBUG &&
         console.log(`[tools] executing ${name}`, args ? Object.keys(args) : []);
 
@@ -826,12 +834,15 @@ export function registerToolsProxy(app: Express, config: GeepersConfig) {
       };
 
       // ----- Standard tool execution -----
-      const response = await fetch(`${gatewayUrl}/v1/tools/${name}`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify(args || {}),
-        signal: AbortSignal.timeout(STANDARD_TIMEOUT),
-      });
+      const response = await fetch(
+        `${gatewayUrl}/v1/tools/${encodeURIComponent(name)}`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(args || {}),
+          signal: AbortSignal.timeout(STANDARD_TIMEOUT),
+        }
+      );
 
       if (!response.ok) {
         const text = await response.text().catch(() => "");

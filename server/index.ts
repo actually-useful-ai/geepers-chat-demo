@@ -239,6 +239,21 @@ const chatLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+// Voice and auxiliary routes get their own buckets. Sharing the chat bucket
+// meant a single voice turn (STT -> chat -> enrich -> TTS) burned ~4 of the 15
+// chat requests/min and users hit 429s after three or four spoken turns.
+const voiceLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+const auxLimiter = rateLimit({
+  windowMs: 60_000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 // Global concurrency backstop for the generation path. Spoof-proof: keyed on a
 // single process-wide counter, not on anything the client can set. Decrements on
@@ -329,16 +344,16 @@ registerCloudProxy(app, config);
 registerCatalogRoutes(app, config);
 
 // Brainstorm routes (hex tile expansion, chat-to-grid conversion)
-app.use("/api/brainstorm", chatLimiter);
+app.use("/api/brainstorm", auxLimiter);
 registerBrainstormProxy(app, config);
 
 // Enrich routes (tool result enrichment, dynamic presets)
-app.use("/api/enrich", chatLimiter);
+app.use("/api/enrich", auxLimiter);
 registerEnrichRoutes(app, config);
 
 // Voice routes (TTS + STT proxy with pluggable provider backends)
-app.use("/api/tts", chatLimiter);
-app.use("/api/stt", chatLimiter);
+app.use("/api/tts", voiceLimiter);
+app.use("/api/stt", voiceLimiter);
 registerVoiceRoutes(app, config);
 
 // Static files — SPA fallback

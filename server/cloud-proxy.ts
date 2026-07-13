@@ -21,12 +21,18 @@ const DAILY_REQUEST_CAP = Math.max(
 );
 let dailyUsage = { day: "", count: 0 };
 
-function consumeDailyCloudRequest(): boolean {
+function hasDailyCloudBudget(): boolean {
   const day = new Date().toISOString().slice(0, 10);
   if (dailyUsage.day !== day) dailyUsage = { day, count: 0 };
-  if (dailyUsage.count >= DAILY_REQUEST_CAP) return false;
+  return dailyUsage.count < DAILY_REQUEST_CAP;
+}
+
+// Counted only after the upstream accepts the request, so gateway outages and
+// timeouts don't burn the user-facing daily quota with failed attempts.
+function recordDailyCloudRequest(): void {
+  const day = new Date().toISOString().slice(0, 10);
+  if (dailyUsage.day !== day) dailyUsage = { day, count: 0 };
   dailyUsage.count += 1;
-  return true;
 }
 
 function validateMessages(value: unknown): CloudMessage[] | null {
@@ -82,7 +88,7 @@ export function registerCloudProxy(app: Express, config: GeepersConfig): void {
       res.status(400).json({ error: "A valid chat history is required." });
       return;
     }
-    if (!consumeDailyCloudRequest()) {
+    if (!hasDailyCloudBudget()) {
       res.status(429).json({
         code: "daily_quota_exhausted",
         error: "Today's Geepers Cloud quota is used up. Try again tomorrow.",
@@ -138,6 +144,8 @@ export function registerCloudProxy(app: Express, config: GeepersConfig): void {
         return;
       }
 
+      recordDailyCloudRequest();
+
       if (!stream) {
         const data = (await upstream.json()) as {
           content?: string;
@@ -182,7 +190,8 @@ export function registerCloudProxy(app: Express, config: GeepersConfig): void {
           abortState.reason === "timeout"
             ? {
                 code: "stream_timeout",
-                error: "Geepers Cloud timed out before completing the response.",
+                error:
+                  "Geepers Cloud timed out before completing the response.",
               }
             : abortState.reason === "size"
               ? {
