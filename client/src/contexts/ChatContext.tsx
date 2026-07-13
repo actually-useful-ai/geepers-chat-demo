@@ -1634,15 +1634,21 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         } else {
           const raw =
             err instanceof Error ? err.message : "Something went wrong";
+          const normalizedError = raw.toLowerCase();
           // Classify error for user-facing message
           let userMessage: string;
-          if (raw.includes("timeout") || raw.includes("TimeoutError")) {
+          if (
+            normalizedError.includes("timeout") ||
+            normalizedError.includes("timed out")
+          ) {
             userMessage =
               "Response took too long. Try again or simplify your question.";
           } else if (
-            raw.includes("ECONNREFUSED") ||
-            raw.includes("fetch failed") ||
-            raw.includes("Cannot connect")
+            normalizedError.includes("econnrefused") ||
+            normalizedError.includes("fetch failed") ||
+            normalizedError.includes("load failed") ||
+            normalizedError.includes("network request failed") ||
+            normalizedError.includes("cannot connect")
           ) {
             userMessage = IS_NATIVE_IOS
               ? "Can't reach Geepers Cloud. Check your connection and try again."

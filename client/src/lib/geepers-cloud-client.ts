@@ -31,8 +31,25 @@ function buildBody(
 }
 
 function cloudError(status: number, detail: string): Error {
-  const safeDetail = detail.trim().slice(0, 200);
+  let code = "";
+  let safeDetail = detail.trim().slice(0, 200);
+  try {
+    const parsed = JSON.parse(detail) as {
+      code?: string;
+      error?: string;
+      message?: string;
+    };
+    code = parsed.code ?? "";
+    safeDetail = (parsed.error || parsed.message || safeDetail).slice(0, 200);
+  } catch {
+    // Preserve the bounded plain-text detail.
+  }
   if (status === 429) {
+    if (code === "daily_quota_exhausted" || /tomorrow/i.test(safeDetail)) {
+      return new Error(
+        safeDetail || "Today's Geepers Cloud quota is used up. Try again tomorrow."
+      );
+    }
     return new Error("Geepers Cloud is busy. Wait a moment and try again.");
   }
   if (status === 503) {
@@ -83,14 +100,22 @@ export async function* streamGeepersCloudChat(
           const event = JSON.parse(payload) as {
             content?: string;
             done?: boolean;
+            error?: string;
+            code?: string;
           };
+          if (event.error) throw new Error(event.error);
           if (event.done) return;
           if (event.content) yield event.content;
-        } catch {
-          // Ignore malformed SSE frames; a later valid frame may still complete.
+        } catch (error) {
+          if (error instanceof SyntaxError) {
+            // Ignore malformed SSE frames; a later valid frame may still complete.
+            continue;
+          }
+          throw error;
         }
       }
     }
+    throw new Error("Geepers Cloud ended before completing the response.");
   } finally {
     reader.releaseLock();
   }

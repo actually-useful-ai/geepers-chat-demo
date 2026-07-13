@@ -1,0 +1,22 @@
+# File Purpose: Run the public Geepers chat web and API service.
+# Primary Settings: Immutable release symlink, restricted environment, localhost port 3461.
+# Inputs/Outputs (I/O): HTTP from Caddy in; SPA, JSON, and SSE responses out.
+[Unit]
+Description=Geepers Chat Demo (Ollama Cloud)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=coolhand
+Group=coolhand
+WorkingDirectory=/home/coolhand/deploy/geepers-chat-demo/current
+EnvironmentFile=/etc/dreamer/geepers-chat-demo.env
+ExecStart=/usr/bin/node /home/coolhand/deploy/geepers-chat-demo/current/dist/index.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

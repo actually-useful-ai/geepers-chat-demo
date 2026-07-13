@@ -353,6 +353,7 @@ app.get("*", (_req, res) => {
 // ---------------------------------------------------------------------------
 
 const PORT = Number(process.env.PORT) || 3461;
-app.listen(PORT, () => {
-  console.log(`Geepers Chat Demo listening on http://localhost:${PORT}`);
+const HOST = process.env.HOST || "127.0.0.1";
+app.listen(PORT, HOST, () => {
+  console.log(`Geepers Chat Demo listening on http://${HOST}:${PORT}`);
 });

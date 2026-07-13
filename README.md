@@ -7,7 +7,9 @@ This repository contains two related builds:
 - **Geepers for iOS** uses Apple Intelligence on device by default. Geepers Cloud is an explicit option.
 - **Geepers Chat Demo** is the web reference implementation for [**@geepers/chat**](https://www.npmjs.com/package/@geepers/chat). It runs through the hosted web backend and streams responses in real time.
 
-**Live demo**: [dr.eamer.dev/geepers/dev/](https://dr.eamer.dev/geepers/dev/)
+**Live demo**: [geepers.ai](https://geepers.ai/). Compatibility aliases remain
+at [dr.eamer.dev/geepers/](https://dr.eamer.dev/geepers/) and
+[dr.eamer.dev/io/chat/](https://dr.eamer.dev/io/chat/).
 
 ## What it does
 
@@ -89,6 +91,12 @@ pnpm start        # Run from dist/
 ```
 
 The server runs on port 3461 by default.
+
+The hosted deployment runs from
+`/home/coolhand/deploy/geepers-chat-demo/current` on drummer. Caddy strips
+`/geepers/` and `/io/chat/` before proxying to port 3461. `geepers.ai` reaches
+the same service through its Cloudflare tunnel; it no longer points at the
+unrelated fleet-admin service on minibox.
 
 ## Environment variable overrides
 
