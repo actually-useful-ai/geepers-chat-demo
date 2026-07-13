@@ -52,7 +52,7 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="flex gap-3 px-4 py-1.5 max-w-3xl mx-auto"
+      className="geepers-message-column flex gap-3 px-4 py-1.5"
     >
       <div className="w-8 shrink-0" />
       <div className="flex-1 min-w-0">
@@ -67,6 +67,8 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
           <div className="px-4 py-1">
             <button
               onClick={() => setExpanded(!expanded)}
+              aria-expanded={expanded}
+              aria-controls={`raw-tool-data-${message.id}`}
               className={`flex items-center gap-1 text-[11px] ${colors.text} opacity-50 hover:opacity-80 transition-opacity`}
             >
               {expanded ? (
@@ -79,6 +81,7 @@ function ToolResultCard({ message }: { message: ChatMessageType }) {
             <AnimatePresence>
               {expanded && (
                 <motion.div
+                  id={`raw-tool-data-${message.id}`}
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: "auto", opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -242,7 +245,7 @@ export default function ChatMessage({
         ? "error"
         : "success";
     return (
-      <div className="flex gap-3 px-4 py-1.5 max-w-3xl mx-auto">
+      <div className="geepers-message-column flex gap-3 px-4 py-1.5">
         <div className="w-8 shrink-0" />
         <div className="flex-1 min-w-0">
           <ToolCard
@@ -272,16 +275,16 @@ export default function ChatMessage({
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: "easeOut" }}
-      className={`flex gap-3 px-4 py-3 max-w-3xl mx-auto ${isUser ? "flex-row-reverse" : ""}`}
+      className={`geepers-message-column flex gap-3 px-4 py-4 sm:px-6 ${isUser ? "flex-row-reverse" : ""}`}
     >
       {/* Avatar */}
       <div className="shrink-0 mt-0.5">
         {isUser ? (
-          <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center">
-            <User className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          <div className="w-8 h-8 rounded-full bg-primary/12 flex items-center justify-center ring-1 ring-primary/15">
+            <User className="w-4 h-4 text-primary" />
           </div>
         ) : (
-          <div className="w-8 h-8 rounded-full overflow-hidden shadow-sm ring-2 ring-orange-100 dark:ring-orange-900/40">
+          <div className="w-8 h-8 rounded-full overflow-hidden shadow-sm ring-2 ring-primary/10">
             <img
               src={AI_AVATAR_URL}
               alt="Geepers"
@@ -306,7 +309,7 @@ export default function ChatMessage({
             {formatTime(message.timestamp)}
           </span>
           {message.model && isAssistant && (
-            <span className="text-xs text-muted-foreground/40 bg-muted px-1.5 py-0.5 rounded text-[10px]">
+            <span className="geepers-source-pill rounded-full border border-border/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
               {inferenceSourceLabel(message.model)}
             </span>
           )}
@@ -350,8 +353,8 @@ export default function ChatMessage({
           <div
             className={`rounded-2xl px-4 py-3 ${
               isUser
-                ? "bg-blue-500 text-white rounded-br-md max-w-lg"
-                : "bg-card border border-border shadow-sm rounded-bl-md w-full max-w-none overflow-x-hidden"
+                ? "bg-primary text-primary-foreground rounded-br-md max-w-lg shadow-sm"
+                : "w-full max-w-none overflow-x-hidden bg-transparent px-0 py-1"
             }`}
           >
             {/* User images */}

@@ -235,14 +235,34 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return { ...state, sidebarOpen: !state.sidebarOpen };
     case "SET_SIDEBAR":
       return { ...state, sidebarOpen: action.payload };
-    case "TOGGLE_SETTINGS":
-      return { ...state, settingsOpen: !state.settingsOpen };
+    case "TOGGLE_SETTINGS": {
+      const settingsOpen = !state.settingsOpen;
+      return {
+        ...state,
+        settingsOpen,
+        referencePanelOpen: settingsOpen ? false : state.referencePanelOpen,
+      };
+    }
     case "SET_SETTINGS_OPEN":
-      return { ...state, settingsOpen: action.payload };
-    case "TOGGLE_REFERENCE_PANEL":
-      return { ...state, referencePanelOpen: !state.referencePanelOpen };
+      return {
+        ...state,
+        settingsOpen: action.payload,
+        referencePanelOpen: action.payload ? false : state.referencePanelOpen,
+      };
+    case "TOGGLE_REFERENCE_PANEL": {
+      const referencePanelOpen = !state.referencePanelOpen;
+      return {
+        ...state,
+        referencePanelOpen,
+        settingsOpen: referencePanelOpen ? false : state.settingsOpen,
+      };
+    }
     case "SET_REFERENCE_PANEL":
-      return { ...state, referencePanelOpen: action.payload };
+      return {
+        ...state,
+        referencePanelOpen: action.payload,
+        settingsOpen: action.payload ? false : state.settingsOpen,
+      };
     case "SET_TOOL_REGISTRY":
       return { ...state, toolRegistry: action.payload };
     case "SET_TOOL_SCHEMAS":

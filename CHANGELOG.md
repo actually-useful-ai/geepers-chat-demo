@@ -10,6 +10,14 @@
 - Routed Geepers Cloud through the app server so credentials and provider selection stay server-side.
 - Added clear response provenance labels and native availability status.
 - Disabled unsupported image attachment controls in the native app.
+- Aligned the shared chat shell with the Figma Make interaction target: compact
+  history rail, centered model chip, spacious transcript, coral accents,
+  elevated composer, and responsive settings/reference surfaces.
+- Added a keyboard skip link, larger recurring touch targets, reduced-motion,
+  increased-contrast, and forced-colors treatments.
+- Restored browser zoom, aligned tablet drawer behavior with the desktop
+  breakpoint, and added explicit names/states to model, generation, feature,
+  voice, theme, panel, image, and disclosure controls.
 
 ### Security
 
@@ -25,6 +33,12 @@
 - Pressing Stop keeps the text that already streamed instead of replacing the
   answer with "[Stopped]".
 - Native chat no longer depends on Ollama connection health.
+- Native users can start a new conversation from the empty state without the
+  web backend connection flag.
+- The mobile history drawer starts closed so it no longer obscures the chat on
+  first launch.
+- Settings and References are mutually exclusive, preventing two utility rails
+  from opening together and crushing the transcript.
 - Apple Intelligence availability refreshes when the app returns to the foreground.
 - Native tools no longer depend on successful web model discovery.
 - Native network failures reported by WebKit as `Load failed` now use the

@@ -134,15 +134,18 @@ export default function Sidebar({ onClose }: Props) {
   }, {});
 
   return (
-    <div className="h-full flex flex-col bg-sidebar text-sidebar-foreground">
+    <aside
+      className="geepers-panel h-full flex flex-col bg-sidebar text-sidebar-foreground"
+      aria-label="Chat history"
+    >
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-sidebar-border">
+      <div className="flex min-h-16 items-center justify-between px-3 py-2.5 border-b border-sidebar-border">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center overflow-hidden">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center overflow-hidden shadow-sm">
             <img
               src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
-              alt="Geepers"
-              className="w-5 h-5"
+              alt=""
+              className="w-6 h-6"
             />
           </div>
           <h2 className="font-semibold text-base">Chats</h2>
@@ -155,7 +158,7 @@ export default function Sidebar({ onClose }: Props) {
             disabled={
               !activeConversation || activeConversation.messages.length === 0
             }
-            className="h-8 w-8 p-0 rounded-full hover:bg-sidebar-accent disabled:opacity-30"
+            className="h-11 w-11 p-0 rounded-full hover:bg-sidebar-accent disabled:opacity-30"
             title="Export chat"
             aria-label="Export chat"
           >
@@ -165,7 +168,7 @@ export default function Sidebar({ onClose }: Props) {
             variant="ghost"
             size="sm"
             onClick={handleNewChat}
-            className="h-8 w-8 p-0 rounded-full hover:bg-sidebar-accent"
+            className="h-11 w-11 p-0 rounded-full hover:bg-sidebar-accent"
             title="New chat"
             aria-label="New chat"
           >
@@ -176,7 +179,8 @@ export default function Sidebar({ onClose }: Props) {
               variant="ghost"
               size="sm"
               onClick={onClose}
-              className="h-8 w-8 p-0 rounded-full hover:bg-sidebar-accent lg:hidden"
+              className="h-11 w-11 p-0 rounded-full hover:bg-sidebar-accent lg:hidden"
+              aria-label="Close chat history"
             >
               <X className="w-4 h-4" />
             </Button>
@@ -186,7 +190,7 @@ export default function Sidebar({ onClose }: Props) {
 
       {/* Conversation list */}
       <ScrollArea className="flex-1">
-        <div className="p-2">
+        <div className="p-2.5">
           {state.conversations.length === 0 ? (
             <div className="text-center py-8 px-4">
               <MessageSquare className="w-8 h-8 mx-auto text-muted-foreground/30 mb-2" />
@@ -214,10 +218,10 @@ export default function Sidebar({ onClose }: Props) {
                         : undefined
                     }
                     className={cn(
-                      "group flex items-center gap-2 px-3 py-2.5 rounded-xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                      "group flex min-h-14 items-center gap-2 px-3 py-2.5 rounded-2xl cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                       conv.id === state.activeConversationId
-                        ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                        : "hover:bg-sidebar-accent/50"
+                        ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm ring-1 ring-primary/10"
+                        : "hover:bg-sidebar-accent/55"
                     )}
                     onClick={() => handleSelectConversation(conv.id)}
                     onKeyDown={event => {
@@ -266,7 +270,7 @@ export default function Sidebar({ onClose }: Props) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-accent"
+                        className="h-9 w-9 p-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity hover:bg-accent"
                         onClick={e => {
                           e.stopPropagation();
                           handleStartRename(conv.id, conv.title);
@@ -279,7 +283,7 @@ export default function Sidebar({ onClose }: Props) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-6 w-6 p-0 md:opacity-0 md:group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
+                        className="h-9 w-9 p-0 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive"
                         onClick={e => {
                           e.stopPropagation();
                           deleteConversation(conv.id);
@@ -299,12 +303,14 @@ export default function Sidebar({ onClose }: Props) {
       </ScrollArea>
 
       {/* Footer — connection, new chat, settings */}
-      <div className="p-3 border-t border-sidebar-border space-y-2">
-        <ConnectionStatus />
+      <div className="p-3 border-t border-sidebar-border space-y-2.5">
+        <div className="rounded-2xl border border-sidebar-border bg-card/70 p-2.5 shadow-sm">
+          <ConnectionStatus />
+        </div>
         <div className="flex gap-2">
           <Button
             variant="outline"
-            className="flex-1 justify-start gap-2 h-10 rounded-xl text-sm font-medium"
+            className="flex-1 justify-start gap-2 h-11 rounded-xl text-sm font-semibold"
             onClick={handleNewChat}
           >
             <Plus className="w-4 h-4" />
@@ -312,7 +318,7 @@ export default function Sidebar({ onClose }: Props) {
           </Button>
           <Button
             variant="outline"
-            className="h-10 w-10 p-0 rounded-xl shrink-0"
+            className="h-11 w-11 p-0 rounded-xl shrink-0"
             onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
             title="Settings"
             aria-label="Settings"
@@ -343,6 +349,6 @@ export default function Sidebar({ onClose }: Props) {
           </a>
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

@@ -34,6 +34,8 @@ import ReferencePanel from "@/components/ReferencePanel";
 import { AnimatedSidePanel } from "@/components/ui/AnimatedSidePanel";
 import { usePromptChain } from "@/contexts/PromptChainContext";
 import { getToolMeta, toolColorClasses } from "@/lib/tool-meta";
+import { Capacitor } from "@capacitor/core";
+import { inferenceSourceLabel } from "@/lib/types";
 
 export default function Home() {
   const {
@@ -52,6 +54,14 @@ export default function Home() {
     if (typeof window === "undefined") return false;
     return !localStorage.getItem("geepers-panels-seen");
   });
+
+  // Desktop defaults to an open history rail; mobile starts with the chat
+  // unobscured and lets the user open history from the 44px header control.
+  useEffect(() => {
+    if (isMobile) {
+      dispatch({ type: "SET_SIDEBAR", payload: false });
+    }
+  }, [dispatch, isMobile]);
 
   // Pull-to-refresh
   const touchStartY = useRef(0);
@@ -106,6 +116,15 @@ export default function Home() {
   const viewMode: ViewMode = activeConversation?.viewMode || "chat";
   const hexNodes = activeConversation?.hexState?.nodes || {};
   const hasContent = hasMessages || Object.keys(hexNodes).length > 0;
+  const isNativeIos =
+    Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+  const currentModelLabel = isNativeIos
+    ? state.settings.nativeInferenceMode === "cloud"
+      ? "Geepers Cloud"
+      : "On Device"
+    : activeConversation?.model
+      ? inferenceSourceLabel(activeConversation.model)
+      : state.settings.defaultModel || "Select model";
 
   // Brainstorm state
   const [selectedTileKey, setSelectedTileKey] = useState<string | null>(null);
@@ -568,7 +587,7 @@ export default function Home() {
 
   return (
     <div
-      className="flex flex-col overflow-hidden bg-background"
+      className="geepers-shell flex flex-col overflow-hidden bg-background"
       style={{
         // 100dvh would overflow the body by safe-area-inset-top because
         // index.css adds that as html padding. Subtract it so the shell fills
@@ -576,40 +595,60 @@ export default function Home() {
         height: "calc(100dvh - env(safe-area-inset-top))",
       }}
     >
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-foreground focus:shadow-lg"
+      >
+        Skip to conversation
+      </a>
       {/* Top Bar — full width, always spans above all panels. Top notch is
           already handled by html { padding-top: env(safe-area-inset-top) } in
           index.css, so no inline padding-top here. */}
-      <header className="flex items-center justify-between px-2 py-2 border-b border-border bg-background shrink-0 z-20">
+      <header className="geepers-topbar grid grid-cols-[1fr_auto_1fr] items-center px-2.5 py-2 border-b border-border/80 shrink-0 z-20">
         {/* Left: Sidebar panel toggle */}
         <Button
           variant="ghost"
           size="sm"
-          className={`h-9 w-9 p-0 rounded-full ${state.sidebarOpen ? "bg-accent" : ""}`}
+          className={`h-11 w-11 p-0 rounded-full justify-self-start ${state.sidebarOpen ? "bg-accent" : ""}`}
           onClick={() => dispatch({ type: "TOGGLE_SIDEBAR" })}
           title="Chat history"
           aria-label="Chat history"
+          aria-expanded={state.sidebarOpen}
+          aria-controls="chat-history-panel"
         >
           <PanelLeft className="w-5 h-5" />
         </Button>
 
         {/* Center: Logo */}
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+        <button
+          type="button"
+          onClick={() => dispatch({ type: "SET_SETTINGS_OPEN", payload: true })}
+          className="group flex min-h-11 items-center gap-2 rounded-full px-1.5 py-1 transition-colors hover:bg-accent/70"
+          aria-label={`Open settings. Current model: ${currentModelLabel}`}
+          aria-expanded={state.settingsOpen}
+          aria-controls="settings-panel"
+        >
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
             <img
               src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
-              alt="Geepers"
-              className="w-5 h-5"
+              alt=""
+              className="w-6 h-6"
             />
           </div>
-          <span className="text-sm font-semibold text-foreground">Geepers</span>
-        </div>
+          <span className="hidden text-sm font-bold tracking-tight text-foreground sm:inline">
+            Geepers
+          </span>
+          <span className="max-w-36 truncate rounded-full border border-border/80 bg-card/80 px-2.5 py-1 text-[11px] font-semibold text-muted-foreground shadow-sm transition-colors group-hover:text-foreground">
+            {currentModelLabel}
+          </span>
+        </button>
 
         {/* Right: Magic panel toggle — desktop only. Mobile uses the bottom-anchored FAB so the control sits where the tray opens. */}
         {!isMobile && (
           <Button
             variant="ghost"
             size="sm"
-            className={`h-9 w-9 p-0 rounded-full relative ${state.referencePanelOpen ? "bg-accent" : ""}`}
+            className={`h-11 w-11 p-0 rounded-full relative justify-self-end ${state.referencePanelOpen ? "bg-accent" : ""}`}
             onClick={() => {
               dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
               if (panelHint) {
@@ -619,12 +658,16 @@ export default function Home() {
             }}
             title="Magic Panel"
             aria-label="Magic Panel"
+            aria-expanded={state.referencePanelOpen}
+            aria-controls="reference-panel"
           >
             <PanelRight className="w-5 h-5" />
           </Button>
         )}
         {/* Mobile: keep header symmetric with a placeholder so the logo stays centered */}
-        {isMobile && <span className="w-9 h-9" aria-hidden="true" />}
+        {isMobile && (
+          <span className="w-11 h-11 justify-self-end" aria-hidden="true" />
+        )}
       </header>
 
       {/* Content row — sidebar, chat, panels all below header */}
@@ -634,12 +677,13 @@ export default function Home() {
           {state.sidebarOpen && !isMobile && (
             <motion.div
               initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 288, opacity: 1 }}
+              animate={{ width: 256, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="hidden lg:flex shrink-0 border-r border-border overflow-hidden"
+              id="chat-history-panel"
+              className="hidden lg:flex shrink-0 border-r border-border/80 overflow-hidden"
             >
-              <div className="w-72 h-full">
+              <div className="w-64 h-full">
                 <Sidebar
                   onClose={() =>
                     dispatch({ type: "SET_SIDEBAR", payload: false })
@@ -658,7 +702,11 @@ export default function Home() {
               dispatch({ type: "SET_SIDEBAR", payload: open })
             }
           >
-            <SheetContent side="left" className="p-0 w-80">
+            <SheetContent
+              id="chat-history-panel"
+              side="left"
+              className="p-0 w-80"
+            >
               <SheetTitle className="sr-only">Chat History</SheetTitle>
               <SheetDescription className="sr-only">
                 Your conversation history
@@ -673,7 +721,11 @@ export default function Home() {
         )}
 
         {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col min-w-0">
+        <main
+          id="main-content"
+          className="flex-1 flex flex-col min-w-0"
+          aria-label="Geepers conversation"
+        >
           <div className="flex-1 flex min-h-0">
             {/* Content area — chat messages, hex grid, or empty state */}
             <div className="flex-1 flex flex-col min-w-0 relative">
@@ -715,11 +767,11 @@ export default function Home() {
                 <>
                   <div
                     ref={chatContainerRef}
-                    className="flex-1 overflow-y-auto chat-scroll"
+                    className="flex-1 overflow-y-auto chat-scroll scroll-pb-36"
                     onTouchStart={handleTouchStart}
                     onTouchEnd={handleTouchEnd}
                   >
-                    <div className="py-4">
+                    <div className="py-5 sm:py-7">
                       {messages.map((msg, i) => (
                         <div key={msg.id} className="group">
                           <ChatMessage
@@ -792,7 +844,11 @@ export default function Home() {
 
             {/* Magic Panel — Desktop side panel | Mobile bottom tray */}
             {!isMobile && (
-              <AnimatedSidePanel open={state.referencePanelOpen}>
+              <AnimatedSidePanel
+                open={state.referencePanelOpen}
+                id="reference-panel"
+                ariaLabel="References and plans"
+              >
                 <ReferencePanel items={allReferenceItems} {...panelProps} />
               </AnimatedSidePanel>
             )}
@@ -803,13 +859,19 @@ export default function Home() {
                   dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
                 }
               >
-                <ReferencePanel items={referenceItems} {...panelProps} />
+                <div id="reference-panel">
+                  <ReferencePanel items={referenceItems} {...panelProps} />
+                </div>
               </BottomSheet>
             )}
 
             {/* Settings Panel — Desktop side panel | Mobile right sheet (modal) */}
             {!isMobile && (
-              <AnimatedSidePanel open={state.settingsOpen}>
+              <AnimatedSidePanel
+                open={state.settingsOpen}
+                id="settings-panel"
+                ariaLabel="Settings"
+              >
                 <SettingsPanel />
               </AnimatedSidePanel>
             )}
@@ -823,6 +885,7 @@ export default function Home() {
                 }
               >
                 <SheetContent
+                  id="settings-panel"
                   side="right"
                   className="p-0 w-[calc(100vw-3rem)] sm:w-96"
                 >
@@ -835,7 +898,7 @@ export default function Home() {
               </Sheet>
             )}
           </div>
-        </div>
+        </main>
       </div>
 
       {/* Mobile magic-panel pill — persistent dock at the bottom while items exist. Doubles as the only mobile entry point: tap to open the tray. */}
