@@ -42,6 +42,16 @@ The browser build keeps the existing Ollama-compatible routing, model discovery,
 - Issued a dedicated gateway key for Geepers Cloud and verified the Capacitor
   preflight plus a real non-streaming cloud response.
 - Built, installed, and launched the iOS app on an iOS 26.5 simulator.
+- Made interrupted cloud streams fail explicitly and vendored Capacitor for
+  offline builds.
+- Hardened `/api/tools/execute` against path traversal (tool names are now
+  validated and URL-encoded before reaching the gateway).
+- Split the shared rate limiter into chat, voice, and auxiliary buckets so a
+  voice turn no longer consumes four chat-bucket requests.
+- Cloud daily quota now counts only requests the gateway accepted, so upstream
+  outages no longer burn user-facing quota.
+- Stop now preserves whatever text already streamed instead of replacing it
+  with "[Stopped]".
 
 ## Verification
 
@@ -57,7 +67,12 @@ The browser build keeps the existing Ollama-compatible routing, model discovery,
 - Test Apple Intelligence on a physical iOS 26 device.
 - Test cloud-selected and cloud-fallback UI flows on a physical device.
 - Confirm native tool calls on device.
-- Add request-contract tests for `/api/cloud/chat`.
+- Add request-contract tests for `/api/cloud/chat` (pin the SSE done-sentinel
+  contract the client expects in `geepers-cloud-client.ts`).
+- Port the explicit stream-error frames from `cloud-proxy.ts` to
+  `/api/ollama/chat/stream`, which still ends interrupted streams silently.
+- Consider routing native tool lookups through `/api/tools/execute` so the
+  `VITE_DREAMER_API_KEY` no longer ships inside the iOS bundle.
 - Move the process-local daily quota to shared storage if the server gains multiple workers.
 - Decide whether image chat belongs in a later Geepers Cloud release.
 - Ollama Cloud chat is currently returning its account-level weekly quota error;

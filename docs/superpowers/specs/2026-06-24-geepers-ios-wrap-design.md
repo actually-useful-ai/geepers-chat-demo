@@ -1,7 +1,7 @@
 # Geepers iOS App — Capacitor Web-Wrap Design
 
 **Date:** 2026-06-24
-**Status:** Approved (pending spec review)
+**Status:** Shipped, partially superseded — the "call the hosted backend for chat" decision was replaced in July 2026 by native-first Apple Foundation Models with opt-in Geepers Cloud. See `PROJECT_PLAN.md` and `README.md` for current behavior.
 **Scope:** Bootstrap — a launching, functional iOS app in the Simulator and a device build target. No App Store metadata yet.
 
 ## Goal
@@ -10,16 +10,16 @@ Ship the existing Geepers Chat web app (`geepers-chat-demo`, the reference imple
 
 ## Decisions (locked)
 
-| Decision | Choice |
-| --- | --- |
-| Wrap mode | Bundle the built SPA locally (`capacitor://localhost`); call the hosted backend for chat + tools |
-| Platforms | iOS-first, Android-ready (Capacitor keeps `android/` addable later) |
-| v1 scope | Bootstrap: builds, launches, and works in the iOS Simulator + device build target |
-| App name | Geepers |
-| Bundle id | `ai.geepers.app` |
-| Local folder | `geepers-app` (renamed from `geepers-chat-demo`, per the `-app` = iOS+Android convention) |
-| API origin (mobile build) | `https://dr.eamer.dev/geepers` (verified reachable; see Verification) |
-| Streaming transport | Native WKWebView `fetch()` — **not** CapacitorHttp (it buffers and would kill live streaming) |
+| Decision                  | Choice                                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------------------ |
+| Wrap mode                 | Bundle the built SPA locally (`capacitor://localhost`); call the hosted backend for chat + tools |
+| Platforms                 | iOS-first, Android-ready (Capacitor keeps `android/` addable later)                              |
+| v1 scope                  | Bootstrap: builds, launches, and works in the iOS Simulator + device build target                |
+| App name                  | Geepers                                                                                          |
+| Bundle id                 | `ai.geepers.app`                                                                                 |
+| Local folder              | `geepers-app` (renamed from `geepers-chat-demo`, per the `-app` = iOS+Android convention)        |
+| API origin (mobile build) | `https://dr.eamer.dev/geepers` (verified reachable; see Verification)                            |
+| Streaming transport       | Native WKWebView `fetch()` — **not** CapacitorHttp (it buffers and would kill live streaming)    |
 
 ## Background: what is being wrapped
 
@@ -27,7 +27,7 @@ Ship the existing Geepers Chat web app (`geepers-chat-demo`, the reference imple
 - **Express backend** in `server/` (port 3461) that holds the Ollama Cloud credentials and proxies:
   - `/api/ollama/*` — chat, streaming chat, tags, health (Ollama Cloud, DeepSeek-V4-Flash)
   - `/api/tools/*`, `/api/catalog/*`, `/api/brainstorm/*`, `/api/enrich`, `/api/models/*` — tool execution + enrichment via the gateway API (`api.dr.eamer.dev`)
-- The backend **must stay server-hosted** — an iOS app cannot bundle a Node server, and the Ollama keys must not ship in the client (the June 9 security commit `a9648f5` specifically stopped leaking the Ollama key). The iOS app is therefore a thin *client* of the live hosted backend.
+- The backend **must stay server-hosted** — an iOS app cannot bundle a Node server, and the Ollama keys must not ship in the client (the June 9 security commit `a9648f5` specifically stopped leaking the Ollama key). The iOS app is therefore a thin _client_ of the live hosted backend.
 
 ## Architecture
 
@@ -55,6 +55,7 @@ Fix in Caddy, reusing the full-triplet pattern already present for other handler
 Access-Control-Allow-Methods "GET, POST, OPTIONS"
 Access-Control-Allow-Headers "Content-Type, x-backend, x-backend-url"
 ```
+
 `ACAO *` is already inherited from the site block; `OPTIONS /api/*` already returns `200` via Express's default handler (both verified). Apply per Caddy-safety rules: `cp Caddyfile Caddyfile.bak.<ts>` → edit → `caddy validate` → `systemctl reload caddy`. **No app source change, no rebuild, no `sm restart`.** Unblocks native-fetch SSE with **no CapacitorHttp**, preserving token-by-token streaming.
 
 > Note: this is lighter than the original plan (Express middleware + app redeploy). If a self-hosted build ever runs without this Caddy in front, app-level CORS would be needed — out of scope here.
@@ -80,6 +81,7 @@ With `VITE_API_ORIGIN=https://dr.eamer.dev/geepers`, `apiUrl("/api/ollama/chat/s
 ### 3. Client — mobile build mode
 
 A dedicated build invocation for the app bundle:
+
 - `base: "./"` in Vite (relative asset paths — required under `capacitor://localhost`; the default `/geepers/` base would 404 every asset).
 - `VITE_API_ORIGIN=https://dr.eamer.dev/geepers`.
 - Output stays `dist/public` → Capacitor `webDir`.

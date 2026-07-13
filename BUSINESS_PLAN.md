@@ -1,6 +1,8 @@
 # Geepers Chat Demo: Business Plan
 
 > Generated: 2026-05-08 · Mode: --full · Verdict: portfolio + library
+>
+> **Staleness note (2026-07-13):** written before the iOS app existed. Now stale on several facts: an iOS Capacitor app ships from this repo (native Apple Foundation Models + opt-in Geepers Cloud), the cloud route defaults to `xai` not DeepSeek, `LICENSE`/`PRIVACY.md`/`TERMS.md`/`ACCEPTABLE_USE.md` all exist, and deployment moved to immutable releases on drummer (`tools/deploy-drummer.sh`), not `sm restart`. The commercial verdict and kill criteria have not been re-evaluated since.
 
 ## Verdict
 
@@ -22,7 +24,7 @@ Three audiences considered.
 - **Knowledge workers (PMs, analysts, consultants).** Already pay for Perplexity Pro or ChatGPT Plus. Real pain is "my company will not let me paste data into OpenAI." Real budget but corporate procurement gate, undifferentiated against Perplexity Enterprise. Reject as beachhead.
 - **Self-hosting hobbyist-pros (the r/LocalLLaMA + r/selfhosted overlap).** Senior engineers, indie hackers, privacy-leaning consultants who already run Ollama, OpenWebUI, or LibreChat. Pain: OpenWebUI is great at chat but weak at tool-calling research; Perplexity is great at research but you cannot self-host it or bring your own keys. Budget is $5-25/mo for tools or $50-200 one-time for a polished install. They congregate on r/LocalLLaMA and r/selfhosted and convert publicly. **Chosen beachhead.**
 
-The chasm is the gap between *technical enthusiasts who clone any repo* and *pragmatists who need it to "just work" with their existing Ollama Cloud or Anthropic key*. Geepers is past clone-and-run; the chasm to cross is "polished enough to deploy for a team without rebuilding it."
+The chasm is the gap between _technical enthusiasts who clone any repo_ and _pragmatists who need it to "just work" with their existing Ollama Cloud or Anthropic key_. Geepers is past clone-and-run; the chasm to cross is "polished enough to deploy for a team without rebuilding it."
 
 ## Positioning (Dunford)
 
@@ -32,7 +34,7 @@ Note: positioning anchors on the **npm widget**, not this demo repo. This repo i
 
 ## Job to Be Done
 
-The actual job: *"Give me a Perplexity I can run on my own infra, with my own API keys, that will not ration me."* The README's "research companion with tool calling" framing buries the hire-trigger. Lead instead with **"self-hostable Perplexity with tool calling, MIT licensed, BYO keys."** The brainstorm hex grid and drag-to-merge are differentiation, not the wedge.
+The actual job: _"Give me a Perplexity I can run on my own infra, with my own API keys, that will not ration me."_ The README's "research companion with tool calling" framing buries the hire-trigger. Lead instead with **"self-hostable Perplexity with tool calling, MIT licensed, BYO keys."** The brainstorm hex grid and drag-to-merge are differentiation, not the wedge.
 
 ## Pricing
 
@@ -41,8 +43,8 @@ Comparables: Perplexity Pro $20/mo, Perplexity Max $200/mo, ChatGPT Plus $20, Ph
 The category floor for OSS chat UIs is $0. Monetization vehicle is **not this demo**. Three tiers anchored on the npm widget plus a managed gateway:
 
 - **Free / OSS.** Self-host, BYO keys. Forever. This is the npm widget plus this reference implementation.
-- **Solo Hosted: $9/mo.** Managed instance at `geepers.ai` (or successor), BYO model keys, gateway API included covering the curated tool catalog, 1k tool calls/mo. Sit *below* Perplexity ($20) because BYO keys mean no inference margin to fund the spread.
-- **Team: $29/user/mo.** Shared workspace, SSO, audit log, 10k tool calls. Sit *below* the LibreChat-on-managed-infra crowd ($40+) by leaning on the gateway's existing tool catalog as the moat.
+- **Solo Hosted: $9/mo.** Managed instance at `geepers.ai` (or successor), BYO model keys, gateway API included covering the curated tool catalog, 1k tool calls/mo. Sit _below_ Perplexity ($20) because BYO keys mean no inference margin to fund the spread.
+- **Team: $29/user/mo.** Shared workspace, SSO, audit log, 10k tool calls. Sit _below_ the LibreChat-on-managed-infra crowd ($40+) by leaning on the gateway's existing tool catalog as the moat.
 
 The moat is the gateway's tool runtime, not the chat UI. Charge for the runtime, give the UI away. Solo-Hosted unit economics depend on whether the gateway tool calls cost less than $9 minus payment fees minus roughly 20% margin. That math is unvalidated and is the load-bearing assumption under any paid tier.
 
@@ -61,12 +63,12 @@ Avoid:
 
 ## Legal Posture
 
-| Posture | Status | Why |
-|---|---|---|
-| Open-source as-is | YELLOW | MIT declared in `package.json` but no `LICENSE` file ships. Easy fix. Trademark on "Geepers" unverified. |
-| Sell as-is | RED | No ToS, no Privacy Policy, no AUP. Voice capture without consent disclosure. Default config routes to DeepSeek/Ollama Cloud (third-party data egress) with no user disclosure. Tool aggregation hits APIs (YouTube, news APIs) whose ToS forbid commercial repackaging without separate agreements. |
-| Sell with disclaimers + ToS/Privacy/AUP | YELLOW | Achievable. Several tools (YouTube, GitHub, some news APIs) require commercial agreements regardless of disclaimers. Voice routing through OpenAI/ElevenLabs requires their commercial tier and end-user notice. |
-| Enterprise/edu/gov | RED | DeepSeek default plus PRC data-flow concerns disqualify gov/defense procurement. FedRAMP, StateRAMP, FERPA require provenance audits the current voice + tool fan-out cannot satisfy. Edu possible if DeepSeek default is swapped and provider-of-record agreements are signed. |
+| Posture                                 | Status | Why                                                                                                                                                                                                                                                                                                 |
+| --------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open-source as-is                       | YELLOW | MIT declared in `package.json` but no `LICENSE` file ships. Easy fix. Trademark on "Geepers" unverified.                                                                                                                                                                                            |
+| Sell as-is                              | RED    | No ToS, no Privacy Policy, no AUP. Voice capture without consent disclosure. Default config routes to DeepSeek/Ollama Cloud (third-party data egress) with no user disclosure. Tool aggregation hits APIs (YouTube, news APIs) whose ToS forbid commercial repackaging without separate agreements. |
+| Sell with disclaimers + ToS/Privacy/AUP | YELLOW | Achievable. Several tools (YouTube, GitHub, some news APIs) require commercial agreements regardless of disclaimers. Voice routing through OpenAI/ElevenLabs requires their commercial tier and end-user notice.                                                                                    |
+| Enterprise/edu/gov                      | RED    | DeepSeek default plus PRC data-flow concerns disqualify gov/defense procurement. FedRAMP, StateRAMP, FERPA require provenance audits the current voice + tool fan-out cannot satisfy. Edu possible if DeepSeek default is swapped and provider-of-record agreements are signed.                     |
 
 Required mitigations before any commercial launch (sorted by blocking-ness):
 

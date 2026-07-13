@@ -1,5 +1,7 @@
 # Geepers Chat Demo — Enhancement Design
 
+> **Status (2026-07):** Historical, superseded. The model lock ("GLM-5 via Ollama Cloud") and pre-iOS architecture described here no longer apply. See `PROJECT_PLAN.md`, `README.md`, and `docs/superpowers/specs/2026-06-24-geepers-ios-wrap-design.md` for the current design.
+
 ## Context
 
 The geepers-chat-demo is live at `dr.eamer.dev/geepers` — a stripped-down fork of ux-geepers-chat locked to GLM-5 via Ollama Cloud. It currently does text chat with basic tool calling (time, calculate) and vision. This spec covers the next phase: wiring in real data tools, orchestration patterns, a distinctive personality, and UX polish to make it feel like a product demo, not a generic chatbot.

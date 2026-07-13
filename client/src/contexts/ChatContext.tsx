@@ -1623,12 +1623,23 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
+          // Keep whatever streamed before Stop was pressed — users stop
+          // generation because they've seen enough, not to discard the text.
+          const stoppedConv = conversationsRef.current.find(
+            c => c.id === convId
+          );
+          const streamedContent = stoppedConv?.messages
+            .find(m => m.id === activeMsgId)
+            ?.content?.trim();
           dispatch({
             type: "UPDATE_MESSAGE",
             payload: {
               conversationId: convId!,
               messageId: activeMsgId,
-              updates: { isStreaming: false, content: "[Stopped]" },
+              updates: {
+                isStreaming: false,
+                ...(streamedContent ? {} : { content: "[Stopped]" }),
+              },
             },
           });
         } else {

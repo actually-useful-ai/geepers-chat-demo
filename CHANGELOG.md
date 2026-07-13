@@ -11,8 +11,19 @@
 - Added clear response provenance labels and native availability status.
 - Disabled unsupported image attachment controls in the native app.
 
+### Security
+
+- `/api/tools/execute` validates and URL-encodes tool names before building the
+  gateway URL, closing a path-traversal route to arbitrary gateway endpoints.
+
 ### Fixed
 
+- Voice, brainstorm, and enrich requests use their own rate-limit buckets, so a
+  spoken turn no longer exhausts the chat limiter after a few exchanges.
+- The Geepers Cloud daily quota counts only requests the gateway accepted;
+  upstream failures no longer burn quota.
+- Pressing Stop keeps the text that already streamed instead of replacing the
+  answer with "[Stopped]".
 - Native chat no longer depends on Ollama connection health.
 - Apple Intelligence availability refreshes when the app returns to the foreground.
 - Native tools no longer depend on successful web model discovery.
