@@ -19,6 +19,13 @@ Tool results feed into a **magic panel** that organizes findings into topic clus
 
 Also supports a **brainstorm mode**: a hex-grid mind map where each tile expands into related concepts via LLM generation. Drag any tile onto another to fuse them into a single LLM-synthesized hex (long-press on mobile). Recursive tool chaining up to 5 rounds, Research mode (deep multi-agent analysis), and Search mode (parallel multi-source search).
 
+The shared interface uses a warm, paper-like shell with a compact chat-history
+rail, a persistent model/source chip, a spacious reading column, an elevated
+composer, and responsive reference/settings trays. The same interaction model
+works with keyboard and switch input, preserves visible focus, respects reduced
+motion and increased-contrast preferences, and keeps recurring controls in
+stable positions for motor planning.
+
 ## iOS inference and privacy
 
 The native app presents two choices:

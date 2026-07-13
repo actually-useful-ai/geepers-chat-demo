@@ -9,6 +9,7 @@ import { useChat } from "@/contexts/ChatContext";
 import { motion } from "framer-motion";
 import type { ViewMode } from "@/lib/types";
 import { generatePresets } from "@/lib/dynamic-presets";
+import { Capacitor } from "@capacitor/core";
 
 const greetings = [
   "hallo!",
@@ -33,6 +34,9 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
     () => greetings[Math.floor(Math.random() * greetings.length)]
   );
   const [hour] = useState(() => new Date().getHours());
+  const isNativeIos =
+    Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+  const canStart = isNativeIos || state.isConnected;
 
   const suggestions = useMemo(
     () =>
@@ -46,7 +50,7 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
   );
 
   const handleSuggestion = (prompt: string) => {
-    if (!state.isConnected) return;
+    if (!canStart) return;
     if (onModeSelect) {
       onModeSelect("chat", prompt);
     } else {
@@ -59,15 +63,15 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
   };
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 overflow-y-auto">
+    <div className="flex-1 flex flex-col items-center justify-center px-4 py-10 overflow-y-auto">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
-        className="text-center max-w-lg"
+        className="text-center max-w-xl"
       >
         {/* Logo */}
-        <div className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-lg">
+        <div className="w-20 h-20 mx-auto mb-6 rounded-[1.65rem] bg-gradient-to-br from-orange-400 to-rose-400 flex items-center justify-center shadow-lg shadow-primary/15 ring-8 ring-primary/5">
           <img
             src={`${import.meta.env.BASE_URL}images/ai-avatar.svg`}
             alt="Geepers"
@@ -76,14 +80,16 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
         </div>
 
         {/* Greeting */}
-        <h1 className="text-2xl font-bold text-foreground mb-2">{greeting}</h1>
-        <p className="text-muted-foreground text-sm mb-8">
+        <h1 className="text-3xl font-extrabold tracking-tight text-foreground mb-2">
+          {greeting}
+        </h1>
+        <p className="mx-auto max-w-md text-muted-foreground text-sm leading-relaxed mb-8">
           Research companion with tools. I look things up and cite sources — you
           decide what to believe.
         </p>
 
         {/* Chat suggestion cards + brainstorm */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-md mx-auto">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto">
           {suggestions.map((s, i) => (
             <motion.button
               key={i}
@@ -91,8 +97,8 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, delay: 0.1 + i * 0.08 }}
               onClick={() => handleSuggestion(s.prompt)}
-              disabled={!state.isConnected}
-              className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-card hover:bg-accent/50 hover:border-primary/20 transition-all text-left group disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={!canStart}
+              className="flex min-h-24 items-start gap-3 p-4 rounded-2xl border border-border/90 bg-card/85 hover:bg-accent/55 hover:border-primary/25 hover:-translate-y-0.5 transition-all text-left group shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <div
                 className={`w-8 h-8 rounded-lg ${s.bgColor} ${s.iconColor} flex items-center justify-center shrink-0`}
@@ -116,8 +122,8 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.45 }}
             onClick={handleBrainstorm}
-            disabled={!state.isConnected}
-            className="sm:col-span-2 flex items-center justify-center gap-2.5 p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 hover:border-amber-500/40 transition-all group disabled:opacity-50"
+            disabled={!canStart}
+            className="sm:col-span-2 flex min-h-14 items-center justify-center gap-2.5 p-3.5 rounded-2xl border border-primary/20 bg-primary/5 hover:bg-primary/10 hover:border-primary/35 transition-all group disabled:opacity-50"
           >
             <Hexagon className="w-5 h-5 text-amber-400 group-hover:text-amber-500" />
             <span className="text-sm font-semibold text-foreground group-hover:text-amber-500 transition-colors">
@@ -140,7 +146,7 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
                 "q"
               ) as HTMLInputElement;
               const val = input?.value.trim();
-              if (val && state.isConnected) {
+              if (val && canStart) {
                 handleSuggestion(val);
               }
             }}
@@ -150,13 +156,14 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
               name="q"
               type="text"
               placeholder="or just ask anything..."
-              disabled={!state.isConnected}
-              className="flex-1 rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50"
+              disabled={!canStart}
+              aria-label="Message Geepers"
+              className="flex-1 min-h-12 rounded-2xl border border-border bg-card px-4 py-3 text-sm placeholder:text-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all shadow-sm disabled:opacity-50"
             />
             <button
               type="submit"
-              disabled={!state.isConnected}
-              className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors shrink-0"
+              disabled={!canStart}
+              className="min-h-12 px-5 py-2.5 rounded-2xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-40 transition-colors shadow-sm shrink-0"
             >
               Go
             </button>
@@ -164,7 +171,7 @@ export default function EmptyState({ onModeSelect }: EmptyStateProps) {
         </motion.div>
 
         {/* Connection status */}
-        {!state.isConnected && (
+        {!canStart && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

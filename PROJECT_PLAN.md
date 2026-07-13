@@ -52,10 +52,19 @@ The browser build keeps the existing Ollama-compatible routing, model discovery,
   outages no longer burn user-facing quota.
 - Stop now preserves whatever text already streamed instead of replacing it
   with "[Stopped]".
+- Applied the Figma Make prototype as the shared visual/interaction target:
+  compact warm history rail, centered model/source chip, spacious transcript,
+  coral message accents, elevated composer, and refined empty/settings states.
+- Added a skip link, larger recurring touch targets, visible focus treatment,
+  reduced-motion and increased-contrast support, forced-colors safeguards, and
+  a mobile-first closed history drawer.
+- Fixed the native empty state so On Device chat can start without depending on
+  the web backend connection flag.
 
 ## Verification
 
 - `pnpm check`
+- `pnpm build`
 - `pnpm cap:build`
 - Generic iOS Simulator build through the shared `Geepers` scheme
 - Browser startup APIs and console checks on all hosted aliases
@@ -73,6 +82,11 @@ The browser build keeps the existing Ollama-compatible routing, model discovery,
   `/api/ollama/chat/stream`, which still ends interrupted streams silently.
 - Consider routing native tool lookups through `/api/tools/execute` so the
   `VITE_DREAMER_API_KEY` no longer ships inside the iOS bundle.
+- Replace the custom mobile reference bottom sheet with a focus-managed dialog
+  (focus entry/trap/restore, inert background) while preserving its snap-point
+  controls and adding explicit Expand, Collapse, and Close buttons.
+- Add a keyboard/switch-accessible “Merge with…” target picker for brainstorm
+  tiles so drag and long-press are optional rather than required.
 - Move the process-local daily quota to shared storage if the server gains multiple workers.
 - Decide whether image chat belongs in a later Geepers Cloud release.
 - Ollama Cloud chat is currently returning its account-level weekly quota error;
