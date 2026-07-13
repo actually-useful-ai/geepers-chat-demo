@@ -1,3 +1,9 @@
+/* ============================================================
+ * File Purpose: Define Geepers themes, typography, layout primitives, and motion.
+ * Primary Components: Design tokens, chat prose, app shell, accessibility states.
+ * Inputs/Outputs: Theme classes and OS preferences in; responsive visual styles out.
+ * ============================================================ */
+
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -46,24 +52,24 @@
 
 /* Warm Companion — Friendly light theme */
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
   /* Warm cream base */
-  --background: oklch(0.98 0.008 80);
-  --foreground: oklch(0.22 0.02 50);
+  --background: oklch(0.982 0.009 76);
+  --foreground: oklch(0.235 0.018 48);
   /* Cards: clean white */
-  --card: oklch(1 0 0);
+  --card: oklch(0.997 0.003 78);
   --card-foreground: oklch(0.22 0.02 50);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.22 0.02 50);
   /* Primary: warm coral-orange */
-  --primary: oklch(0.65 0.18 35);
+  --primary: oklch(0.58 0.176 35);
   --primary-foreground: oklch(0.99 0 0);
   /* Secondary: soft blue tint */
   --secondary: oklch(0.95 0.02 240);
   --secondary-foreground: oklch(0.35 0.05 240);
   /* Muted: warm gray */
-  --muted: oklch(0.95 0.005 80);
-  --muted-foreground: oklch(0.5 0.015 60);
+  --muted: oklch(0.955 0.008 76);
+  --muted-foreground: oklch(0.49 0.016 55);
   /* Accent: soft peach */
   --accent: oklch(0.94 0.03 60);
   --accent-foreground: oklch(0.3 0.03 50);
@@ -71,9 +77,9 @@
   --destructive: oklch(0.58 0.22 25);
   --destructive-foreground: oklch(0.99 0 0);
   /* Borders */
-  --border: oklch(0.92 0.008 80);
-  --input: oklch(0.92 0.008 80);
-  --ring: oklch(0.65 0.18 35);
+  --border: oklch(0.91 0.012 74);
+  --input: oklch(0.91 0.012 74);
+  --ring: oklch(0.58 0.176 35);
   /* Charts */
   --chart-1: oklch(0.65 0.18 35);
   --chart-2: oklch(0.6 0.15 240);
@@ -81,14 +87,14 @@
   --chart-4: oklch(0.75 0.1 60);
   --chart-5: oklch(0.55 0.2 300);
   /* Sidebar */
-  --sidebar: oklch(0.99 0.004 80);
+  --sidebar: oklch(0.992 0.006 78);
   --sidebar-foreground: oklch(0.22 0.02 50);
-  --sidebar-primary: oklch(0.65 0.18 35);
+  --sidebar-primary: oklch(0.58 0.176 35);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.96 0.015 60);
+  --sidebar-accent: oklch(0.955 0.027 56);
   --sidebar-accent-foreground: oklch(0.3 0.03 50);
   --sidebar-border: oklch(0.93 0.008 80);
-  --sidebar-ring: oklch(0.65 0.18 35);
+  --sidebar-ring: oklch(0.58 0.176 35);
 }
 
 .dark {
@@ -134,6 +140,7 @@
     @apply bg-background text-foreground font-sans;
     font-size: 16px;
     line-height: 1.6;
+    text-rendering: optimizeLegibility;
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),
@@ -146,6 +153,51 @@
   input[type="radio"]:not(:disabled) {
     @apply cursor-pointer;
   }
+}
+
+::selection {
+  background: color-mix(in oklab, var(--primary) 24%, transparent);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--ring) 72%, white);
+  outline-offset: 2px;
+}
+
+.geepers-shell {
+  background:
+    radial-gradient(
+      circle at 52% -20%,
+      color-mix(in oklab, var(--primary) 7%, transparent),
+      transparent 36rem
+    ),
+    var(--background);
+}
+
+.geepers-topbar {
+  background: color-mix(in oklab, var(--background) 92%, transparent);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--border) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.15);
+}
+
+.geepers-panel {
+  background: color-mix(in oklab, var(--card) 94%, var(--background));
+}
+
+.geepers-composer {
+  box-shadow:
+    0 14px 34px -22px color-mix(in oklab, var(--foreground) 48%, transparent),
+    0 3px 10px -6px color-mix(in oklab, var(--foreground) 20%, transparent);
+}
+
+.geepers-message-column {
+  width: min(100%, 52rem);
+  margin-inline: auto;
+}
+
+.geepers-source-pill {
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 8%, transparent);
 }
 
 @layer components {
@@ -392,6 +444,16 @@
   color: oklch(0.8 0.12 240);
 }
 
+.dark .geepers-shell {
+  background:
+    radial-gradient(
+      circle at 52% -20%,
+      color-mix(in oklab, var(--primary) 9%, transparent),
+      transparent 36rem
+    ),
+    var(--background);
+}
+
 /* PWA safe areas — top on the shell, bottom on the input */
 html {
   padding-top: env(safe-area-inset-top);
@@ -423,4 +485,40 @@ a {
 .chat-message-content {
   -webkit-user-select: text;
   user-select: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: oklch(0.63 0.025 55);
+    --muted-foreground: oklch(0.35 0.018 55);
+  }
+
+  .dark {
+    --border: oklch(0.68 0.02 75);
+    --muted-foreground: oklch(0.82 0.012 75);
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  .geepers-topbar,
+  .geepers-composer,
+  .geepers-source-pill {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
 }

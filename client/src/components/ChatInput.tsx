@@ -134,13 +134,6 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
     }
   }, [input]);
 
-  // Focus textarea on mount
-  useEffect(() => {
-    if (canSend && textareaRef.current) {
-      textareaRef.current.focus();
-    }
-  }, [canSend, state.activeConversationId]);
-
   const handleSend = useCallback(() => {
     const trimmed = input.trim();
     if (!trimmed && images.length === 0) return;
@@ -205,24 +198,26 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
 
   return (
     <div
-      className={`border-t border-border bg-background/80 backdrop-blur-sm px-3 py-2 transition-colors ${
+      className={`bg-gradient-to-t from-background via-background/95 to-transparent px-3 pb-3 pt-4 transition-colors ${
         dragOver ? "bg-primary/5 border-primary/30" : ""
       }`}
-      style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
     >
-      <div className="max-w-3xl mx-auto">
+      <div className="geepers-message-column">
         {/* Mode toggle — shows when conversation has hex state or is in grid mode */}
         {activeConversation && (hasHexState || viewMode === "grid") && (
           <div className="flex items-center justify-center gap-1 mb-2">
-            <div className="flex bg-muted/60 rounded-full p-0.5 gap-0.5">
+            <div className="flex bg-muted/80 rounded-full border border-border/60 p-0.5 gap-0.5 shadow-sm">
               <button
+                type="button"
                 onClick={() =>
                   dispatch({ type: "SET_VIEW_MODE", payload: "chat" })
                 }
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                aria-pressed={viewMode === "chat"}
+                className={`flex min-h-10 items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                   viewMode === "chat"
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
@@ -232,10 +227,12 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
                 Chat
               </button>
               <button
+                type="button"
                 onClick={() =>
                   dispatch({ type: "SET_VIEW_MODE", payload: "grid" })
                 }
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all ${
+                aria-pressed={viewMode === "grid"}
+                className={`flex min-h-10 items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                   viewMode === "grid"
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"
@@ -263,8 +260,9 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               <Loader2 className="w-3 h-3 animate-spin" />
               <span>Generating response...</span>
               <button
+                type="button"
                 onClick={stopGeneration}
-                className="text-destructive hover:underline ml-auto"
+                className="ml-auto min-h-11 rounded-lg px-2 font-semibold text-destructive hover:bg-destructive/10"
               >
                 Stop
               </button>
@@ -293,8 +291,10 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
                     className="w-16 h-16 rounded-lg object-cover border border-border"
                   />
                   <button
+                    type="button"
                     onClick={() => removeImage(i)}
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity"
+                    aria-label={`Remove image ${i + 1}`}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -314,21 +314,26 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
         )}
 
         {/* Input area */}
-        <div className="flex items-end gap-2">
+        <div className="geepers-composer flex items-end gap-1.5 rounded-2xl border border-border/90 bg-card/95 p-2 backdrop-blur-xl">
           {/* Help button */}
           <div className="relative">
             <Button
               variant="ghost"
               size="sm"
-              className="h-10 w-10 shrink-0 rounded-full text-muted-foreground/40 hover:text-muted-foreground hover:bg-muted"
+              className="h-11 w-11 shrink-0 rounded-full text-muted-foreground/50 hover:text-muted-foreground hover:bg-muted"
               onClick={() => setShowHelp(!showHelp)}
               title="Keyboard shortcuts"
               aria-label="Help"
+              aria-expanded={showHelp}
+              aria-controls="composer-help"
             >
               <HelpCircle className="w-4 h-4" />
             </Button>
             {showHelp && (
-              <div className="absolute bottom-12 left-0 bg-popover border border-border rounded-lg px-3 py-2 text-xs text-popover-foreground shadow-lg whitespace-nowrap z-30">
+              <div
+                id="composer-help"
+                className="absolute bottom-12 left-0 bg-popover border border-border rounded-lg px-3 py-2 text-xs text-popover-foreground shadow-lg whitespace-nowrap z-30"
+              >
                 <p>Enter to send</p>
                 <p>Shift+Enter for new line</p>
                 {!isNativeIos && <p>Drag & drop images</p>}
@@ -343,7 +348,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-10 w-10 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
+                className="h-11 w-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted"
                 onClick={() => fileInputRef.current?.click()}
                 title="Attach an image"
                 aria-label="Attach an image"
@@ -377,7 +382,10 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               }
               disabled={!canSend && !isGenerating}
               rows={1}
-              className="w-full resize-none overflow-hidden rounded-xl border border-border bg-card px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label={
+                viewMode === "grid" ? "Brainstorm topic" : "Message Geepers"
+              }
+              className="w-full resize-none overflow-hidden rounded-xl border-0 bg-transparent px-3 py-2.5 text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-0 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               style={{ maxHeight: "200px" }}
             />
           </div>
@@ -388,7 +396,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               onClick={handleMicToggle}
               size="sm"
               variant={stt.listening ? "destructive" : "outline"}
-              className="h-10 w-10 shrink-0 rounded-full p-0"
+              className="h-11 w-11 shrink-0 rounded-full p-0"
               title={
                 stt.listening
                   ? "Stop listening"
@@ -412,7 +420,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               onClick={stopGeneration}
               size="sm"
               variant="destructive"
-              className="h-10 w-10 shrink-0 rounded-full p-0"
+              className="h-11 w-11 shrink-0 rounded-full p-0"
               title="Stop generating"
               aria-label="Stop generating"
             >
@@ -423,7 +431,7 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
               onClick={handleSend}
               size="sm"
               disabled={(!input.trim() && images.length === 0) || !canSend}
-              className="h-10 w-10 shrink-0 rounded-full p-0 bg-primary hover:bg-primary/90 disabled:opacity-40"
+              className="h-11 w-11 shrink-0 rounded-full p-0 bg-primary hover:bg-primary/90 disabled:opacity-40 shadow-sm"
               title="Send message (Enter)"
               aria-label="Send message"
             >
