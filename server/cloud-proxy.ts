@@ -84,6 +84,7 @@ export function registerCloudProxy(app: Express, config: GeepersConfig): void {
     }
     if (!consumeDailyCloudRequest()) {
       res.status(429).json({
+        code: "daily_quota_exhausted",
         error: "Today's Geepers Cloud quota is used up. Try again tomorrow.",
       });
       return;
@@ -177,6 +178,22 @@ export function registerCloudProxy(app: Express, config: GeepersConfig): void {
     } catch (error) {
       if (abortState.reason === "client") return;
       if (res.headersSent) {
+        const payload =
+          abortState.reason === "timeout"
+            ? {
+                code: "stream_timeout",
+                error: "Geepers Cloud timed out before completing the response.",
+              }
+            : abortState.reason === "size"
+              ? {
+                  code: "stream_size_limit",
+                  error: "Geepers Cloud exceeded the response size limit.",
+                }
+              : {
+                  code: "stream_interrupted",
+                  error: "Geepers Cloud ended before completing the response.",
+                };
+        res.write(`event: error\ndata: ${JSON.stringify(payload)}\n\n`);
         res.end();
         return;
       }

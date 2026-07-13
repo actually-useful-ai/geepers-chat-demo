@@ -16,3 +16,23 @@
 - Native chat no longer depends on Ollama connection health.
 - Apple Intelligence availability refreshes when the app returns to the foreground.
 - Native tools no longer depend on successful web model discovery.
+- Native network failures reported by WebKit as `Load failed` now use the
+  specific Geepers Cloud connection message.
+- Restored the missing port-3461 web/API service and Caddy handlers.
+- Replaced the incomplete `/io/chat/` static capture with the current hosted
+  Geepers application.
+- Repointed `geepers.ai` away from the unrelated fleet-admin service.
+- Replaced the revoked gateway credential with a dedicated Geepers service key.
+- Interrupted cloud streams now fail explicitly instead of presenting partial
+  text as a completed answer.
+- Daily quota exhaustion keeps its “try again tomorrow” guidance instead of
+  being mislabeled as temporary congestion.
+- The Express service defaults to a loopback-only listener.
+
+### Verified
+
+- Both branded web surfaces load with zero console errors and all startup APIs
+  return HTTP 200.
+- Capacitor CORS preflight succeeds through both public origins.
+- A real Geepers Cloud request returned successfully.
+- The iOS app built, installed, and launched on an iOS 26.5 simulator.
