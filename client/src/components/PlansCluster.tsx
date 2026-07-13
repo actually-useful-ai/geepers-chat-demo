@@ -62,13 +62,13 @@ export default function PlansCluster({
                 aria-label={
                   plan.completed ? "Mark incomplete" : "Mark complete"
                 }
-                className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                   plan.completed
                     ? "bg-primary/20 border-primary/40 text-primary"
                     : "border-border hover:border-primary/40"
                 }`}
               >
-                {plan.completed && <Check className="w-2.5 h-2.5" />}
+                {plan.completed && <Check className="w-4 h-4" />}
               </button>
 
               {/* Text */}
@@ -97,7 +97,7 @@ export default function PlansCluster({
                 <button
                   onClick={() => setEditingId(plan.id)}
                   aria-label={`Edit plan: ${plan.text}`}
-                  className={`flex-1 min-w-0 text-left text-[11px] ${
+                  className={`flex-1 min-w-0 min-h-10 text-left text-[11px] ${
                     plan.completed
                       ? "text-muted-foreground line-through"
                       : "text-foreground"
@@ -108,24 +108,30 @@ export default function PlansCluster({
               )}
 
               {/* Actions */}
-              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <div className="flex items-center gap-1 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity shrink-0">
                 <button
                   onClick={() => onTogglePin(plan.id)}
-                  className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
                     plan.pinned
                       ? "text-primary bg-primary/10"
                       : "text-muted-foreground hover:text-primary"
                   }`}
                   title={plan.pinned ? "Unpin from context" : "Pin to context"}
+                  aria-label={
+                    plan.pinned
+                      ? "Unpin plan from context"
+                      : "Pin plan to context"
+                  }
                 >
-                  <Pin className="w-3 h-3" />
+                  <Pin className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => onDelete(plan.id)}
-                  className="w-5 h-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors"
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors"
                   title="Delete plan"
+                  aria-label="Delete plan"
                 >
-                  <Trash2 className="w-3 h-3" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -142,15 +148,16 @@ export default function PlansCluster({
             if (e.key === "Enter") handleAdd();
           }}
           placeholder="Add a plan..."
+          aria-label="New plan"
           className="flex-1 min-w-0 text-[11px] text-foreground bg-transparent border-b border-border/50 outline-none py-1 placeholder:text-muted-foreground/50 focus:border-primary/50 transition-colors"
         />
         <button
           onClick={handleAdd}
           aria-label="Add plan"
           disabled={!newText.trim()}
-          className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center disabled:opacity-30 hover:bg-primary/20 transition-colors"
+          className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center disabled:opacity-30 hover:bg-primary/20 transition-colors"
         >
-          <Plus className="w-3 h-3" />
+          <Plus className="w-4 h-4" />
         </button>
       </div>
     </div>

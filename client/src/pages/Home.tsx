@@ -643,31 +643,26 @@ export default function Home() {
           </span>
         </button>
 
-        {/* Right: Magic panel toggle — desktop only. Mobile uses the bottom-anchored FAB so the control sits where the tray opens. */}
-        {!isMobile && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`h-11 w-11 p-0 rounded-full relative justify-self-end ${state.referencePanelOpen ? "bg-accent" : ""}`}
-            onClick={() => {
-              dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
-              if (panelHint) {
-                setPanelHint(false);
-                localStorage.setItem("geepers-panels-seen", "1");
-              }
-            }}
-            title="Magic Panel"
-            aria-label="Magic Panel"
-            aria-expanded={state.referencePanelOpen}
-            aria-controls="reference-panel"
-          >
-            <PanelRight className="w-5 h-5" />
-          </Button>
-        )}
-        {/* Mobile: keep header symmetric with a placeholder so the logo stays centered */}
-        {isMobile && (
-          <span className="w-11 h-11 justify-self-end" aria-hidden="true" />
-        )}
+        {/* References remain reachable even before a tool result exists. On
+            mobile this opens the focus-managed bottom sheet. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`h-11 w-11 p-0 rounded-full relative justify-self-end ${state.referencePanelOpen ? "bg-accent" : ""}`}
+          onClick={() => {
+            dispatch({ type: "TOGGLE_REFERENCE_PANEL" });
+            if (panelHint) {
+              setPanelHint(false);
+              localStorage.setItem("geepers-panels-seen", "1");
+            }
+          }}
+          title="References and plans"
+          aria-label="References and plans"
+          aria-expanded={state.referencePanelOpen}
+          aria-controls="reference-panel"
+        >
+          <PanelRight className="w-5 h-5" />
+        </Button>
       </header>
 
       {/* Content row — sidebar, chat, panels all below header */}
@@ -677,13 +672,13 @@ export default function Home() {
           {state.sidebarOpen && !isMobile && (
             <motion.div
               initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 256, opacity: 1 }}
+              animate={{ width: 288, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
               transition={{ duration: 0.2 }}
               id="chat-history-panel"
               className="hidden lg:flex shrink-0 border-r border-border/80 overflow-hidden"
             >
-              <div className="w-64 h-full">
+              <div className="w-72 h-full">
                 <Sidebar
                   onClose={() =>
                     dispatch({ type: "SET_SIDEBAR", payload: false })
@@ -859,8 +854,8 @@ export default function Home() {
                   dispatch({ type: "SET_REFERENCE_PANEL", payload: open })
                 }
               >
-                <div id="reference-panel">
-                  <ReferencePanel items={referenceItems} {...panelProps} />
+                <div id="reference-panel" className="h-full">
+                  <ReferencePanel items={allReferenceItems} {...panelProps} />
                 </div>
               </BottomSheet>
             )}
@@ -901,7 +896,7 @@ export default function Home() {
         </main>
       </div>
 
-      {/* Mobile magic-panel pill — persistent dock at the bottom while items exist. Doubles as the only mobile entry point: tap to open the tray. */}
+      {/* Mobile reference pill — contextual shortcut to the latest result. */}
       <AnimatePresence>
         {peekItem &&
           isMobile &&

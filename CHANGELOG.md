@@ -18,6 +18,10 @@
 - Restored browser zoom, aligned tablet drawer behavior with the desktop
   breakpoint, and added explicit names/states to model, generation, feature,
   voice, theme, panel, image, and disclosure controls.
+- Made Chat/Grid switching persistent, matched the target's 288px history rail,
+  and renamed the user-facing utility surface to References.
+- Added keyboard/switch tile merging and explicit expand, collapse, and close
+  controls to the mobile References sheet.
 
 ### Security
 
@@ -39,6 +43,8 @@
   first launch.
 - Settings and References are mutually exclusive, preventing two utility rails
   from opening together and crushing the transcript.
+- References remains reachable on mobile before any tool result exists, and its
+  sheet now traps/restores focus without blocking touch scrolling at high zoom.
 - Apple Intelligence availability refreshes when the app returns to the foreground.
 - Native tools no longer depend on successful web model discovery.
 - Native network failures reported by WebKit as `Load failed` now use the

@@ -3,7 +3,7 @@
 // Renders hex outlines via SVG, tile content via positioned DOM nodes
 // ============================================================
 
-import { useMemo, useCallback, useRef, useEffect } from "react";
+import { useMemo, useCallback, useRef, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ZoomIn, ZoomOut, Locate, Loader2, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,6 +64,10 @@ export default function BrainstormCanvas({
   panToRef,
 }: BrainstormCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const mergeSelectRef = useRef<HTMLSelectElement>(null);
+  const mergeReturnFocusRef = useRef<HTMLElement | null>(null);
+  const [mergeSourceKey, setMergeSourceKey] = useState<string | null>(null);
+  const [mergeTargetKey, setMergeTargetKey] = useState("");
   // Shared with useTouchDrag so canvas pan suppresses itself while a tile drag is active.
   const touchDragActiveRef = useRef(false);
   const {
@@ -149,6 +153,36 @@ export default function BrainstormCanvas({
     [nodes]
   );
 
+  useEffect(() => {
+    if (!mergeSourceKey) return;
+    if (!nodes[mergeSourceKey]) {
+      setMergeSourceKey(null);
+      setMergeTargetKey("");
+      return;
+    }
+    requestAnimationFrame(() => mergeSelectRef.current?.focus());
+  }, [mergeSourceKey, nodes]);
+
+  const closeMergePicker = useCallback((destinationKey?: string) => {
+    setMergeSourceKey(null);
+    setMergeTargetKey("");
+    requestAnimationFrame(() => {
+      const destination = destinationKey
+        ? Array.from(
+            containerRef.current?.querySelectorAll<HTMLButtonElement>(
+              "[data-brainstorm-key]"
+            ) || []
+          ).find(button => button.dataset.brainstormKey === destinationKey)
+        : null;
+      (
+        destination ||
+        mergeReturnFocusRef.current ||
+        containerRef.current
+      )?.focus();
+      mergeReturnFocusRef.current = null;
+    });
+  }, []);
+
   // Connection lines (parent → child) with depth-aware styling
   const connections = useMemo(() => {
     const lines: Array<{
@@ -214,7 +248,64 @@ export default function BrainstormCanvas({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={handlePointerUp}
+      tabIndex={-1}
     >
+      {/* Keyboard and switch-accessible alternative to drag-to-merge. */}
+      {mergeSourceKey && onMerge && nodes[mergeSourceKey] && (
+        <div
+          role="region"
+          aria-label="Merge brainstorm tiles"
+          className="absolute left-1/2 top-3 z-40 w-[min(28rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-3 shadow-xl backdrop-blur-md"
+          onPointerDown={event => event.stopPropagation()}
+        >
+          <p className="mb-2 text-xs font-semibold text-foreground">
+            Merge “{nodes[mergeSourceKey].text}” with:
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label className="sr-only" htmlFor="merge-target">
+              Destination tile
+            </label>
+            <select
+              ref={mergeSelectRef}
+              id="merge-target"
+              value={mergeTargetKey}
+              onChange={event => setMergeTargetKey(event.target.value)}
+              className="min-h-11 flex-1 rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+            >
+              <option value="">Choose a tile</option>
+              {nodeEntries
+                .filter(entry => entry.key !== mergeSourceKey)
+                .map(entry => (
+                  <option key={entry.key} value={entry.key}>
+                    {entry.node.text}
+                  </option>
+                ))}
+            </select>
+            <Button
+              type="button"
+              className="min-h-11"
+              disabled={!mergeTargetKey}
+              onClick={() => {
+                if (!mergeTargetKey) return;
+                const destinationKey = mergeTargetKey;
+                onMerge(mergeSourceKey, destinationKey);
+                closeMergePicker(destinationKey);
+              }}
+            >
+              Merge
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => closeMergePicker()}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Subtle grid dots background */}
       <div
         className="absolute inset-0 opacity-[0.04]"
@@ -295,6 +386,7 @@ export default function BrainstormCanvas({
             >
               <HexTile
                 node={node}
+                nodeKey={key}
                 x={x}
                 y={y}
                 isSelected={key === selectedKey}
@@ -307,6 +399,15 @@ export default function BrainstormCanvas({
                 onTogglePin={onTogglePin}
                 onToggleStar={onToggleStar}
                 onRegenerate={onRegenerate}
+                onMergeRequest={
+                  onMerge
+                    ? (_node, trigger) => {
+                        mergeReturnFocusRef.current = trigger;
+                        setMergeSourceKey(key);
+                        setMergeTargetKey("");
+                      }
+                    : undefined
+                }
                 onDragStart={onDragStart ? () => onDragStart(key) : undefined}
                 onDragEnd={onDragEnd}
                 onDragOver={
@@ -360,7 +461,7 @@ export default function BrainstormCanvas({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 w-8 p-0 rounded-lg bg-card/90 backdrop-blur-sm shadow-sm"
+          className="h-11 w-11 p-0 rounded-xl bg-card/90 backdrop-blur-sm shadow-sm"
           onClick={() =>
             setView(v => ({
               ...v,
@@ -374,7 +475,7 @@ export default function BrainstormCanvas({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 w-8 p-0 rounded-lg bg-card/90 backdrop-blur-sm shadow-sm"
+          className="h-11 w-11 p-0 rounded-xl bg-card/90 backdrop-blur-sm shadow-sm"
           onClick={() =>
             setView(v => ({
               ...v,
@@ -388,7 +489,7 @@ export default function BrainstormCanvas({
         <Button
           variant="outline"
           size="sm"
-          className="h-8 w-8 p-0 rounded-lg bg-card/90 backdrop-blur-sm shadow-sm"
+          className="h-11 w-11 p-0 rounded-xl bg-card/90 backdrop-blur-sm shadow-sm"
           onClick={resetView}
           aria-label="Reset view"
         >
@@ -398,7 +499,7 @@ export default function BrainstormCanvas({
           <Button
             variant="outline"
             size="sm"
-            className="h-8 w-auto px-2 rounded-lg bg-card/90 backdrop-blur-sm shadow-sm gap-1 mt-1"
+            className="h-11 w-auto px-3 rounded-xl bg-card/90 backdrop-blur-sm shadow-sm gap-1 mt-1"
             onClick={onSendToChat}
             title="Send brainstorm to chat"
             aria-label="Send brainstorm to chat"

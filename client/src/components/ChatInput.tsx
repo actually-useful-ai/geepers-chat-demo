@@ -43,7 +43,6 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
 
   const { isGenerating, settings, capabilities } = state;
   const viewMode: ViewMode = activeConversation?.viewMode || "chat";
-  const hasHexState = !!activeConversation?.hexState;
   const isNativeIos =
     Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
   const canSend = isNativeIos || state.isConnected;
@@ -207,8 +206,9 @@ export default function ChatInput({ onSend }: ChatInputProps = {}) {
       onDragLeave={handleDragLeave}
     >
       <div className="geepers-message-column">
-        {/* Mode toggle — shows when conversation has hex state or is in grid mode */}
-        {activeConversation && (hasHexState || viewMode === "grid") && (
+        {/* Mode toggle — always available once a conversation exists so grid
+            brainstorming is discoverable without a prior hex interaction. */}
+        {activeConversation && (
           <div className="flex items-center justify-center gap-1 mb-2">
             <div className="flex bg-muted/80 rounded-full border border-border/60 p-0.5 gap-0.5 shadow-sm">
               <button

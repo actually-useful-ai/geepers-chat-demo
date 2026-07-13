@@ -270,8 +270,6 @@ export function useReferenceItems({
     ) {
       hasAutoOpened.current = true;
       dispatch({ type: "SET_REFERENCE_PANEL", payload: true });
-    } else if (referenceItems.length === 0 && referencePanelOpen) {
-      dispatch({ type: "SET_REFERENCE_PANEL", payload: false });
     }
   }, [referenceItems, isMobile, referencePanelOpen, dispatch]);
 
@@ -279,8 +277,8 @@ export function useReferenceItems({
   // Persistent dock: while mobile + panel-closed + items exist, show the latest
   // non-thinking item as a tap-to-open pill. Updates as new items arrive; clears
   // when the panel opens or the list empties. Replaces the old "notification then
-  // fade" model — the peek is now both the notification AND the doorway, so
-  // there's only one bottom-anchored magic-panel control on mobile.
+  // fade" model. The persistent header control remains the reliable doorway
+  // when a conversation has plans, thinking, or no reference items yet.
   const [peekItem, setPeekItem] = useState<ReferenceItem | null>(null);
 
   useEffect(() => {

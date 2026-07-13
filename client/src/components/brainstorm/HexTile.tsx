@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   Hexagon,
   RefreshCw,
+  Merge,
 } from "lucide-react";
 import type { BrainstormNode, NodeType } from "@/lib/types";
 import { NODE_TYPE_COLORS, HEX_WIDTH, HEX_HEIGHT } from "@/lib/hexConstants";
@@ -35,6 +36,7 @@ const HEX_CLIP =
 
 interface HexTileProps {
   node: BrainstormNode;
+  nodeKey: string;
   x: number;
   y: number;
   isSelected: boolean;
@@ -47,6 +49,7 @@ interface HexTileProps {
   onTogglePin: (node: BrainstormNode) => void;
   onToggleStar: (node: BrainstormNode) => void;
   onRegenerate?: (node: BrainstormNode) => void;
+  onMergeRequest?: (node: BrainstormNode, trigger: HTMLButtonElement) => void;
   onDragStart?: () => void;
   onDragEnd?: () => void;
   onDragOver?: () => void;
@@ -57,6 +60,7 @@ interface HexTileProps {
 
 export default memo(function HexTile({
   node,
+  nodeKey,
   x,
   y,
   isSelected,
@@ -69,6 +73,7 @@ export default memo(function HexTile({
   onTogglePin,
   onToggleStar,
   onRegenerate,
+  onMergeRequest,
   onDragStart,
   onDragEnd,
   onDragOver,
@@ -155,6 +160,7 @@ export default memo(function HexTile({
 
       {/* Main hex shape */}
       <button
+        data-brainstorm-key={nodeKey}
         onClick={() => onTap(node)}
         className={`
           relative flex flex-col items-center justify-center
@@ -220,7 +226,9 @@ export default memo(function HexTile({
       {/* Action buttons — visible on hover (desktop) or when selected (mobile) */}
       <div
         className={`absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 transition-all duration-200 z-20 ${
-          isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+          isSelected
+            ? "opacity-100"
+            : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
         }`}
       >
         <button
@@ -228,7 +236,7 @@ export default memo(function HexTile({
             e.stopPropagation();
             onToggleStar(node);
           }}
-          className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
+          className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
             node.isKeyTheme
               ? "bg-amber-500 text-white shadow-amber-500/30 scale-100"
               : "bg-card/95 border border-border text-muted-foreground hover:bg-amber-500 hover:text-white hover:border-amber-500 hover:shadow-amber-500/30"
@@ -245,7 +253,7 @@ export default memo(function HexTile({
               onRegenerate(node);
             }}
             disabled={isRegenerating}
-            className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
+            className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
               isRegenerating
                 ? "bg-indigo-500 text-white shadow-indigo-500/30"
                 : "bg-card/95 border border-border text-muted-foreground hover:bg-indigo-500 hover:text-white hover:border-indigo-500 hover:shadow-indigo-500/30"
@@ -258,17 +266,30 @@ export default memo(function HexTile({
             />
           </button>
         )}
+        {onMergeRequest && (
+          <button
+            onClick={e => {
+              e.stopPropagation();
+              onMergeRequest(node, e.currentTarget);
+            }}
+            className="w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 bg-card/95 border border-border text-muted-foreground hover:bg-lime-500 hover:text-white hover:border-lime-500"
+            title="Merge with another tile"
+            aria-label={`Merge ${node.text} with another tile`}
+          >
+            <Merge className="w-4 h-4" />
+          </button>
+        )}
         <button
           onClick={e => {
             e.stopPropagation();
             onTogglePin(node);
           }}
-          className={`w-7 h-7 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
+          className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg transition-all duration-150 ${
             node.pinned
               ? "bg-primary text-white shadow-primary/30 scale-100"
               : "bg-card/95 border border-border text-muted-foreground hover:bg-primary hover:text-white hover:border-primary hover:shadow-primary/30"
           }`}
-          title={node.pinned ? "Unpin" : "Pin to Magic Panel"}
+          title={node.pinned ? "Unpin" : "Pin to References"}
           aria-label={node.pinned ? "Unpin" : "Pin"}
         >
           <Pin className="w-3.5 h-3.5" />
@@ -279,7 +300,9 @@ export default memo(function HexTile({
       {node.description && (
         <div
           className={`absolute top-[calc(100%+8px)] left-1/2 -translate-x-1/2 transition-opacity duration-200 pointer-events-none z-30 ${
-            isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+            isSelected
+              ? "opacity-100"
+              : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
           }`}
         >
           <div className="bg-popover/95 backdrop-blur-md border border-border rounded-lg px-3 py-2.5 text-[11px] text-popover-foreground min-w-40 max-w-xs sm:max-w-sm shadow-xl leading-relaxed whitespace-normal">
