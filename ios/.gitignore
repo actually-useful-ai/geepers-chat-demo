@@ -5,6 +5,9 @@ App/App/public
 DerivedData
 xcuserdata
 
+# Restored native dependency artifacts
+App/Vendor/capacitor-swift-pm/Artifacts/
+
 # Cordova plugins for Capacitor
 capacitor-cordova-ios-plugins
 

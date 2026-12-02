@@ -1,12 +1,11 @@
-# Geepers — App Store Listing (DRAFT)
+# Geepers: App Store Listing (DRAFT)
 
-Status: draft for refinement. Character counts verified and noted in brackets.
+Status: draft for refinement. Recheck character counts before submission.
 App: Geepers, a research companion chat app. Hosted demo, no account required.
-Developer: Luke Steuber (lukesteuber.com). Live at geepers.ai.
 
 ---
 
-## Final picks (submission-ready — change any before upload)
+## Proposed fields
 
 | Field | Pick |
 | --- | --- |
@@ -19,7 +18,7 @@ Developer: Luke Steuber (lukesteuber.com). Live at geepers.ai.
 | Age rating | 17+ (Unrestricted Web Access) |
 | Bundle id | `ai.geepers.app` |
 
-Full options, rationale, the 2451-char description, what's-new, and the 6-frame
+Full options, rationale, the description, what's-new, and the 6-frame
 screenshot plan are below.
 
 ---
@@ -28,12 +27,12 @@ screenshot plan are below.
 
 Pick one. Counts in brackets.
 
-- **Geepers** [7] — cleanest, strongest brand play if discoverability is handled by subtitle + keywords.
-- **Geepers: Research Chat** [22] — adds the category term for search; recommended default.
-- **Geepers: Ask & Cite** [19] — leads with the core verb and the differentiator.
-- **Geepers: Research Companion** [27] — most descriptive, least punchy.
+- **Geepers** [7]: short name if discoverability is handled by subtitle + keywords.
+- **Geepers: Research Chat** [22]: adds the category term for search; recommended default.
+- **Geepers: Ask & Cite** [19]: leads with the core verb and the differentiator.
+- **Geepers: Research Companion** [27]: descriptive name.
 
-Recommendation: **Geepers: Research Chat** — keeps the brand first and earns the
+I recommend **Geepers: Research Chat**. It keeps the brand first and earns the
 "research" search term without crowding the name.
 
 ---
@@ -46,7 +45,7 @@ Three options. Counts in brackets.
 2. **Research chat with sources** [26]
 3. **Ask. It looks it up. Cited.** [27]
 
-Recommendation: option 1 — names the two things that set it apart (citations,
+I recommend option 1. It names the two things that set it apart (citations,
 live tools) in plain words people actually search.
 
 Note: if you choose a subtitle that contains "research" or "sources," those
@@ -63,7 +62,7 @@ citation,scholar,arxiv,wikipedia,science,papers,reference,study,facts,news,data,
 
 [97 characters]
 
-Rationale: these are the natural search terms a researcher or student types —
+Rationale: these are the natural search terms a researcher or student types:
 the named source tools (scholar, arxiv, wikipedia), the document types (papers,
 study, citation, reference), and the live-data angles (facts, news, data,
 wayback). Deliberately omits "research," "chat," "sources," and "cited" because
@@ -93,8 +92,6 @@ Alternate:
 
 ## 5. Full description (≤4000 characters)
 
-[2451 characters]
-
 ---
 
 You have a question and the honest answer is "I don't know yet." The usual next step is ten browser tabs, a search engine, a couple of half-remembered databases, and the nagging worry that you're reading something out of date or made up. Geepers collapses that into one conversation.
@@ -121,9 +118,9 @@ WHAT YOU CAN DO WITH IT
 - Map a topic you don't yet have words for, then ask about it
 
 HOW IT WORKS
-Geepers runs on a hosted backend using the deepseek-v4-flash language model. Tool calls and source retrieval happen server-side; the app is a native shell over the web experience, so you get the full thing on your phone. This is a hosted demo: no subscription, no account required. Open it and ask.
+Geepers uses Apple Foundation Models on eligible devices by default. Geepers Cloud is an explicit option, and automatic cloud fallback requires opt-in. Live tool queries can leave the device even when the response is generated on device. The web demo uses a hosted backend. No account is required.
 
-Built by Luke Steuber. More at lukesteuber.com. The full version lives at geepers.ai.
+The web demo is available at geepers.ai.
 
 Answers reflect live sources and a language model, so treat them as a strong starting point and follow the citations for anything that matters.
 
@@ -155,46 +152,46 @@ No account required. Feedback is welcome at lukesteuber.com.
 Sequence: hook → core value → proof → breadth → power feature → close.
 Captions sit in the overlay band, so each is kept short (≤ ~40 chars).
 
-1. **Hook — the question and the stream**
+1. **Hook: the question and the stream**
    Caption: "Ask anything. Watch it answer." [30]
    Frame: a chat screen mid-stream. User's plain-language question at top
    ("What's the latest research on ocean heat content?"), the model's answer
    visibly partway through writing, cursor blinking. Conveys "type a question,
    get a real answer" in one glance.
 
-2. **Core value — citations attached**
+2. **Core value: citations attached**
    Caption: "Every answer shows its sources." [32]
    Frame: same answer now complete, with inline citation chips and a couple of
    source cards visible (one arXiv paper, one news item). Highlight one citation
    to show it links to a real source.
 
-3. **Proof — the reference panel**
+3. **Proof: the reference panel**
    Caption: "Sources, clustered and pinned." [31]
    Frame: the reference panel open, findings grouped by topic, cross-reference
    lines or tags between related items, one item pinned with a clear pin marker.
    Shows the app is organizing evidence, not just dumping links.
 
-4. **Breadth — the toolset**
+4. **Breadth: the toolset**
    Caption: "Live tools, not a frozen model." [32]
    Frame: a tool/source legend or a single answer that visibly drew on several
    tools at once (weather, a stock quote, Wikipedia, a NASA image thumbnail).
    Communicates range without a wall of text.
 
-5. **Power feature — Brainstorm**
+5. **Power feature: Brainstorm**
    Caption: "Brainstorm on a hex-grid map." [30]
    Frame: the hex-grid mind map with several expanded tiles, two tiles caught
    mid-drag toward each other to show the fuse gesture. Visually distinct from
    the chat screens so it reads as a separate mode.
 
-6. **Close — deep research + open invite**
+6. **Close: deep research + open invite**
    Caption: "Deep research, no account." [27]
    Frame: a deep-research result with a clean synthesized summary and a row of
    source cards beneath it. Footer or device frame subtly shows geepers.ai.
    Leaves the viewer with the payoff and the fact that it's free to try.
 
 Production notes:
-- Portrait orientation, per the workspace ASC screenshot rules.
-- Keep real, plausible content in every frame — no lorem ipsum, no fake source
+- Use portrait orientation for the App Store screenshots.
+- Keep real, plausible content in every frame: no lorem ipsum, no fake source
   names. Use a question with a genuinely interesting answer for frame 1.
 - Frames 1–3 are the conversion core; if Apple shows only the first two or three
   thumbnails, those alone should sell the app.
@@ -204,7 +201,7 @@ Production notes:
 ## 8. Categories and age rating
 
 **Primary category: Reference**
-The app's job is finding and citing authoritative information — dictionaries,
+The app's job is finding and citing authoritative information: dictionaries,
 encyclopedias, and research tools live here, and "Reference" matches user intent
 better than the crowded Productivity tier for a citations-first tool.
 
@@ -212,7 +209,7 @@ better than the crowded Productivity tier for a citations-first tool.
 It's also a working tool for students, writers, and researchers getting a task
 done, which broadens reach into a high-traffic browse category.
 
-(If Reference underperforms in testing, Education is the strongest alternate
+(If Reference underperforms in testing, Education is the alternate
 primary, given the student/academic audience and the arXiv/Scholar/Wikipedia
 sources.)
 
@@ -226,13 +223,11 @@ up front rather than risk a rejection for an under-rated content access level.
 
 ---
 
-## Compliance checklist (for the team, not for the store)
+## Listing checklist
 
-- No "AI" as noun/adjective anywhere; the model is named (deepseek-v4-flash) or
-  called "the language model."
+- Describe the response model and tool behavior in plain language.
 - No "free," "best," "#1" in name, subtitle, or keywords. "No account required"
   appears only in description/promo as a factual statement.
 - No competing platforms named.
 - No build tools, internal tooling, or agent/skill references.
-- Developer credited as Luke Steuber.
 - Live-content disclaimer included in the description's closing line.

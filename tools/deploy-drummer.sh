@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# File Purpose: Build and deploy a reviewed Geepers Git revision to drummer.
+# File Purpose: Build and deploy a reviewed Geepers Git revision to a configured host.
 # Primary Functions: Archive one commit, build it cleanly, install production dependencies, and atomically activate it.
 # Inputs/Outputs: Accepts a Git ref; updates an immutable release/current symlink and prints rollback information.
 
 set -euo pipefail
 
-remote="${GEEPERS_REMOTE:-drummer}"
+: "${GEEPERS_REMOTE:?Set GEEPERS_REMOTE to the deployment SSH destination}"
+remote="$GEEPERS_REMOTE"
 ref="${1:-master}"
-release_root="${GEEPERS_RELEASE_ROOT:-/home/coolhand/deploy/geepers-chat-demo}"
+release_root="${GEEPERS_RELEASE_ROOT:-/srv/geepers-chat-demo}"
 sha="$(git rev-parse --verify "${ref}^{commit}")"
 build_root="$(mktemp -d "${TMPDIR:-/tmp}/geepers-deploy.XXXXXX")"
 
@@ -24,7 +25,7 @@ git archive "$sha" | tar -x -C "$build_root"
 )
 
 release_dir="$release_root/releases/$sha"
-ssh "$remote" "install -d -m 755 '$release_root/releases' '$release_dir'"
+ssh "$remote" "install -d -m 755 '$release_root/releases' '$release_dir/server'"
 rsync -a --delete \
   "$build_root/dist" \
   "$build_root/deploy" \
@@ -32,15 +33,25 @@ rsync -a --delete \
   "$build_root/pnpm-lock.yaml" \
   "$build_root/geepers.config.example.json" \
   "$remote:$release_dir/"
+rsync -a \
+  "$build_root/server/api-catalog.json" \
+  "$remote:$release_dir/server/"
 
 ssh "$remote" bash -s -- "$release_root" "$release_dir" <<'REMOTE_SCRIPT'
 set -euo pipefail
 release_root="$1"
 release_dir="$2"
 
-test -f /etc/dreamer/geepers-chat-demo.env
+test -f /etc/geepers-chat-demo.env
 test -f "$release_dir/deploy/geepers-chat-demo.service"
 node --check "$release_dir/dist/index.js"
+node -e '
+  const fs = require("node:fs");
+  const catalog = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+  if (!Array.isArray(catalog) || catalog.length === 0) {
+    throw new Error("Release API catalog must be a nonempty array");
+  }
+' "$release_dir/server/api-catalog.json"
 cd "$release_dir"
 cp geepers.config.example.json geepers.config.json
 pnpm install --prod --frozen-lockfile

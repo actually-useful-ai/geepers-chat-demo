@@ -8,6 +8,12 @@ dist/
 # Environment / secrets
 .env
 .env.local
+.env.*
+!.env.example
+!.env.sample
+!.env.*.example
+!.env.*.sample
+!.env.capacitor
 geepers.config.json
 
 # IDE
@@ -31,6 +37,10 @@ Thumbs.db
 
 # TypeScript
 *.tsbuildinfo
+
+# Python caches
+__pycache__/
+*.py[cod]
 
 # Coverage
 coverage/

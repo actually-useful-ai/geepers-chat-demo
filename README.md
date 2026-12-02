@@ -99,11 +99,18 @@ pnpm start        # Run from dist/
 
 The server runs on port 3461 by default.
 
-The hosted deployment runs from
-`/home/coolhand/deploy/geepers-chat-demo/current` on drummer. Caddy strips
-`/geepers/` and `/io/chat/` before proxying to port 3461. `geepers.ai` reaches
-the same service through its Cloudflare tunnel; it no longer points at the
-unrelated fleet-admin service on minibox.
+The release script at `tools/deploy-drummer.sh` requires `GEEPERS_REMOTE`
+(the SSH destination) and defaults `GEEPERS_RELEASE_ROOT` to
+`/srv/geepers-chat-demo`. The systemd unit in `deploy/` is an example using a
+`geepers` service account and `/etc/geepers-chat-demo.env`. Adapt its account,
+paths, and Node executable to the target host before using the script; keep
+its working directory consistent with the release root.
+
+A packaged release needs `dist/`, production dependencies, configuration, and
+`server/api-catalog.json` alongside `dist/`. The release script copies the
+catalog and checks that it is a nonempty JSON array before activating a release.
+It retains the previous release and restores it if the deployment health checks
+fail.
 
 ## Environment variable overrides
 
@@ -246,9 +253,30 @@ Manual testing:
 3. Switch to Research mode, ask a question, confirm streaming synthesis
 4. Check the reference panel shows tool results
 
+## Current limits
+
+- Hosted chat and live tools need network access and configured services.
+- Apple Foundation Models requires an eligible device with Apple Intelligence
+  available. Physical-device testing of native chat, fallback, and tools remains
+  on the project plan.
+- Native tools currently use a build-time gateway key. Keep credentials out of
+  distributed app builds; routing these requests through the backend remains
+  unfinished.
+- The cloud daily request cap is process-local and is not shared across workers.
+- The iOS project currently depends on checked-in binary frameworks. Resolving
+  those dependencies reproducibly and restoring upstream notices remain open.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
+
+The iOS project includes third-party Capacitor and Cordova frameworks in
+`ios/App/Vendor/capacitor-swift-pm`, plus the Capacitor App and Splash Screen
+plugins in `ios/App/Vendor/CapacitorApp` and
+`ios/App/Vendor/CapacitorSplashScreen`. The plugins include their own MIT
+licenses. Cordova headers reference Apache-2.0 and a NOTICE file; the vendored
+framework package is missing its accompanying upstream license and notice
+files. The repository's MIT license does not replace those upstream terms.
 
 ## Hosted-demo policies
 
@@ -257,8 +285,3 @@ If you use the hosted demo at `geepers.ai` or `dr.eamer.dev/geepers/`, these app
 - [Privacy Policy](PRIVACY.md)
 - [Terms of Service](TERMS.md)
 - [Acceptable Use](ACCEPTABLE_USE.md)
-
-## Author
-
-Luke Steuber
-[lukesteuber.com](https://lukesteuber.com) | [Bluesky](https://bsky.app/profile/lukesteuber.com)

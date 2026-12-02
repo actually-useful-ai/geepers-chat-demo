@@ -1,4 +1,4 @@
-# server/voice — TTS + STT subsystem
+# server/voice: TTS + STT subsystem
 
 Pluggable voice backends behind three routes on the main Express app.
 
@@ -6,7 +6,7 @@ Pluggable voice backends behind three routes on the main Express app.
 
 | Route                         | Request                                                                         | Response                                                                                                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /api/voice/capabilities` | none                                                                            | `{stt: {enabled, providers[], defaultProvider}, tts: {enabled, providers[], defaultProvider, gatewayProvider?, gatewayVoice?}}` — advertises only providers whose env keys are set; `"browser"` is always advertised as a client-side engine |
+| `GET /api/voice/capabilities` | none                                                                            | `{stt: {enabled, providers[], defaultProvider}, tts: {enabled, providers[], defaultProvider, gatewayProvider?, gatewayVoice?}}`: advertises only providers whose env keys are set; `"browser"` is always advertised as a client-side engine |
 | `POST /api/tts`               | JSON `{text, voice?, provider?}`                                                | `audio/mpeg` (or `audio/wav` for piper) bytes. 4000-char cap on text.                                                                                                                                                                        |
 | `POST /api/stt`               | raw audio bytes, `Content-Type: audio/*`, `?provider=` + `?language=` via query | `{text, language?}`. 4 MB body cap.                                                                                                                                                                                                          |
 
@@ -20,11 +20,11 @@ Each backend is a factory returning `{id, enabled(), ...methods}`. The registry 
 
 | id           | source                                 | env required                      |
 | ------------ | -------------------------------------- | --------------------------------- |
-| `browser`    | client-side `webkitSpeechRecognition`  | (none — advertised always)        |
+| `browser`    | client-side `webkitSpeechRecognition`  | (none: advertised always)        |
 | `local`      | faster-whisper Python subprocess       | `WHISPER_ENABLED=1` + pip install |
 | `openai`     | OpenAI `/v1/audio/transcriptions`      | `OPENAI_API_KEY`                  |
 | `elevenlabs` | ElevenLabs Scribe `/v1/speech-to-text` | `ELEVENLABS_API_KEY`              |
-| `forge`      | Fleet Forge (OpenAI-compatible)        | `FORGE_API_URL` + `FORGE_API_KEY` |
+| `forge`      | OpenAI-compatible STT service        | `FORGE_API_URL` + `FORGE_API_KEY` |
 
 ### TTS providers
 
@@ -34,24 +34,24 @@ Each backend is a factory returning `{id, enabled(), ...methods}`. The registry 
 | `openai`     | OpenAI `/v1/audio/speech`                   | `OPENAI_API_KEY`              |
 | `elevenlabs` | ElevenLabs `/v1/text-to-speech/{id}/stream` | `ELEVENLABS_API_KEY`          |
 | `piper`      | local Piper binary subprocess               | `PIPER_BIN` + `PIPER_MODEL`   |
-| `browser`    | client-side `window.speechSynthesis`        | (none — advertised always)    |
+| `browser`    | client-side `window.speechSynthesis`        | (none: advertised always)    |
 
 ## Shared helpers (`server/voice/http-helpers.ts`)
 
 Three tiny helpers absorb the byte-identical patterns across backends:
 
-- `audioBlob(audio, mimeType)` — Buffer → Blob wrap (sidesteps TS ArrayBufferLike type friction)
-- `audioExt(mime)` — mime type → conventional file extension for multipart filenames
-- `throwIfNotOk(res, provider)` — uniform error message with status + truncated body
+- `audioBlob(audio, mimeType)`: Buffer → Blob wrap (sidesteps TS ArrayBufferLike type friction)
+- `audioExt(mime)`: mime type → conventional file extension for multipart filenames
+- `throwIfNotOk(res, provider)`: uniform error message with status + truncated body
 
-Per-backend quirks (auth header shape, field names like `model` vs `model_id`, response keys like `language` vs `language_code`) stay explicit in each backend file — intentional.
+Per-backend quirks (auth header shape, field names like `model` vs `model_id`, response keys like `language` vs `language_code`) stay explicit in each backend file.
 
 ## ElevenLabs voice map (`tts-elevenlabs.ts`)
 
-`EL_VOICE_MAP` resolves friendly names to ElevenLabs voice IDs. Union of two fleet sources:
-
-- OpenAI-style aliases from `geepers-dash/routes/media.py:_EL_VOICE_MAP` — `nova`, `alloy`, `echo`, `fable`, `onyx`, `shimmer`. Lets a client set `voice: "nova"` and have it work on both `openai` and `elevenlabs` TTS backends.
-- ElevenLabs-native names from `~/shared/llm_providers/elevenlabs_provider.py:PREMADE_VOICES` — the full 14-voice catalog.
+`EL_VOICE_MAP` resolves friendly names to ElevenLabs voice IDs. It includes
+OpenAI-style aliases (`nova`, `alloy`, `echo`, `fable`, `onyx`, `shimmer`) and
+ElevenLabs voice names. A client can use `voice: "nova"` with either the
+`openai` or `elevenlabs` TTS backend.
 
 Unknown inputs pass through literally so explicit voice IDs still work. `ELEVENLABS_VOICE_ID` env overrides the default.
 
@@ -62,7 +62,7 @@ Unknown inputs pass through literally so explicit voice IDs still work. `ELEVENL
 ## Testing
 
 ```bash
-# Server-side curls (run from beast or any LAN host)
+# Run against a local development server
 curl -s http://localhost:3461/api/voice/capabilities | jq
 
 curl -s -X POST http://localhost:3461/api/tts \
@@ -79,10 +79,3 @@ curl -s -X POST http://localhost:3461/api/stt \
 ```
 
 `X-Voice-Provider` response header echoes which backend served the request (useful for debugging).
-
-## Reference implementations
-
-- `~/workspace/raspberry-pi/geepers-dash/voice/*.py` — Python sibling (Flask); hands-off per the active-agent rule.
-- `~/shared/llm_providers/elevenlabs_provider.py` — canonical voice catalog on dreamer.
-- `~/workspace/predictive-keyboard/server/_core/voiceTranscription.ts` — Forge STT precedent.
-- `~/workspace/ux-glm-chat/server/dreamer-proxy.ts` — provider-capabilities pattern precedent.
