@@ -52,3 +52,7 @@ AGENTS.md
 # local-only secrets for the capacitor build
 .env.capacitor.local
 .env.*.local
+
+# Local working files
+/BUSINESS_PLAN.md
+/PROJECT_PLAN.md

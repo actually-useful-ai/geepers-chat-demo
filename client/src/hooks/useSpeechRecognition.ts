@@ -4,7 +4,7 @@
 //
 // Chromium/Safari only; Firefox reports supported=false. For those
 // browsers (or when settings.sttProvider !== "browser") components
-// should switch to useServerSTT, which hits POST /api/stt on beast.
+// should switch to useServerSTT, which hits POST /api/stt on the server.
 // ============================================================
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

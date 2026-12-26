@@ -8,11 +8,11 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-User=coolhand
-Group=coolhand
-WorkingDirectory=/home/app/deploy/geepers-chat-demo/current
+User=geepers-chat-demo
+Group=geepers-chat-demo
+WorkingDirectory=/srv/geepers-chat-demo/current
 EnvironmentFile=/etc/dreamer/geepers-chat-demo.env
-ExecStart=/usr/bin/node /home/app/deploy/geepers-chat-demo/current/dist/index.js
+ExecStart=/usr/bin/node /srv/geepers-chat-demo/current/dist/index.js
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true

@@ -100,10 +100,9 @@ pnpm start        # Run from dist/
 The server runs on port 3461 by default.
 
 The hosted deployment runs from
-`/home/app/deploy/geepers-chat-demo/current` on drummer. Caddy strips
+`/srv/geepers-chat-demo/current`. Caddy strips
 `/geepers/` and `/io/chat/` before proxying to port 3461. `geepers.ai` reaches
-the same service through its Cloudflare tunnel; it no longer points at the
-unrelated fleet-admin service on minibox.
+the same service through its Cloudflare tunnel.
 
 ## Environment variable overrides
 
@@ -262,3 +261,11 @@ If you use the hosted demo at `geepers.ai` or `dr.eamer.dev/geepers/`, these app
 
 Luke Steuber
 [lukesteuber.com](https://lukesteuber.com) | [Bluesky](https://bsky.app/profile/lukesteuber.com)
+
+### Service setup
+
+The example unit runs as `geepers-chat-demo`. Create the service account and group
+before installation. Set `GEEPERS_REMOTE` to the SSH destination. Give the
+deployment account write access to `/srv/geepers-chat-demo` and the service account
+read access to releases. If you override `GEEPERS_RELEASE_ROOT`, update the
+unit to match.

@@ -1,6 +1,6 @@
 // ============================================================
 // useServerSTT — records mic audio via MediaRecorder and POSTs the
-// raw Blob to /api/stt on beast. Same surface as useSpeechRecognition
+// raw Blob to /api/stt on the server. Same surface as useSpeechRecognition
 // so components swap based on settings.sttProvider === "browser".
 //
 // Notes:

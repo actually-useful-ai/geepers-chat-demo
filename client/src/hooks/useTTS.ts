@@ -1,7 +1,7 @@
 // ============================================================
 // useTTS — text-to-speech. Dispatches based on provider:
 //   - "browser" → window.speechSynthesis (offline, flat voices)
-//   - anything else → POST /api/tts on beast, play the returned audio
+//   - anything else → POST /api/tts on the server, play the returned audio
 //
 // One module-level <Audio> element is shared; a new speak() cancels
 // the prior utterance (prevents overlapping replies).

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# File Purpose: Build and deploy a reviewed Geepers Git revision to drummer.
+# File Purpose: Build and deploy a reviewed Geepers Git revision to your application host.
 # Primary Functions: Archive one commit, build it cleanly, install production dependencies, and atomically activate it.
 # Inputs/Outputs: Accepts a Git ref; updates an immutable release/current symlink and prints rollback information.
 
 set -euo pipefail
 
-remote="${GEEPERS_REMOTE:-drummer}"
+remote="${GEEPERS_REMOTE:?Set the remote SSH destination}"
 ref="${1:-master}"
-release_root="${GEEPERS_RELEASE_ROOT:-/home/app/deploy/geepers-chat-demo}"
+release_root="${GEEPERS_RELEASE_ROOT:-/srv/geepers-chat-demo}"
 sha="$(git rev-parse --verify "${ref}^{commit}")"
 build_root="$(mktemp -d "${TMPDIR:-/tmp}/geepers-deploy.XXXXXX")"
 
