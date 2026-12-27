@@ -652,6 +652,12 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _
 + (NSNotificationName _Nonnull)capacitorViewDidAppear SWIFT_WARN_UNUSED_RESULT;
 SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorViewWillTransition;)
 + (NSNotificationName _Nonnull)capacitorViewWillTransition SWIFT_WARN_UNUSED_RESULT;
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorSceneWillConnect;)
++ (NSNotificationName _Nonnull)capacitorSceneWillConnect SWIFT_WARN_UNUSED_RESULT;
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorSceneOpenURL;)
++ (NSNotificationName _Nonnull)capacitorSceneOpenURL SWIFT_WARN_UNUSED_RESULT;
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorSceneOpenUniversalLink;)
++ (NSNotificationName _Nonnull)capacitorSceneOpenUniversalLink SWIFT_WARN_UNUSED_RESULT;
 @end
 
 @class UNNotification;
@@ -679,6 +685,18 @@ SWIFT_CLASS("_TtC9Capacitor12PluginConfig")
 - (BOOL)isEmpty SWIFT_WARN_UNUSED_RESULT;
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
+@end
+
+@class UIScene;
+@class UISceneSession;
+@class UISceneConnectionOptions;
+@class UIOpenURLContext;
+SWIFT_CLASS_NAMED("SceneDelegateProxy")
+@interface CAPSceneDelegateProxy : NSObject <UISceneDelegate>
+- (void)scene:(UIScene * _Nonnull)scene willConnectToSession:(UISceneSession * _Nonnull)session options:(UISceneConnectionOptions * _Nonnull)connectionOptions;
+- (void)scene:(UIScene * _Nonnull)scene openURLContexts:(NSSet<UIOpenURLContext *> * _Nonnull)URLContexts;
+- (void)scene:(UIScene * _Nonnull)scene continueUserActivity:(NSUserActivity * _Nonnull)userActivity;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
 @protocol WKURLSchemeTask;
@@ -1384,6 +1402,12 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _
 + (NSNotificationName _Nonnull)capacitorViewDidAppear SWIFT_WARN_UNUSED_RESULT;
 SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorViewWillTransition;)
 + (NSNotificationName _Nonnull)capacitorViewWillTransition SWIFT_WARN_UNUSED_RESULT;
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorSceneWillConnect;)
++ (NSNotificationName _Nonnull)capacitorSceneWillConnect SWIFT_WARN_UNUSED_RESULT;
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorSceneOpenURL;)
++ (NSNotificationName _Nonnull)capacitorSceneOpenURL SWIFT_WARN_UNUSED_RESULT;
+SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) NSNotificationName _Nonnull capacitorSceneOpenUniversalLink;)
++ (NSNotificationName _Nonnull)capacitorSceneOpenUniversalLink SWIFT_WARN_UNUSED_RESULT;
 @end
 
 @class UNNotification;
@@ -1411,6 +1435,18 @@ SWIFT_CLASS("_TtC9Capacitor12PluginConfig")
 - (BOOL)isEmpty SWIFT_WARN_UNUSED_RESULT;
 - (nonnull instancetype)init SWIFT_UNAVAILABLE;
 + (nonnull instancetype)new SWIFT_UNAVAILABLE_MSG("-init is unavailable");
+@end
+
+@class UIScene;
+@class UISceneSession;
+@class UISceneConnectionOptions;
+@class UIOpenURLContext;
+SWIFT_CLASS_NAMED("SceneDelegateProxy")
+@interface CAPSceneDelegateProxy : NSObject <UISceneDelegate>
+- (void)scene:(UIScene * _Nonnull)scene willConnectToSession:(UISceneSession * _Nonnull)session options:(UISceneConnectionOptions * _Nonnull)connectionOptions;
+- (void)scene:(UIScene * _Nonnull)scene openURLContexts:(NSSet<UIOpenURLContext *> * _Nonnull)URLContexts;
+- (void)scene:(UIScene * _Nonnull)scene continueUserActivity:(NSUserActivity * _Nonnull)userActivity;
+- (nonnull instancetype)init OBJC_DESIGNATED_INITIALIZER;
 @end
 
 @protocol WKURLSchemeTask;

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Security
+
+- Updated Express and its request parser to releases with published security
+  fixes.
+- Updated the iOS app shell from Capacitor 8.4.1 to 8.7.2, including the bundled
+  frameworks. It takes effect in the next iOS build.
+
 ### Changed
 
 - Restored Apple Intelligence as the default native response model.
