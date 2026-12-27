@@ -4427,255 +4427,6 @@
       },
       {
         "kind": "Import",
-        "name": "UIKit",
-        "printedName": "UIKit",
-        "declKind": "Import",
-        "moduleName": "Capacitor"
-      },
-      {
-        "kind": "TypeDecl",
-        "name": "TmpViewController",
-        "printedName": "TmpViewController",
-        "children": [
-          {
-            "kind": "Function",
-            "name": "viewDidAppear",
-            "printedName": "viewDidAppear(_:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Void",
-                "printedName": "()"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Bool",
-                "printedName": "Swift.Bool",
-                "usr": "s:Sb"
-              }
-            ],
-            "declKind": "Func",
-            "usr": "c:@M@Capacitor@objc(cs)TmpViewController(im)viewDidAppear:",
-            "mangledName": "$s9Capacitor17TmpViewControllerC13viewDidAppearyySbF",
-            "moduleName": "Capacitor",
-            "overriding": true,
-            "isOpen": true,
-            "objc_name": "viewDidAppear:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "Override"
-            ],
-            "funcSelfKind": "NonMutating"
-          },
-          {
-            "kind": "Constructor",
-            "name": "init",
-            "printedName": "init(nibName:bundle:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "TmpViewController",
-                "printedName": "Capacitor.TmpViewController",
-                "usr": "c:@M@Capacitor@objc(cs)TmpViewController"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "Swift.String?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "String",
-                    "printedName": "Swift.String",
-                    "usr": "s:SS"
-                  }
-                ],
-                "usr": "s:Sq"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "Foundation.Bundle?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Bundle",
-                    "printedName": "Foundation.Bundle",
-                    "usr": "c:objc(cs)NSBundle"
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Constructor",
-            "usr": "c:@M@Capacitor@objc(cs)TmpViewController(im)initWithNibName:bundle:",
-            "mangledName": "$s9Capacitor17TmpViewControllerC7nibName6bundleACSSSg_So8NSBundleCSgtcfc",
-            "moduleName": "Capacitor",
-            "overriding": true,
-            "implicit": true,
-            "objc_name": "initWithNibName:bundle:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "Override"
-            ],
-            "init_kind": "Designated"
-          },
-          {
-            "kind": "Constructor",
-            "name": "init",
-            "printedName": "init(coder:)",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "Capacitor.TmpViewController?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "TmpViewController",
-                    "printedName": "Capacitor.TmpViewController",
-                    "usr": "c:@M@Capacitor@objc(cs)TmpViewController"
-                  }
-                ],
-                "usr": "s:Sq"
-              },
-              {
-                "kind": "TypeNominal",
-                "name": "NSCoder",
-                "printedName": "Foundation.NSCoder",
-                "usr": "c:objc(cs)NSCoder"
-              }
-            ],
-            "declKind": "Constructor",
-            "usr": "c:@M@Capacitor@objc(cs)TmpViewController(im)initWithCoder:",
-            "mangledName": "$s9Capacitor17TmpViewControllerC5coderACSgSo7NSCoderC_tcfc",
-            "moduleName": "Capacitor",
-            "overriding": true,
-            "implicit": true,
-            "objc_name": "initWithCoder:",
-            "declAttributes": [
-              "Dynamic",
-              "ObjC",
-              "Preconcurrency",
-              "Custom",
-              "Required"
-            ],
-            "init_kind": "Designated"
-          }
-        ],
-        "declKind": "Class",
-        "usr": "c:@M@Capacitor@objc(cs)TmpViewController",
-        "mangledName": "$s9Capacitor17TmpViewControllerC",
-        "moduleName": "Capacitor",
-        "isOpen": true,
-        "declAttributes": [
-          "Preconcurrency",
-          "Custom",
-          "AccessControl",
-          "ObjC"
-        ],
-        "superclassUsr": "c:objc(cs)UIViewController",
-        "inheritsConvenienceInitializers": true,
-        "superclassNames": [
-          "UIKit.UIViewController",
-          "UIKit.UIResponder",
-          "ObjectiveC.NSObject"
-        ],
-        "conformances": [
-          {
-            "kind": "Conformance",
-            "name": "Copyable",
-            "printedName": "Copyable",
-            "usr": "s:s8CopyableP",
-            "mangledName": "$ss8CopyableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Escapable",
-            "printedName": "Escapable",
-            "usr": "s:s9EscapableP",
-            "mangledName": "$ss9EscapableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Equatable",
-            "printedName": "Equatable",
-            "usr": "s:SQ",
-            "mangledName": "$sSQ"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Hashable",
-            "printedName": "Hashable",
-            "usr": "s:SH",
-            "mangledName": "$sSH"
-          },
-          {
-            "kind": "Conformance",
-            "name": "CVarArg",
-            "printedName": "CVarArg",
-            "usr": "s:s7CVarArgP",
-            "mangledName": "$ss7CVarArgP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "_KeyValueCodingAndObservingPublishing",
-            "printedName": "_KeyValueCodingAndObservingPublishing",
-            "usr": "s:10Foundation37_KeyValueCodingAndObservingPublishingP",
-            "mangledName": "$s10Foundation37_KeyValueCodingAndObservingPublishingP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "_KeyValueCodingAndObserving",
-            "printedName": "_KeyValueCodingAndObserving",
-            "usr": "s:10Foundation27_KeyValueCodingAndObservingP",
-            "mangledName": "$s10Foundation27_KeyValueCodingAndObservingP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "CustomStringConvertible",
-            "printedName": "CustomStringConvertible",
-            "usr": "s:s23CustomStringConvertibleP",
-            "mangledName": "$ss23CustomStringConvertibleP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "CustomDebugStringConvertible",
-            "printedName": "CustomDebugStringConvertible",
-            "usr": "s:s28CustomDebugStringConvertibleP",
-            "mangledName": "$ss28CustomDebugStringConvertibleP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "UITraitChangeObservable",
-            "printedName": "UITraitChangeObservable",
-            "usr": "s:5UIKit23UITraitChangeObservableP",
-            "mangledName": "$s5UIKit23UITraitChangeObservableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "Sendable",
-            "printedName": "Sendable",
-            "usr": "s:s8SendableP",
-            "mangledName": "$ss8SendableP"
-          },
-          {
-            "kind": "Conformance",
-            "name": "SendableMetatype",
-            "printedName": "SendableMetatype",
-            "usr": "s:s16SendableMetatypeP",
-            "mangledName": "$ss16SendableMetatypeP"
-          }
-        ]
-      },
-      {
-        "kind": "Import",
         "name": "Foundation",
         "printedName": "Foundation",
         "declKind": "Import",
@@ -8421,6 +8172,68 @@
               "RawDocComment"
             ],
             "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "isTrusted",
+            "printedName": "isTrusted(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "WKSecurityOrigin",
+                "printedName": "WebKit.WKSecurityOrigin",
+                "usr": "c:objc(cs)WKSecurityOrigin"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:9Capacitor24WebViewDelegationHandlerC9isTrustedySbSo16WKSecurityOriginCF",
+            "mangledName": "$s9Capacitor24WebViewDelegationHandlerC9isTrustedySbSo16WKSecurityOriginCF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "RawDocComment"
+            ],
+            "isFromExtension": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "answersCookiePrompt",
+            "printedName": "answersCookiePrompt(from:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "WKFrameInfo",
+                "printedName": "WebKit.WKFrameInfo",
+                "usr": "c:objc(cs)WKFrameInfo"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:9Capacitor24WebViewDelegationHandlerC19answersCookiePrompt4fromSbSo11WKFrameInfoC_tF",
+            "mangledName": "$s9Capacitor24WebViewDelegationHandlerC19answersCookiePrompt4fromSbSo11WKFrameInfoC_tF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "RawDocComment"
+            ],
+            "isFromExtension": true,
+            "funcSelfKind": "NonMutating"
           }
         ],
         "declKind": "Class",
@@ -11816,177 +11629,6 @@
           },
           {
             "kind": "Var",
-            "name": "tmpWindow",
-            "printedName": "tmpWindow",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Optional",
-                "printedName": "UIKit.UIWindow?",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "UIWindow",
-                    "printedName": "UIKit.UIWindow",
-                    "usr": "c:objc(cs)UIWindow"
-                  }
-                ],
-                "usr": "s:Sq"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvp",
-            "mangledName": "$s9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvp",
-            "moduleName": "Capacitor",
-            "deprecated": true,
-            "isOpen": true,
-            "declAttributes": [
-              "HasInitialValue",
-              "HasStorage",
-              "Available"
-            ],
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Optional",
-                    "printedName": "UIKit.UIWindow?",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "UIWindow",
-                        "printedName": "UIKit.UIWindow",
-                        "usr": "c:objc(cs)UIWindow"
-                      }
-                    ],
-                    "usr": "s:Sq"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvg",
-                "mangledName": "$s9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvg",
-                "moduleName": "Capacitor",
-                "implicit": true,
-                "isOpen": true,
-                "accessorKind": "get"
-              },
-              {
-                "kind": "Accessor",
-                "name": "Set",
-                "printedName": "Set()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Void",
-                    "printedName": "()"
-                  },
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Optional",
-                    "printedName": "UIKit.UIWindow?",
-                    "children": [
-                      {
-                        "kind": "TypeNominal",
-                        "name": "UIWindow",
-                        "printedName": "UIKit.UIWindow",
-                        "usr": "c:objc(cs)UIWindow"
-                      }
-                    ],
-                    "usr": "s:Sq"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvs",
-                "mangledName": "$s9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvs",
-                "moduleName": "Capacitor",
-                "implicit": true,
-                "isOpen": true,
-                "accessorKind": "set"
-              },
-              {
-                "kind": "Accessor",
-                "name": "Modify",
-                "printedName": "Modify()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Void",
-                    "printedName": "()"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvM",
-                "mangledName": "$s9Capacitor0A6BridgeC9tmpWindowSo8UIWindowCSgvM",
-                "moduleName": "Capacitor",
-                "deprecated": true,
-                "implicit": true,
-                "isOpen": true,
-                "declAttributes": [
-                  "Available"
-                ],
-                "accessorKind": "_modify"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
-            "name": "tmpVCAppeared",
-            "printedName": "tmpVCAppeared",
-            "children": [
-              {
-                "kind": "TypeNominal",
-                "name": "Notification",
-                "printedName": "Foundation.Notification",
-                "usr": "s:10Foundation12NotificationV"
-              }
-            ],
-            "declKind": "Var",
-            "usr": "s:9Capacitor0A6BridgeC13tmpVCAppeared10Foundation12NotificationVvpZ",
-            "mangledName": "$s9Capacitor0A6BridgeC13tmpVCAppeared10Foundation12NotificationVvpZ",
-            "moduleName": "Capacitor",
-            "static": true,
-            "deprecated": true,
-            "declAttributes": [
-              "HasInitialValue",
-              "Final",
-              "HasStorage",
-              "Available"
-            ],
-            "isLet": true,
-            "hasStorage": true,
-            "accessors": [
-              {
-                "kind": "Accessor",
-                "name": "Get",
-                "printedName": "Get()",
-                "children": [
-                  {
-                    "kind": "TypeNominal",
-                    "name": "Notification",
-                    "printedName": "Foundation.Notification",
-                    "usr": "s:10Foundation12NotificationV"
-                  }
-                ],
-                "declKind": "Accessor",
-                "usr": "s:9Capacitor0A6BridgeC13tmpVCAppeared10Foundation12NotificationVvgZ",
-                "mangledName": "$s9Capacitor0A6BridgeC13tmpVCAppeared10Foundation12NotificationVvgZ",
-                "moduleName": "Capacitor",
-                "static": true,
-                "implicit": true,
-                "declAttributes": [
-                  "Final"
-                ],
-                "accessorKind": "get"
-              }
-            ]
-          },
-          {
-            "kind": "Var",
             "name": "capacitorSite",
             "printedName": "capacitorSite",
             "children": [
@@ -12241,6 +11883,36 @@
                 "accessorKind": "get"
               }
             ]
+          },
+          {
+            "kind": "Function",
+            "name": "isInternalProxyPath",
+            "printedName": "isInternalProxyPath(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:9Capacitor0A6BridgeC19isInternalProxyPathySbSSFZ",
+            "mangledName": "$s9Capacitor0A6BridgeC19isInternalProxyPathySbSSFZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "Final",
+              "AccessControl",
+              "RawDocComment"
+            ],
+            "funcSelfKind": "NonMutating"
           },
           {
             "kind": "Var",
@@ -14273,6 +13945,35 @@
             "mangledName": "$s9Capacitor0A6BridgeC24removeAllPluginListenersyyF",
             "moduleName": "Capacitor",
             "isOpen": true,
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "jsStringLiteral",
+            "printedName": "jsStringLiteral(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "String",
+                "printedName": "Swift.String",
+                "usr": "s:SS"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:9Capacitor0A6BridgeC15jsStringLiteralyS2SFZ",
+            "mangledName": "$s9Capacitor0A6BridgeC15jsStringLiteralyS2SFZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "Final",
+              "RawDocComment"
+            ],
             "funcSelfKind": "NonMutating"
           },
           {
@@ -17101,6 +16802,383 @@
             "printedName": "CustomDebugStringConvertible",
             "usr": "s:s28CustomDebugStringConvertibleP",
             "mangledName": "$ss28CustomDebugStringConvertibleP"
+          }
+        ]
+      },
+      {
+        "kind": "Import",
+        "name": "Foundation",
+        "printedName": "Foundation",
+        "declKind": "Import",
+        "moduleName": "Capacitor",
+        "declAttributes": [
+          "RawDocComment"
+        ]
+      },
+      {
+        "kind": "TypeDecl",
+        "name": "SceneDelegateProxy",
+        "printedName": "SceneDelegateProxy",
+        "children": [
+          {
+            "kind": "Var",
+            "name": "shared",
+            "printedName": "shared",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "SceneDelegateProxy",
+                "printedName": "Capacitor.SceneDelegateProxy",
+                "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:9Capacitor18SceneDelegateProxyC6sharedACvpZ",
+            "mangledName": "$s9Capacitor18SceneDelegateProxyC6sharedACvpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "SceneDelegateProxy",
+                    "printedName": "Capacitor.SceneDelegateProxy",
+                    "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9Capacitor18SceneDelegateProxyC6sharedACvgZ",
+                "mangledName": "$s9Capacitor18SceneDelegateProxyC6sharedACvgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "declAttributes": [
+                  "Final"
+                ],
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "lastURL",
+            "printedName": "lastURL",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Foundation.URL?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "URL",
+                    "printedName": "Foundation.URL",
+                    "usr": "s:10Foundation3URLV"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:9Capacitor18SceneDelegateProxyC7lastURL10Foundation0F0VSgvp",
+            "mangledName": "$s9Capacitor18SceneDelegateProxyC7lastURL10Foundation0F0VSgvp",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "Preconcurrency",
+              "Custom",
+              "HasStorage",
+              "SetterAccess",
+              "AccessControl"
+            ],
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Foundation.URL?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "URL",
+                        "printedName": "Foundation.URL",
+                        "usr": "s:10Foundation3URLV"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9Capacitor18SceneDelegateProxyC7lastURL10Foundation0F0VSgvg",
+                "mangledName": "$s9Capacitor18SceneDelegateProxyC7lastURL10Foundation0F0VSgvg",
+                "moduleName": "Capacitor",
+                "implicit": true,
+                "isOpen": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Function",
+            "name": "scene",
+            "printedName": "scene(_:willConnectTo:options:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScene",
+                "printedName": "UIKit.UIScene",
+                "usr": "c:objc(cs)UIScene"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UISceneSession",
+                "printedName": "UIKit.UISceneSession",
+                "usr": "c:objc(cs)UISceneSession"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "ConnectionOptions",
+                "printedName": "UIKit.UIScene.ConnectionOptions",
+                "usr": "c:objc(cs)UISceneConnectionOptions"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy(im)scene:willConnectToSession:options:",
+            "mangledName": "$s9Capacitor18SceneDelegateProxyC5scene_13willConnectTo7optionsySo7UISceneC_So0J7SessionCSo0J17ConnectionOptionsCtF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "objc_name": "scene:willConnectToSession:options:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scene",
+            "printedName": "scene(_:openURLContexts:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScene",
+                "printedName": "UIKit.UIScene",
+                "usr": "c:objc(cs)UIScene"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Set",
+                "printedName": "Swift.Set<UIKit.UIOpenURLContext>",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "UIOpenURLContext",
+                    "printedName": "UIKit.UIOpenURLContext",
+                    "usr": "c:objc(cs)UIOpenURLContext"
+                  }
+                ],
+                "usr": "s:Sh"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy(im)scene:openURLContexts:",
+            "mangledName": "$s9Capacitor18SceneDelegateProxyC5scene_15openURLContextsySo7UISceneC_ShySo16UIOpenURLContextCGtF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "objc_name": "scene:openURLContexts:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "scene",
+            "printedName": "scene(_:continue:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "UIScene",
+                "printedName": "UIKit.UIScene",
+                "usr": "c:objc(cs)UIScene"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "NSUserActivity",
+                "printedName": "Foundation.NSUserActivity",
+                "usr": "c:objc(cs)NSUserActivity"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy(im)scene:continueUserActivity:",
+            "mangledName": "$s9Capacitor18SceneDelegateProxyC5scene_8continueySo7UISceneC_So14NSUserActivityCtF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "objc_name": "scene:continueUserActivity:",
+            "declAttributes": [
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Constructor",
+            "name": "init",
+            "printedName": "init()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "SceneDelegateProxy",
+                "printedName": "Capacitor.SceneDelegateProxy",
+                "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy"
+              }
+            ],
+            "declKind": "Constructor",
+            "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy(im)init",
+            "mangledName": "$s9Capacitor18SceneDelegateProxyCACycfc",
+            "moduleName": "Capacitor",
+            "overriding": true,
+            "implicit": true,
+            "objc_name": "init",
+            "declAttributes": [
+              "Dynamic",
+              "ObjC",
+              "Preconcurrency",
+              "Custom",
+              "Override"
+            ],
+            "init_kind": "Designated"
+          }
+        ],
+        "declKind": "Class",
+        "usr": "c:@M@Capacitor@objc(cs)CAPSceneDelegateProxy",
+        "mangledName": "$s9Capacitor18SceneDelegateProxyC",
+        "moduleName": "Capacitor",
+        "isOpen": true,
+        "objc_name": "CAPSceneDelegateProxy",
+        "declAttributes": [
+          "Preconcurrency",
+          "Custom",
+          "AccessControl",
+          "ObjC"
+        ],
+        "superclassUsr": "c:objc(cs)NSObject",
+        "inheritsConvenienceInitializers": true,
+        "superclassNames": [
+          "ObjectiveC.NSObject"
+        ],
+        "conformances": [
+          {
+            "kind": "Conformance",
+            "name": "Copyable",
+            "printedName": "Copyable",
+            "usr": "s:s8CopyableP",
+            "mangledName": "$ss8CopyableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Escapable",
+            "printedName": "Escapable",
+            "usr": "s:s9EscapableP",
+            "mangledName": "$ss9EscapableP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Equatable",
+            "printedName": "Equatable",
+            "usr": "s:SQ",
+            "mangledName": "$sSQ"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Hashable",
+            "printedName": "Hashable",
+            "usr": "s:SH",
+            "mangledName": "$sSH"
+          },
+          {
+            "kind": "Conformance",
+            "name": "CVarArg",
+            "printedName": "CVarArg",
+            "usr": "s:s7CVarArgP",
+            "mangledName": "$ss7CVarArgP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "_KeyValueCodingAndObservingPublishing",
+            "printedName": "_KeyValueCodingAndObservingPublishing",
+            "usr": "s:10Foundation37_KeyValueCodingAndObservingPublishingP",
+            "mangledName": "$s10Foundation37_KeyValueCodingAndObservingPublishingP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "_KeyValueCodingAndObserving",
+            "printedName": "_KeyValueCodingAndObserving",
+            "usr": "s:10Foundation27_KeyValueCodingAndObservingP",
+            "mangledName": "$s10Foundation27_KeyValueCodingAndObservingP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "CustomStringConvertible",
+            "printedName": "CustomStringConvertible",
+            "usr": "s:s23CustomStringConvertibleP",
+            "mangledName": "$ss23CustomStringConvertibleP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "CustomDebugStringConvertible",
+            "printedName": "CustomDebugStringConvertible",
+            "usr": "s:s28CustomDebugStringConvertibleP",
+            "mangledName": "$ss28CustomDebugStringConvertibleP"
+          },
+          {
+            "kind": "Conformance",
+            "name": "Sendable",
+            "printedName": "Sendable",
+            "usr": "s:s8SendableP",
+            "mangledName": "$ss8SendableP"
           }
         ]
       },
@@ -26013,7 +26091,7 @@
           {
             "kind": "Function",
             "name": "exportCapacitorGlobalJS",
-            "printedName": "exportCapacitorGlobalJS(userContentController:isDebug:loggingEnabled:localUrl:)",
+            "printedName": "exportCapacitorGlobalJS(userContentController:isDebug:loggingEnabled:localUrl:cookiesEnabled:httpEnabled:)",
             "children": [
               {
                 "kind": "TypeNominal",
@@ -26043,11 +26121,23 @@
                 "name": "String",
                 "printedName": "Swift.String",
                 "usr": "s:SS"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
               }
             ],
             "declKind": "Func",
-            "usr": "s:9Capacitor8JSExportC06exportA8GlobalJS21userContentController7isDebug14loggingEnabled8localUrlySo06WKUsergH0C_S2bSStKFZ",
-            "mangledName": "$s9Capacitor8JSExportC06exportA8GlobalJS21userContentController7isDebug14loggingEnabled8localUrlySo06WKUsergH0C_S2bSStKFZ",
+            "usr": "s:9Capacitor8JSExportC06exportA8GlobalJS21userContentController7isDebug14loggingEnabled8localUrl07cookiesL004httpL0ySo06WKUsergH0C_S2bSSS2btKFZ",
+            "mangledName": "$s9Capacitor8JSExportC06exportA8GlobalJS21userContentController7isDebug14loggingEnabled8localUrl07cookiesL004httpL0ySo06WKUsergH0C_S2bSSS2btKFZ",
             "moduleName": "Capacitor",
             "static": true,
             "declAttributes": [
@@ -26644,6 +26734,43 @@
             "declKind": "Func",
             "usr": "s:9Capacitor19WebViewAssetHandlerC12setServerUrlyy10Foundation3URLVSgF",
             "mangledName": "$s9Capacitor19WebViewAssetHandlerC12setServerUrlyy10Foundation3URLVSgF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "declAttributes": [
+              "Preconcurrency",
+              "Custom",
+              "AccessControl"
+            ],
+            "funcSelfKind": "NonMutating"
+          },
+          {
+            "kind": "Function",
+            "name": "setConfiguration",
+            "printedName": "setConfiguration(_:)",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Void",
+                "printedName": "()"
+              },
+              {
+                "kind": "TypeNominal",
+                "name": "Optional",
+                "printedName": "Capacitor.InstanceConfiguration?",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "InstanceConfiguration",
+                    "printedName": "Capacitor.InstanceConfiguration",
+                    "usr": "c:objc(cs)CAPInstanceConfiguration"
+                  }
+                ],
+                "usr": "s:Sq"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:9Capacitor19WebViewAssetHandlerC16setConfigurationyySo011CAPInstanceG0CSgF",
+            "mangledName": "$s9Capacitor19WebViewAssetHandlerC16setConfigurationyySo011CAPInstanceG0CSgF",
             "moduleName": "Capacitor",
             "isOpen": true,
             "declAttributes": [
@@ -27978,6 +28105,29 @@
               "Override"
             ],
             "init_kind": "Designated"
+          },
+          {
+            "kind": "Function",
+            "name": "isPatchEnabled",
+            "printedName": "isPatchEnabled()",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Bool",
+                "printedName": "Swift.Bool",
+                "usr": "s:Sb"
+              }
+            ],
+            "declKind": "Func",
+            "usr": "s:9Capacitor12PluginConfigC14isPatchEnabledSbyF",
+            "mangledName": "$s9Capacitor12PluginConfigC14isPatchEnabledSbyF",
+            "moduleName": "Capacitor",
+            "isOpen": true,
+            "declAttributes": [
+              "RawDocComment"
+            ],
+            "isFromExtension": true,
+            "funcSelfKind": "NonMutating"
           }
         ],
         "declKind": "Class",
@@ -29520,6 +29670,58 @@
                 "implicit": true,
                 "isOpen": true,
                 "accessorKind": "get"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Set",
+                "printedName": "Set()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  },
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Optional",
+                    "printedName": "Foundation.URL?",
+                    "children": [
+                      {
+                        "kind": "TypeNominal",
+                        "name": "URL",
+                        "printedName": "Foundation.URL",
+                        "usr": "s:10Foundation3URLV"
+                      }
+                    ],
+                    "usr": "s:Sq"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9Capacitor24ApplicationDelegateProxyC7lastURL10Foundation0F0VSgvs",
+                "mangledName": "$s9Capacitor24ApplicationDelegateProxyC7lastURL10Foundation0F0VSgvs",
+                "moduleName": "Capacitor",
+                "implicit": true,
+                "isOpen": true,
+                "accessorKind": "set"
+              },
+              {
+                "kind": "Accessor",
+                "name": "Modify",
+                "printedName": "Modify()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Void",
+                    "printedName": "()"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:9Capacitor24ApplicationDelegateProxyC7lastURL10Foundation0F0VSgvM",
+                "mangledName": "$s9Capacitor24ApplicationDelegateProxyC7lastURL10Foundation0F0VSgvM",
+                "moduleName": "Capacitor",
+                "implicit": true,
+                "isOpen": true,
+                "accessorKind": "_modify"
               }
             ]
           },
@@ -36204,6 +36406,153 @@
                 "accessorKind": "get"
               }
             ]
+          },
+          {
+            "kind": "Var",
+            "name": "capacitorSceneWillConnect",
+            "printedName": "capacitorSceneWillConnect",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Name",
+                "printedName": "Foundation.NSNotification.Name",
+                "usr": "c:@T@NSNotificationName"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:So18NSNotificationNamea9CapacitorE25capacitorSceneWillConnectABvpZ",
+            "mangledName": "$sSo18NSNotificationNamea9CapacitorE25capacitorSceneWillConnectABvpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isFromExtension": true,
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Name",
+                    "printedName": "Foundation.NSNotification.Name",
+                    "usr": "c:@T@NSNotificationName"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:So18NSNotificationNamea9CapacitorE25capacitorSceneWillConnectABvgZ",
+                "mangledName": "$sSo18NSNotificationNamea9CapacitorE25capacitorSceneWillConnectABvgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "isFromExtension": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "capacitorSceneOpenURL",
+            "printedName": "capacitorSceneOpenURL",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Name",
+                "printedName": "Foundation.NSNotification.Name",
+                "usr": "c:@T@NSNotificationName"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:So18NSNotificationNamea9CapacitorE21capacitorSceneOpenURLABvpZ",
+            "mangledName": "$sSo18NSNotificationNamea9CapacitorE21capacitorSceneOpenURLABvpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isFromExtension": true,
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Name",
+                    "printedName": "Foundation.NSNotification.Name",
+                    "usr": "c:@T@NSNotificationName"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:So18NSNotificationNamea9CapacitorE21capacitorSceneOpenURLABvgZ",
+                "mangledName": "$sSo18NSNotificationNamea9CapacitorE21capacitorSceneOpenURLABvgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "isFromExtension": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "capacitorSceneOpenUniversalLink",
+            "printedName": "capacitorSceneOpenUniversalLink",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Name",
+                "printedName": "Foundation.NSNotification.Name",
+                "usr": "c:@T@NSNotificationName"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "s:So18NSNotificationNamea9CapacitorE31capacitorSceneOpenUniversalLinkABvpZ",
+            "mangledName": "$sSo18NSNotificationNamea9CapacitorE31capacitorSceneOpenUniversalLinkABvpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "HasStorage",
+              "AccessControl"
+            ],
+            "isFromExtension": true,
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Name",
+                    "printedName": "Foundation.NSNotification.Name",
+                    "usr": "c:@T@NSNotificationName"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "s:So18NSNotificationNamea9CapacitorE31capacitorSceneOpenUniversalLinkABvgZ",
+                "mangledName": "$sSo18NSNotificationNamea9CapacitorE31capacitorSceneOpenUniversalLinkABvgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "isFromExtension": true,
+                "accessorKind": "get"
+              }
+            ]
           }
         ],
         "declKind": "Struct",
@@ -36811,6 +37160,171 @@
                 "declKind": "Accessor",
                 "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cm)capacitorViewWillTransition",
                 "mangledName": "$sSo14NSNotificationC9CapacitorE27capacitorViewWillTransitionSo0A4NameavgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "ObjC"
+                ],
+                "isFromExtension": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "capacitorSceneWillConnect",
+            "printedName": "capacitorSceneWillConnect",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Name",
+                "printedName": "Foundation.NSNotification.Name",
+                "usr": "c:@T@NSNotificationName"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cpy)capacitorSceneWillConnect",
+            "mangledName": "$sSo14NSNotificationC9CapacitorE25capacitorSceneWillConnectSo0A4NameavpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "isFromExtension": true,
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Name",
+                    "printedName": "Foundation.NSNotification.Name",
+                    "usr": "c:@T@NSNotificationName"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cm)capacitorSceneWillConnect",
+                "mangledName": "$sSo14NSNotificationC9CapacitorE25capacitorSceneWillConnectSo0A4NameavgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "ObjC"
+                ],
+                "isFromExtension": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "capacitorSceneOpenURL",
+            "printedName": "capacitorSceneOpenURL",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Name",
+                "printedName": "Foundation.NSNotification.Name",
+                "usr": "c:@T@NSNotificationName"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cpy)capacitorSceneOpenURL",
+            "mangledName": "$sSo14NSNotificationC9CapacitorE21capacitorSceneOpenURLSo0A4NameavpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "isFromExtension": true,
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Name",
+                    "printedName": "Foundation.NSNotification.Name",
+                    "usr": "c:@T@NSNotificationName"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cm)capacitorSceneOpenURL",
+                "mangledName": "$sSo14NSNotificationC9CapacitorE21capacitorSceneOpenURLSo0A4NameavgZ",
+                "moduleName": "Capacitor",
+                "static": true,
+                "implicit": true,
+                "declAttributes": [
+                  "Final",
+                  "ObjC"
+                ],
+                "isFromExtension": true,
+                "accessorKind": "get"
+              }
+            ]
+          },
+          {
+            "kind": "Var",
+            "name": "capacitorSceneOpenUniversalLink",
+            "printedName": "capacitorSceneOpenUniversalLink",
+            "children": [
+              {
+                "kind": "TypeNominal",
+                "name": "Name",
+                "printedName": "Foundation.NSNotification.Name",
+                "usr": "c:@T@NSNotificationName"
+              }
+            ],
+            "declKind": "Var",
+            "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cpy)capacitorSceneOpenUniversalLink",
+            "mangledName": "$sSo14NSNotificationC9CapacitorE31capacitorSceneOpenUniversalLinkSo0A4NameavpZ",
+            "moduleName": "Capacitor",
+            "static": true,
+            "declAttributes": [
+              "HasInitialValue",
+              "Final",
+              "HasStorage",
+              "AccessControl",
+              "ObjC"
+            ],
+            "isFromExtension": true,
+            "isLet": true,
+            "hasStorage": true,
+            "accessors": [
+              {
+                "kind": "Accessor",
+                "name": "Get",
+                "printedName": "Get()",
+                "children": [
+                  {
+                    "kind": "TypeNominal",
+                    "name": "Name",
+                    "printedName": "Foundation.NSNotification.Name",
+                    "usr": "c:@T@NSNotificationName"
+                  }
+                ],
+                "declKind": "Accessor",
+                "usr": "c:@CM@Capacitor@@objc(cs)NSNotification(cm)capacitorSceneOpenUniversalLink",
+                "mangledName": "$sSo14NSNotificationC9CapacitorE31capacitorSceneOpenUniversalLinkSo0A4NameavgZ",
                 "moduleName": "Capacitor",
                 "static": true,
                 "implicit": true,
@@ -38662,6 +39176,20 @@
       "value": "\"bridge\""
     },
     {
+      "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/WebViewDelegationHandler.swift",
+      "kind": "BooleanLiteral",
+      "offset": 16085,
+      "length": 5,
+      "value": "false"
+    },
+    {
+      "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/WebViewDelegationHandler.swift",
+      "kind": "StringLiteral",
+      "offset": 16270,
+      "length": 7,
+      "value": "\"https\""
+    },
+    {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/JSTypes.swift",
       "kind": "BooleanLiteral",
       "offset": 6440,
@@ -38692,98 +39220,91 @@
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 3094,
-      "length": 27,
-      "value": "\"tmpViewControllerAppeared\""
-    },
-    {
-      "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
-      "kind": "StringLiteral",
-      "offset": 3162,
+      "offset": 2923,
       "length": 26,
       "value": "\"https:\/\/capacitorjs.com\/\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 3233,
+      "offset": 2994,
       "length": 19,
       "value": "\"\/_capacitor_file_\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 3308,
+      "offset": 3069,
       "length": 31,
       "value": "\"\/_capacitor_http_interceptor_\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 3573,
+      "offset": 3334,
       "length": 32,
       "value": "\"\/_capacitor_https_interceptor_\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 3654,
+      "offset": 3415,
       "length": 3,
       "value": "\"u\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 3696,
+      "offset": 3842,
       "length": 11,
       "value": "\"capacitor\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "BooleanLiteral",
-      "offset": 4522,
+      "offset": 4668,
       "length": 5,
       "value": "false"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "Array",
-      "offset": 4620,
+      "offset": 4766,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "BooleanLiteral",
-      "offset": 4659,
+      "offset": 4805,
       "length": 4,
       "value": "true"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 4778,
+      "offset": 4924,
       "length": 8,
       "value": "\"bridge\""
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "Array",
-      "offset": 4866,
+      "offset": 5012,
       "length": 2,
       "value": "[]"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "BooleanLiteral",
-      "offset": 7446,
+      "offset": 7592,
       "length": 4,
       "value": "true"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CapacitorBridge.swift",
       "kind": "StringLiteral",
-      "offset": 26558,
+      "offset": 29342,
       "length": 5,
       "value": "\"log\""
     },
@@ -38880,36 +39401,57 @@
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
+      "kind": "StringLiteral",
+      "offset": 1572,
+      "length": 27,
+      "value": "\"CapacitorSceneWillConnect\""
+    },
+    {
+      "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
+      "kind": "StringLiteral",
+      "offset": 1675,
+      "length": 35,
+      "value": "\"CapacitorSceneOpenURLNotification\""
+    },
+    {
+      "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
+      "kind": "StringLiteral",
+      "offset": 1804,
+      "length": 45,
+      "value": "\"CapacitorSceneOpenUniversalLinkNotification\""
+    },
+    {
+      "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
       "kind": "IntegerLiteral",
-      "offset": 2764,
+      "offset": 3407,
       "length": 17,
       "value": "1"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
       "kind": "IntegerLiteral",
-      "offset": 2878,
+      "offset": 3521,
       "length": 16,
       "value": "2"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
       "kind": "IntegerLiteral",
-      "offset": 3020,
+      "offset": 3663,
       "length": 48,
       "value": "3"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
       "kind": "IntegerLiteral",
-      "offset": 3200,
+      "offset": 3843,
       "length": 48,
       "value": "4"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPNotifications.swift",
       "kind": "IntegerLiteral",
-      "offset": 3372,
+      "offset": 4015,
       "length": 31,
       "value": "5"
     },
@@ -39161,14 +39703,14 @@
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/WebViewAssetHandler.swift",
       "kind": "Dictionary",
-      "offset": 7809,
+      "offset": 9756,
       "length": 14028,
       "value": "[(\"aaf\", \"application\/octet-stream\"), (\"aca\", \"application\/octet-stream\"), (\"accdb\", \"application\/msaccess\"), (\"accde\", \"application\/msaccess\"), (\"accdt\", \"application\/msaccess\"), (\"acx\", \"application\/internet-property-stream\"), (\"afm\", \"application\/octet-stream\"), (\"ai\", \"application\/postscript\"), (\"aif\", \"audio\/x-aiff\"), (\"aifc\", \"audio\/aiff\"), (\"aiff\", \"audio\/aiff\"), (\"application\", \"application\/x-ms-application\"), (\"art\", \"image\/x-jg\"), (\"asd\", \"application\/octet-stream\"), (\"asf\", \"video\/x-ms-asf\"), (\"asi\", \"application\/octet-stream\"), (\"asm\", \"text\/plain\"), (\"asr\", \"video\/x-ms-asf\"), (\"asx\", \"video\/x-ms-asf\"), (\"atom\", \"application\/atom+xml\"), (\"au\", \"audio\/basic\"), (\"avi\", \"video\/x-msvideo\"), (\"axs\", \"application\/olescript\"), (\"bas\", \"text\/plain\"), (\"bcpio\", \"application\/x-bcpio\"), (\"bin\", \"application\/octet-stream\"), (\"bmp\", \"image\/bmp\"), (\"c\", \"text\/plain\"), (\"cab\", \"application\/octet-stream\"), (\"calx\", \"application\/vnd.ms-office.calx\"), (\"cat\", \"application\/vnd.ms-pki.seccat\"), (\"cdf\", \"application\/x-cdf\"), (\"chm\", \"application\/octet-stream\"), (\"class\", \"application\/x-java-applet\"), (\"clp\", \"application\/x-msclip\"), (\"cmx\", \"image\/x-cmx\"), (\"cnf\", \"text\/plain\"), (\"cod\", \"image\/cis-cod\"), (\"cpio\", \"application\/x-cpio\"), (\"cpp\", \"text\/plain\"), (\"crd\", \"application\/x-mscardfile\"), (\"crl\", \"application\/pkix-crl\"), (\"crt\", \"application\/x-x509-ca-cert\"), (\"csh\", \"application\/x-csh\"), (\"css\", \"text\/css\"), (\"csv\", \"application\/octet-stream\"), (\"cur\", \"application\/octet-stream\"), (\"dcr\", \"application\/x-director\"), (\"deploy\", \"application\/octet-stream\"), (\"der\", \"application\/x-x509-ca-cert\"), (\"dib\", \"image\/bmp\"), (\"dir\", \"application\/x-director\"), (\"disco\", \"text\/xml\"), (\"dll\", \"application\/x-msdownload\"), (\"dll.config\", \"text\/xml\"), (\"dlm\", \"text\/dlm\"), (\"doc\", \"application\/msword\"), (\"docm\", \"application\/vnd.ms-word.document.macroEnabled.12\"), (\"docx\", \"application\/vnd.openxmlformats-officedocument.wordprocessingml.document\"), (\"dot\", \"application\/msword\"), (\"dotm\", \"application\/vnd.ms-word.template.macroEnabled.12\"), (\"dotx\", \"application\/vnd.openxmlformats-officedocument.wordprocessingml.template\"), (\"dsp\", \"application\/octet-stream\"), (\"dtd\", \"text\/xml\"), (\"dvi\", \"application\/x-dvi\"), (\"dwf\", \"drawing\/x-dwf\"), (\"dwp\", \"application\/octet-stream\"), (\"dxr\", \"application\/x-director\"), (\"eml\", \"message\/rfc822\"), (\"emz\", \"application\/octet-stream\"), (\"eot\", \"application\/octet-stream\"), (\"eps\", \"application\/postscript\"), (\"etx\", \"text\/x-setext\"), (\"evy\", \"application\/envoy\"), (\"exe\", \"application\/octet-stream\"), (\"exe.config\", \"text\/xml\"), (\"fdf\", \"application\/vnd.fdf\"), (\"fif\", \"application\/fractals\"), (\"fla\", \"application\/octet-stream\"), (\"flr\", \"x-world\/x-vrml\"), (\"flv\", \"video\/x-flv\"), (\"gif\", \"image\/gif\"), (\"gtar\", \"application\/x-gtar\"), (\"gz\", \"application\/x-gzip\"), (\"h\", \"text\/plain\"), (\"hdf\", \"application\/x-hdf\"), (\"hdml\", \"text\/x-hdml\"), (\"hhc\", \"application\/x-oleobject\"), (\"hhk\", \"application\/octet-stream\"), (\"hhp\", \"application\/octet-stream\"), (\"hlp\", \"application\/winhlp\"), (\"hqx\", \"application\/mac-binhex40\"), (\"hta\", \"application\/hta\"), (\"htc\", \"text\/x-component\"), (\"htm\", \"text\/html\"), (\"html\", \"text\/html\"), (\"htt\", \"text\/webviewhtml\"), (\"hxt\", \"text\/html\"), (\"ico\", \"image\/x-icon\"), (\"ics\", \"application\/octet-stream\"), (\"ief\", \"image\/ief\"), (\"iii\", \"application\/x-iphone\"), (\"inf\", \"application\/octet-stream\"), (\"ins\", \"application\/x-internet-signup\"), (\"isp\", \"application\/x-internet-signup\"), (\"IVF\", \"video\/x-ivf\"), (\"jar\", \"application\/java-archive\"), (\"java\", \"application\/octet-stream\"), (\"jck\", \"application\/liquidmotion\"), (\"jcz\", \"application\/liquidmotion\"), (\"jfif\", \"image\/pjpeg\"), (\"jpb\", \"application\/octet-stream\"), (\"jpe\", \"image\/jpeg\"), (\"jpeg\", \"image\/jpeg\"), (\"jpg\", \"image\/jpeg\"), (\"js\", \"application\/x-javascript\"), (\"jsx\", \"text\/jscript\"), (\"latex\", \"application\/x-latex\"), (\"lit\", \"application\/x-ms-reader\"), (\"lpk\", \"application\/octet-stream\"), (\"lsf\", \"video\/x-la-asf\"), (\"lsx\", \"video\/x-la-asf\"), (\"lzh\", \"application\/octet-stream\"), (\"m13\", \"application\/x-msmediaview\"), (\"m14\", \"application\/x-msmediaview\"), (\"m1v\", \"video\/mpeg\"), (\"m3u\", \"audio\/x-mpegurl\"), (\"man\", \"application\/x-troff-man\"), (\"manifest\", \"application\/x-ms-manifest\"), (\"map\", \"text\/plain\"), (\"mdb\", \"application\/x-msaccess\"), (\"mdp\", \"application\/octet-stream\"), (\"me\", \"application\/x-troff-me\"), (\"mht\", \"message\/rfc822\"), (\"mhtml\", \"message\/rfc822\"), (\"mid\", \"audio\/mid\"), (\"midi\", \"audio\/mid\"), (\"mix\", \"application\/octet-stream\"), (\"mmf\", \"application\/x-smaf\"), (\"mno\", \"text\/xml\"), (\"mny\", \"application\/x-msmoney\"), (\"mov\", \"video\/quicktime\"), (\"movie\", \"video\/x-sgi-movie\"), (\"mp2\", \"video\/mpeg\"), (\"mp3\", \"audio\/mpeg\"), (\"mpa\", \"video\/mpeg\"), (\"mpe\", \"video\/mpeg\"), (\"mpeg\", \"video\/mpeg\"), (\"mpg\", \"video\/mpeg\"), (\"mpp\", \"application\/vnd.ms-project\"), (\"mpv2\", \"video\/mpeg\"), (\"ms\", \"application\/x-troff-ms\"), (\"msi\", \"application\/octet-stream\"), (\"mso\", \"application\/octet-stream\"), (\"mvb\", \"application\/x-msmediaview\"), (\"mvc\", \"application\/x-miva-compiled\"), (\"nc\", \"application\/x-netcdf\"), (\"nsc\", \"video\/x-ms-asf\"), (\"nws\", \"message\/rfc822\"), (\"ocx\", \"application\/octet-stream\"), (\"oda\", \"application\/oda\"), (\"odc\", \"text\/x-ms-odc\"), (\"ods\", \"application\/oleobject\"), (\"one\", \"application\/onenote\"), (\"onea\", \"application\/onenote\"), (\"onetoc\", \"application\/onenote\"), (\"onetoc2\", \"application\/onenote\"), (\"onetmp\", \"application\/onenote\"), (\"onepkg\", \"application\/onenote\"), (\"osdx\", \"application\/opensearchdescription+xml\"), (\"p10\", \"application\/pkcs10\"), (\"p12\", \"application\/x-pkcs12\"), (\"p7b\", \"application\/x-pkcs7-certificates\"), (\"p7c\", \"application\/pkcs7-mime\"), (\"p7m\", \"application\/pkcs7-mime\"), (\"p7r\", \"application\/x-pkcs7-certreqresp\"), (\"p7s\", \"application\/pkcs7-signature\"), (\"pbm\", \"image\/x-portable-bitmap\"), (\"pcx\", \"application\/octet-stream\"), (\"pcz\", \"application\/octet-stream\"), (\"pdf\", \"application\/pdf\"), (\"pfb\", \"application\/octet-stream\"), (\"pfm\", \"application\/octet-stream\"), (\"pfx\", \"application\/x-pkcs12\"), (\"pgm\", \"image\/x-portable-graymap\"), (\"pko\", \"application\/vnd.ms-pki.pko\"), (\"pma\", \"application\/x-perfmon\"), (\"pmc\", \"application\/x-perfmon\"), (\"pml\", \"application\/x-perfmon\"), (\"pmr\", \"application\/x-perfmon\"), (\"pmw\", \"application\/x-perfmon\"), (\"png\", \"image\/png\"), (\"pnm\", \"image\/x-portable-anymap\"), (\"pnz\", \"image\/png\"), (\"pot\", \"application\/vnd.ms-powerpoint\"), (\"potm\", \"application\/vnd.ms-powerpoint.template.macroEnabled.12\"), (\"potx\", \"application\/vnd.openxmlformats-officedocument.presentationml.template\"), (\"ppam\", \"application\/vnd.ms-powerpoint.addin.macroEnabled.12\"), (\"ppm\", \"image\/x-portable-pixmap\"), (\"pps\", \"application\/vnd.ms-powerpoint\"), (\"ppsm\", \"application\/vnd.ms-powerpoint.slideshow.macroEnabled.12\"), (\"ppsx\", \"application\/vnd.openxmlformats-officedocument.presentationml.slideshow\"), (\"ppt\", \"application\/vnd.ms-powerpoint\"), (\"pptm\", \"application\/vnd.ms-powerpoint.presentation.macroEnabled.12\"), (\"pptx\", \"application\/vnd.openxmlformats-officedocument.presentationml.presentation\"), (\"prf\", \"application\/pics-rules\"), (\"prm\", \"application\/octet-stream\"), (\"prx\", \"application\/octet-stream\"), (\"ps\", \"application\/postscript\"), (\"psd\", \"application\/octet-stream\"), (\"psm\", \"application\/octet-stream\"), (\"psp\", \"application\/octet-stream\"), (\"pub\", \"application\/x-mspublisher\"), (\"qt\", \"video\/quicktime\"), (\"qtl\", \"application\/x-quicktimeplayer\"), (\"qxd\", \"application\/octet-stream\"), (\"ra\", \"audio\/x-pn-realaudio\"), (\"ram\", \"audio\/x-pn-realaudio\"), (\"rar\", \"application\/octet-stream\"), (\"ras\", \"image\/x-cmu-raster\"), (\"rf\", \"image\/vnd.rn-realflash\"), (\"rgb\", \"image\/x-rgb\"), (\"rm\", \"application\/vnd.rn-realmedia\"), (\"rmi\", \"audio\/mid\"), (\"roff\", \"application\/x-troff\"), (\"rpm\", \"audio\/x-pn-realaudio-plugin\"), (\"rtf\", \"application\/rtf\"), (\"rtx\", \"text\/richtext\"), (\"scd\", \"application\/x-msschedule\"), (\"sct\", \"text\/scriptlet\"), (\"sea\", \"application\/octet-stream\"), (\"setpay\", \"application\/set-payment-initiation\"), (\"setreg\", \"application\/set-registration-initiation\"), (\"sgml\", \"text\/sgml\"), (\"sh\", \"application\/x-sh\"), (\"shar\", \"application\/x-shar\"), (\"sit\", \"application\/x-stuffit\"), (\"sldm\", \"application\/vnd.ms-powerpoint.slide.macroEnabled.12\"), (\"sldx\", \"application\/vnd.openxmlformats-officedocument.presentationml.slide\"), (\"smd\", \"audio\/x-smd\"), (\"smi\", \"application\/octet-stream\"), (\"smx\", \"audio\/x-smd\"), (\"smz\", \"audio\/x-smd\"), (\"snd\", \"audio\/basic\"), (\"snp\", \"application\/octet-stream\"), (\"spc\", \"application\/x-pkcs7-certificates\"), (\"spl\", \"application\/futuresplash\"), (\"src\", \"application\/x-wais-source\"), (\"ssm\", \"application\/streamingmedia\"), (\"sst\", \"application\/vnd.ms-pki.certstore\"), (\"stl\", \"application\/vnd.ms-pki.stl\"), (\"sv4cpio\", \"application\/x-sv4cpio\"), (\"sv4crc\", \"application\/x-sv4crc\"), (\"svg\", \"image\/svg+xml\"), (\"swf\", \"application\/x-shockwave-flash\"), (\"t\", \"application\/x-troff\"), (\"tar\", \"application\/x-tar\"), (\"tcl\", \"application\/x-tcl\"), (\"tex\", \"application\/x-tex\"), (\"texi\", \"application\/x-texinfo\"), (\"texinfo\", \"application\/x-texinfo\"), (\"tgz\", \"application\/x-compressed\"), (\"thmx\", \"application\/vnd.ms-officetheme\"), (\"thn\", \"application\/octet-stream\"), (\"tif\", \"image\/tiff\"), (\"tiff\", \"image\/tiff\"), (\"toc\", \"application\/octet-stream\"), (\"tr\", \"application\/x-troff\"), (\"trm\", \"application\/x-msterminal\"), (\"tsv\", \"text\/tab-separated-values\"), (\"ttf\", \"application\/octet-stream\"), (\"txt\", \"text\/plain\"), (\"u32\", \"application\/octet-stream\"), (\"uls\", \"text\/iuls\"), (\"ustar\", \"application\/x-ustar\"), (\"vbs\", \"text\/vbscript\"), (\"vcf\", \"text\/x-vcard\"), (\"vcs\", \"text\/plain\"), (\"vdx\", \"application\/vnd.ms-visio.viewer\"), (\"vml\", \"text\/xml\"), (\"vsd\", \"application\/vnd.visio\"), (\"vss\", \"application\/vnd.visio\"), (\"vst\", \"application\/vnd.visio\"), (\"vsto\", \"application\/x-ms-vsto\"), (\"vsw\", \"application\/vnd.visio\"), (\"vsx\", \"application\/vnd.visio\"), (\"vtx\", \"application\/vnd.visio\"), (\"wasm\", \"application\/wasm\"), (\"wav\", \"audio\/wav\"), (\"wax\", \"audio\/x-ms-wax\"), (\"wbmp\", \"image\/vnd.wap.wbmp\"), (\"wcm\", \"application\/vnd.ms-works\"), (\"wdb\", \"application\/vnd.ms-works\"), (\"wks\", \"application\/vnd.ms-works\"), (\"wm\", \"video\/x-ms-wm\"), (\"wma\", \"audio\/x-ms-wma\"), (\"wmd\", \"application\/x-ms-wmd\"), (\"wmf\", \"application\/x-msmetafile\"), (\"wml\", \"text\/vnd.wap.wml\"), (\"wmlc\", \"application\/vnd.wap.wmlc\"), (\"wmls\", \"text\/vnd.wap.wmlscript\"), (\"wmlsc\", \"application\/vnd.wap.wmlscriptc\"), (\"wmp\", \"video\/x-ms-wmp\"), (\"wmv\", \"video\/x-ms-wmv\"), (\"wmx\", \"video\/x-ms-wmx\"), (\"wmz\", \"application\/x-ms-wmz\"), (\"wps\", \"application\/vnd.ms-works\"), (\"wri\", \"application\/x-mswrite\"), (\"wrl\", \"x-world\/x-vrml\"), (\"wrz\", \"x-world\/x-vrml\"), (\"wsdl\", \"text\/xml\"), (\"wvx\", \"video\/x-ms-wvx\"), (\"x\", \"application\/directx\"), (\"xaf\", \"x-world\/x-vrml\"), (\"xaml\", \"application\/xaml+xml\"), (\"xap\", \"application\/x-silverlight-app\"), (\"xbap\", \"application\/x-ms-xbap\"), (\"xbm\", \"image\/x-xbitmap\"), (\"xdr\", \"text\/plain\"), (\"xht\", \"application\/xhtml+xml\"), (\"xhtml\", \"application\/xhtml+xml\"), (\"xla\", \"application\/vnd.ms-excel\"), (\"xlam\", \"application\/vnd.ms-excel.addin.macroEnabled.12\"), (\"xlc\", \"application\/vnd.ms-excel\"), (\"xlm\", \"application\/vnd.ms-excel\"), (\"xls\", \"application\/vnd.ms-excel\"), (\"xlsb\", \"application\/vnd.ms-excel.sheet.binary.macroEnabled.12\"), (\"xlsm\", \"application\/vnd.ms-excel.sheet.macroEnabled.12\"), (\"xlsx\", \"application\/vnd.openxmlformats-officedocument.spreadsheetml.sheet\"), (\"xlt\", \"application\/vnd.ms-excel\"), (\"xltm\", \"application\/vnd.ms-excel.template.macroEnabled.12\"), (\"xltx\", \"application\/vnd.openxmlformats-officedocument.spreadsheetml.template\"), (\"xlw\", \"application\/vnd.ms-excel\"), (\"xml\", \"text\/xml\"), (\"xof\", \"x-world\/x-vrml\"), (\"xpm\", \"image\/x-xpixmap\"), (\"xps\", \"application\/vnd.ms-xpsdocument\"), (\"xsd\", \"text\/xml\"), (\"xsf\", \"text\/xml\"), (\"xsl\", \"text\/xml\"), (\"xslt\", \"text\/xml\"), (\"xsn\", \"application\/octet-stream\"), (\"xtp\", \"application\/octet-stream\"), (\"xwd\", \"image\/x-xwindowdump\"), (\"z\", \"application\/x-compress\"), (\"zip\", \"application\/x-zip-compressed\")]"
     },
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/WebViewAssetHandler.swift",
       "kind": "IntegerLiteral",
-      "offset": 21873,
+      "offset": 23820,
       "length": 1,
       "value": "1"
     },
@@ -39301,7 +39843,7 @@
     {
       "filePath": "\/Users\/runner\/work\/capacitor-swift-pm\/capacitor-swift-pm\/capacitor-checkout\/ios\/Capacitor\/Capacitor\/CAPApplicationDelegateProxy.swift",
       "kind": "Dictionary",
-      "offset": 344,
+      "offset": 345,
       "length": 3,
       "value": "[]"
     },

@@ -30,7 +30,7 @@
 		</data>
 		<key>Headers/Capacitor-Swift.h</key>
 		<data>
-		VAFqwJsJTNQVFl0S3f5dREar7ag=
+		cA3aHRkf3AwKFOZOK1ja0aDImUE=
 		</data>
 		<key>Headers/Capacitor.h</key>
 		<data>
@@ -38,47 +38,47 @@
 		</data>
 		<key>Info.plist</key>
 		<data>
-		vR/vYcWnGkxJa1cTkRZidSy8Yig=
+		3rHF6LRTKAv3z//3/+Tq2Hu4Oe4=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.abi.json</key>
 		<data>
-		K9UeVmmOFKpJ27LhCvzu61uH/NI=
+		IO11SK4yE275pHMIVj4xA6RxeNU=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		0ZwDngdBcHSZAwXE2GlBKXqdt1E=
+		mSWciSI1nljE1QM41y9b5uq8c+s=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		Y85fkW47zcI3qk1Xes10duw3Y18=
+		6KfjIVKpzhLCu5mBQgwv5vb7Ipw=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		0ZwDngdBcHSZAwXE2GlBKXqdt1E=
+		mSWciSI1nljE1QM41y9b5uq8c+s=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		zZaIkIWkM5ZrGbGCMRusgrb2ncA=
+		UgRjQcRlNqYURz+vytNkJ8472JM=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<data>
-		K9UeVmmOFKpJ27LhCvzu61uH/NI=
+		IO11SK4yE275pHMIVj4xA6RxeNU=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<data>
-		oAIcPvmtSR2AJvWxCCMi38+I9T0=
+		wicCl4O1CJDeaFHKPEIG3KKXQrc=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<data>
-		etCOW7J2KQBLVG4PCFC4sSTAMoc=
+		zNZjpJZH7TtGqx8XXfWzMpt/RLY=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<data>
-		oAIcPvmtSR2AJvWxCCMi38+I9T0=
+		wicCl4O1CJDeaFHKPEIG3KKXQrc=
 		</data>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<data>
-		xizliCTBmPggOIZZHtvbiyvdwlQ=
+		eilyyqrW2Sox9V5pPopObJLfI78=
 		</data>
 		<key>Modules/module.modulemap</key>
 		<data>
@@ -94,7 +94,7 @@
 		</data>
 		<key>native-bridge.js</key>
 		<data>
-		v7hdwpJWMBPBjv6fU2AME6C3ce0=
+		AIiP3sMVuCKzLc8M9U/IOf3B/g0=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -145,7 +145,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			pzXwEs9X7R6JDkvhvz2GK5EdDt/bbBTFstEegFFycuQ=
+			s/ciLglbA9svOwbbHh4K1FgI6jhq6ERvZ4QG0SD+uSA=
 			</data>
 		</dict>
 		<key>Headers/Capacitor.h</key>
@@ -159,70 +159,70 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			V4iVzUT99pJj6iwKayLiw/G0reixLkbWECgGxFt4hwY=
+			E+0a4OTM695CVweb++9n29JYA/R0aLTaBLIUOGfQKyo=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			HwgPwPNyhviPIlJh4s86zIeCKgQ3LeUtMOa1+U4bxfc=
+			SiQXkPFfSIH80NEuuV3pzfTuQVDlOTUDoQvd/q8HIBI=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			g8Rv8RFctOn3LRL3fJzaezqBC8Q9xk38BUobOVUmS5Y=
+			PTNmuafHXlvLqkNHtzRu2bYcUDqRzlL8OcyQLBk/88w=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			HwgPwPNyhviPIlJh4s86zIeCKgQ3LeUtMOa1+U4bxfc=
+			SiQXkPFfSIH80NEuuV3pzfTuQVDlOTUDoQvd/q8HIBI=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/arm64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			EfqdvjxeXC6/9sYQvqKaLZaze/gl9sKA4dL14OFR2JY=
+			EaBNE7cc74PRHUd4rv7vGwabYc/JxyBlGkiY/emTcSQ=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.abi.json</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			V4iVzUT99pJj6iwKayLiw/G0reixLkbWECgGxFt4hwY=
+			E+0a4OTM695CVweb++9n29JYA/R0aLTaBLIUOGfQKyo=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.private.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Qmj83ZHWd4QeWUU6O6qAaga7ZXXOOM4+fc/7uRnLsPo=
+			/MM7zP/NFOwx4skxU0C1Pq83LhU9tBl3zW2RARGDghc=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.swiftdoc</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			JyYJ+ewi6g7EDE1RjXh6NkSQJo8OCeaRXiebg8cisx8=
+			3sF4juggsXaThKI4G1XSsWpZs11etAStnqy6pjIbT5A=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.swiftinterface</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			Qmj83ZHWd4QeWUU6O6qAaga7ZXXOOM4+fc/7uRnLsPo=
+			/MM7zP/NFOwx4skxU0C1Pq83LhU9tBl3zW2RARGDghc=
 			</data>
 		</dict>
 		<key>Modules/Capacitor.swiftmodule/x86_64-apple-ios-simulator.swiftmodule</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			QBUNw6brqOXVe3MwC8EdMKIX0OlO4NEKA9fVoHJ7acA=
+			mkc9SZuW8wkGqlOdyzXOZJyWQsusAg75+WjXWVKB/XE=
 			</data>
 		</dict>
 		<key>Modules/module.modulemap</key>
@@ -250,7 +250,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			jswpC91PVGBaaFHnMCPUulug5Wqh0+unWWIkJIK4+04=
+			Jo4VMRrJClIT8suRhZeBIGsD1b2pDam54HSm3/4WM2w=
 			</data>
 		</dict>
 	</dict>

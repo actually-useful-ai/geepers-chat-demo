@@ -1,6 +1,6 @@
 ---
 triple:          'x86_64-apple-darwin'
-binary-path:     '/Users/runner/Library/Developer/Xcode/DerivedData/Capacitor-dcunztwheydsxkafwgnpymefglnr/Build/Intermediates.noindex/ArchiveIntermediates/Capacitor/InstallationBuildProductsLocation/Library/Frameworks/Cordova.framework/Cordova'
+binary-path:     '/Users/runner/Library/Developer/Xcode/DerivedData/Capacitor-dcunztwheydsxkafwgnpymefglnr/Build/Intermediates.noindex/ArchiveIntermediates/Cordova/InstallationBuildProductsLocation/Library/Frameworks/Cordova.framework/Cordova'
 relocations:
   - { offset: 0x86EB8, size: 0x8, addend: 0x0, symName: _CordovaVersionString, symObjAddr: 0x0, symBinAddr: 0x6590, symSize: 0x0 }
   - { offset: 0x86EED, size: 0x8, addend: 0x0, symName: _CordovaVersionNumber, symObjAddr: 0x38, symBinAddr: 0x65C8, symSize: 0x0 }
@@ -53,8 +53,8 @@ relocations:
   - { offset: 0x88107, size: 0x8, addend: 0x0, symName: _SWIFT_CDVCommandStatus_INVALID_ACTION, symObjAddr: 0x11F8, symBinAddr: 0x6608, symSize: 0x0 }
   - { offset: 0x8811D, size: 0x8, addend: 0x0, symName: _SWIFT_CDVCommandStatus_JSON_EXCEPTION, symObjAddr: 0x1200, symBinAddr: 0x6610, symSize: 0x0 }
   - { offset: 0x88133, size: 0x8, addend: 0x0, symName: _SWIFT_CDVCommandStatus_ERROR, symObjAddr: 0x1208, symBinAddr: 0x6618, symSize: 0x0 }
-  - { offset: 0x88149, size: 0x8, addend: 0x0, symName: _org_apache_cordova_CommandStatusMsgs, symObjAddr: 0x5418, symBinAddr: 0xBCB0, symSize: 0x0 }
-  - { offset: 0x88164, size: 0x8, addend: 0x0, symName: _gIsVerbose, symObjAddr: 0x5420, symBinAddr: 0xBCB8, symSize: 0x0 }
+  - { offset: 0x88149, size: 0x8, addend: 0x0, symName: _org_apache_cordova_CommandStatusMsgs, symObjAddr: 0x5410, symBinAddr: 0xBCB0, symSize: 0x0 }
+  - { offset: 0x88164, size: 0x8, addend: 0x0, symName: _gIsVerbose, symObjAddr: 0x5418, symBinAddr: 0xBCB8, symSize: 0x0 }
   - { offset: 0x8821C, size: 0x8, addend: 0x0, symName: _messageFromArrayBuffer, symObjAddr: 0x0, symBinAddr: 0x24B0, symSize: 0xE0 }
   - { offset: 0x88246, size: 0x8, addend: 0x0, symName: _massageMessage, symObjAddr: 0xE0, symBinAddr: 0x2590, symSize: 0x90 }
   - { offset: 0x88270, size: 0x8, addend: 0x0, symName: _messageFromMultipart, symObjAddr: 0x170, symBinAddr: 0x2620, symSize: 0x1A0 }
@@ -91,9 +91,9 @@ relocations:
   - { offset: 0x88C81, size: 0x8, addend: 0x0, symName: '-[NSDictionary(CordovaPreferences) cordovaFloatSettingForKey:defaultValue:]', symObjAddr: 0x160, symBinAddr: 0x37D0, symSize: 0xC0 }
   - { offset: 0x88CF6, size: 0x8, addend: 0x0, symName: '-[NSMutableDictionary(CordovaPreferences) setCordovaSetting:forKey:]', symObjAddr: 0x220, symBinAddr: 0x3890, symSize: 0xB4 }
   - { offset: 0x88DE1, size: 0x8, addend: 0x0, symName: '+[CDVWebViewProcessPoolFactory sharedFactory]', symObjAddr: 0x0, symBinAddr: 0x3950, symSize: 0x70 }
-  - { offset: 0x88DFB, size: 0x8, addend: 0x0, symName: _factory, symObjAddr: 0x2180, symBinAddr: 0xBCC0, symSize: 0x0 }
+  - { offset: 0x88DFB, size: 0x8, addend: 0x0, symName: _factory, symObjAddr: 0x2170, symBinAddr: 0xBCC0, symSize: 0x0 }
   - { offset: 0x88E3A, size: 0x8, addend: 0x0, symName: '+[CDVWebViewProcessPoolFactory sharedFactory]', symObjAddr: 0x0, symBinAddr: 0x3950, symSize: 0x70 }
-  - { offset: 0x88E64, size: 0x8, addend: 0x0, symName: _sharedFactory.onceToken, symObjAddr: 0x2188, symBinAddr: 0xBCC8, symSize: 0x0 }
+  - { offset: 0x88E64, size: 0x8, addend: 0x0, symName: _sharedFactory.onceToken, symObjAddr: 0x2178, symBinAddr: 0xBCC8, symSize: 0x0 }
   - { offset: 0x88EF4, size: 0x8, addend: 0x0, symName: '___45+[CDVWebViewProcessPoolFactory sharedFactory]_block_invoke', symObjAddr: 0x70, symBinAddr: 0x39C0, symSize: 0x40 }
   - { offset: 0x88F1E, size: 0x8, addend: 0x0, symName: '-[CDVWebViewProcessPoolFactory init]', symObjAddr: 0xB0, symBinAddr: 0x3A00, symSize: 0xA0 }
   - { offset: 0x88F57, size: 0x8, addend: 0x0, symName: '-[CDVWebViewProcessPoolFactory sharedProcessPool]', symObjAddr: 0x150, symBinAddr: 0x3AA0, symSize: 0x20 }
